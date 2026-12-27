@@ -1,0 +1,187 @@
+/* Resizable lesson diagrams. Words stay as selectable text at phone widths. */
+.content main .reading-figure {
+  --primary: var(--links);
+  --tint: color-mix(in srgb, var(--primary) 7%, var(--bg));
+  --mint: color-mix(in srgb, var(--teal) 8%, var(--bg));
+  container-type: inline-size;
+  margin: 1.55em 0;
+  padding: clamp(14px, 2vw, 23px);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.reading-figure *, .reading-figure *::before { box-sizing: border-box; }
+.reading-figure figcaption {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.45;
+  margin-bottom: 18px;
+  text-wrap: balance;
+}
+.content main .reading-figure .fg-source {
+  border: none;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  padding: 0;
+  margin: 18px 0 0;
+}
+.content main .reading-figure .fg-source summary {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+  line-height: 1.6;
+  padding: 12px 0 0;
+  margin: 0;
+  border: 0;
+  background: none;
+}
+.content main .reading-figure .fg-source summary:is(:focus-visible,:hover) { color: var(--links); }
+.content main .reading-figure .fg-source img { margin: 12px auto 0; }
+.content main .reading-figure :is(ul,ol) { list-style: none; padding: 0; margin: 0; }
+.content main .reading-figure li { margin: 0; font-size: 15px; line-height: 1.54; }
+.content main .reading-figure li strong { font-weight: 610; }
+.content main .reading-figure .fg-path {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0,1fr);
+  gap: 28px;
+}
+.content main .reading-figure .fg-path li {
+  position: relative;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 14px;
+  align-content: center;
+}
+.content main .reading-figure .fg-path li:first-child { background: var(--tint); border-color: color-mix(in srgb,var(--primary) 24%,var(--bg)); }
+.content main .reading-figure .fg-path li:last-child { background: var(--mint); border-color: color-mix(in srgb,var(--teal) 28%,var(--bg)); }
+.content main .reading-figure .fg-path li:first-child strong { color: var(--primary); }
+.content main .reading-figure .fg-path li:last-child strong { color: var(--teal); }
+.fg-path span { display: block; margin-top: 4px; color: var(--fg); font-size: 14px; }
+.fg-path li + li::before {
+  position: absolute;
+  content: "";
+  width: 18px;
+  height: 16px;
+  left: -24px;
+  top: calc(50% - 8px);
+  background: var(--muted);
+  clip-path: polygon(0 45%,78% 45%,49% 14%,56% 6%,100% 50%,56% 94%,49% 86%,78% 55%,0 55%);
+}
+.content main .reading-figure .fg-pair li {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: minmax(7em, 28%) 1fr;
+  gap: 6px 18px;
+  border-inline-start: 3px solid var(--primary);
+  background: var(--tint);
+  padding: 12px 16px;
+  margin: 7px 0;
+}
+.content main .reading-figure .fg-pair li:nth-child(even) { border-color: var(--teal); background: var(--mint); }
+.content main .reading-figure .fg-pair li:nth-child(3) { border-color: var(--muted); background: var(--paper); }
+.content main .reading-figure .fg-pair li span { font-variant-numeric: tabular-nums; }
+@container (max-width: 560px) {
+  .content main .reading-figure .fg-path { grid-auto-flow: row; gap: 21px; }
+  .content main .reading-figure .fg-path li { padding: 10px 13px; }
+  .fg-path li + li::before { rotate: 90deg; left: 18px; top: -19px; width: 14px; }
+  .content main .reading-figure .fg-pair li { grid-template-columns: 1fr; padding: 10px 12px; gap: 2px; }
+}
+@media print {
+  .content main .reading-figure { break-inside: avoid; }
+  .content main .reading-figure .fg-source { display: none; }
+}
+
+.content main .reading-figure.fg-overview { padding: 0; border: 0; }
+.content main .reading-figure.fg-overview > p { margin: 0; }
+.content main .fg-overview > p img { margin: 0 auto; }
+.content main .reading-figure.fg-overview .fg-source { margin-top: 6px; border: none; }
+.content main .reading-figure.fg-overview summary { font-size: 14px; color: var(--links); padding: 6px 0; }
+.content main .fg-overview .fg-content { padding-top: 10px; }
+
+/* Selectable examples use text and outlines as well as colour. */
+.reading-figure button { font: inherit; color: var(--muted); border: 1px solid var(--rule); background: var(--bg); border-radius: 7px; cursor: pointer; }
+.fg-options { display: flex; align-items: stretch; flex-wrap: wrap; gap: 6px; }
+.fg-options button { font-size: 14px; min-height: 40px; padding: 6px 15px; font-weight: 540; }
+.fg-options button[aria-pressed="true"] { color: var(--primary); background: var(--tint); box-shadow: inset 0 0 0 1px currentColor; border-color: currentColor; }
+.reading-figure button:hover { border-color: var(--primary); }
+.fg-help { color: var(--muted); font-size: 14px; margin-top: 18px; }
+.fg-output { margin: 15px 0; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.fg-sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+@container (max-width: 410px) {
+  .fg-options button { padding: 6px 9px; flex: 1 0 auto; }
+}
+.fg-items, .fg-visit { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 10px; margin-top: 16px; }
+.fg-items > :is(button,span) {
+  min-height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font: 620 18px/1.4 var(--reader-font);
+  border-radius: 7px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--muted);
+}
+.fg-items .neighbor { background: var(--mint); border-color: var(--teal); color: var(--teal); }
+.fg-items :is([aria-pressed="true"],.center) { color: var(--bg); border-color: var(--primary); background: var(--primary); }
+.fg-items + .fg-output { text-align: center; white-space: pre-wrap; font-weight: 550; color: var(--ink); }
+.fg-visit { text-align: center; color: var(--muted); padding-top: 14px; border-top: 1px solid var(--rule); }
+.fg-visit span { margin-right: 8px; font-size: 13px; }
+.content main .fg-visit .chosen, .content main .fg-visit .chosen strong { color: var(--primary); }
+.fg-total { color: var(--teal); font-size: 15px; font-weight: 590; margin-top: 8px; text-align: center; }
+.fg-row { display: flex; justify-content: space-between; padding: 8px 2px; border-bottom: 1px solid var(--rule); }
+.fg-row:last-child { border: none; padding-bottom: 0; }
+.fg-weights { margin: 23px 0; }
+.fg-weight { display: grid; grid-template-columns: 5em 1fr 3em; align-items: center; gap: 10px; margin: 12px 0; }
+.fg-weight > span:nth-child(2) { display: block; height: 12px; background: var(--paper); border-radius: 3px; }
+.fg-weight i { display: block; height: 100%; background: var(--primary); border-radius: 3px; }
+.fg-weight:nth-child(2) i { background: var(--teal); }
+.fg-weight:nth-child(3) i { background: var(--muted); }
+.fg-weight strong { text-align: right; font-variant-numeric: tabular-nums; }
+.fg-stays { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 20px 0; }
+.fg-stays div { display: grid; gap: 5px; padding: 12px 0; text-align: center; background: var(--paper); border-radius: 8px; }
+.fg-stays span { color: var(--teal); font-weight: 580; }
+@container (max-width: 410px) {
+  .fg-visit, .fg-items, .fg-stays { gap: 6px; }
+  .fg-visit span { display: block; margin: 0; }
+}
+
+.fg-books { display: grid; gap: 5px; margin: 18px 0; }
+.fg-book { display: grid; grid-template-columns: 28px 8em 1fr 2em; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 7px; }
+.fg-book > :first-child { border-radius: 5px; background: var(--paper); text-align: center; padding: 2px 0; }
+.fg-book > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.fg-book > :nth-child(3) { border-radius: 3px; background: var(--paper); }
+.fg-book i { display: block; height: 9px; background: var(--muted); border-radius: inherit; }
+.fg-book.chosen { background: var(--tint); }
+.fg-book.chosen i, .content main .fg-book.chosen > :first-child { color: var(--bg); background: var(--primary); }
+.fg-books + .fg-output, .fg-area .fg-output { display: grid; gap: 5px; margin-bottom: 0; }
+.content main .fg-books + .fg-output strong, .content main .fg-area strong { color: var(--teal); font-size: 18px; }
+.fg-similarity { display: grid; grid-template-columns: auto 1fr 2.5em; gap: 14px; align-items: center; font-variant-numeric: tabular-nums; }
+.fg-similarity input { accent-color: var(--primary); width: 100%; height: 36px; cursor: pointer; min-width: 0; }
+.fg-area { display: flex; align-items: center; justify-content: space-around; gap: 14px; padding: 24px 12px; background: var(--paper); border-radius: 8px; margin-top: 12px; }
+.fg-area .fg-output { margin: 0; }
+.fg-parallelogram { width: 45%; max-width: 252px; aspect-ratio: 2; position: relative; }
+.fg-parallelogram > * { position: absolute; transform-origin: bottom left; width: 50%; bottom: 0; left: calc(var(--shift) / 2); }
+.fg-parallelogram div { height: 100%; background: color-mix(in srgb, var(--teal) 15%, transparent); border: 2px dashed var(--teal); }
+.fg-parallelogram span { height: 3px; background: var(--primary); }
+.fg-parallelogram span:last-child { background: var(--teal); }
+.fg-mask { display: grid; grid-template-columns: 44px repeat(4,1fr); grid-template-rows: 26px repeat(4,42px); gap: 5px; margin: 18px auto; max-width: 460px; text-align: center; }
+.fg-queries { grid-row: 2 / span 4; display: grid; gap: 5px; }
+.fg-queries button[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: var(--bg); }
+.fg-mask span:not(:first-child) { background: var(--paper); color: var(--muted); align-content: center; border-radius: 5px; }
+.fg-mask span.allowed { background: var(--mint); color: var(--teal); }
+.fg-mask .active { box-shadow: inset 0 0 0 1.5px currentColor; font-weight: 650; }
+@container (max-width: 490px) {
+  .fg-book { grid-template-columns: 25px 6.3em 1fr 1.6em; gap: 6px; padding-inline: 6px; font-size: 14px; }
+  .fg-area { flex-direction: column; text-align: center; }
+  .fg-parallelogram { width: 88%; max-width: 192px; }
+  .fg-similarity { grid-template-columns: 1fr auto; gap: 2px; }
+  .fg-similarity input { grid-row: 2; grid-column: 1 / -1; }
+}

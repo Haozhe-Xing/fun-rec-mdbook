@@ -1,64 +1,38 @@
 <div class="part-banner">
-<h1 style="color: white; margin: 0 0 8px 0;" font-size: 1.7rem;>📗 Part 5: Frontier Trends</h1>
-<p style="color: rgba(255,255,255,0.85); margin: 0;">Beyond the engineering of the three-stage pipeline, this part examines the three forces that are correcting, completing, and reshaping recommender systems.</p>
-<p style="color: rgba(255,255,255,0.7); font-size: 0.9em; margin: 8px 0 0 0;">📚 3 sections · ⏱️ Estimated 3–4 days · 🎯 Target: understand the three frontier directions — debiasing, cold start, and generative recommendation</p>
+<h1>Part 5 · Exposure bias, cold start and generative recommendation</h1>
 </div>
 
-The earlier parts walked you through the complete industrial chain of discriminative recommendation — retrieval, ranking, re-ranking. But a real recommender system is far more than "ordering candidates well". It must also confront **biased data**, **items and users with no history**, and an ongoing **paradigm shift**: from "scoring every candidate" to "directly generating recommendation sequences".
-
-This part does not add another standalone algorithm module. Instead, it pulls the camera back so you can see the three approaches industry and academia take when **correcting, completing, and reshaping** recommender systems.
-
----
+An old article has 1,000 impressions. A new one has none. Learn which differences can be estimated from the logs and when you need fresh exposure or additional information about the content.
 
 ## What This Part Covers
 
-| Section | Topic | The Big Idea |
-|---------|-------|--------------|
-| **5.1** | Model debiasing | Data is naturally biased and sits inside a feedback loop; correct it with IPS reweighting and PAL's position decoupling |
-| **5.2** | Cold start | Use content, meta-learning, and segmentation architectures to build effective representations for items and users with no history |
-| **5.3** | Evolution of the generative paradigm | From discriminative scoring to generative sequence generation — the leap from memorization · generalization to understanding · reasoning |
-
----
+| Section | What to try |
+| --- | --- |
+| [5.1 Debiasing](./debiasing.md) | Separate position effects from article appeal and calculate inverse propensity weights. |
+| [5.2 Cold Start](./cold-start.md) | Find a candidate source for a new article that has no clicks yet. |
+| [5.3 Evolution of the Generative Paradigm](./generative-trend.md) | Compare the data needed for candidate scoring and for generating item IDs from a history. |
 
 ## What You'll Be Able to Do After This Part
 
-- 🟢 **Explain** where a recommender's data biases come from (selection/exposure/conformity/position) and how result biases (popularity/unfairness) get amplified through the feedback loop
-- 🟢 **Apply** inverse propensity score (IPS) reweighting, and use PAL to decouple position effects from user preference structurally
-- 🟡 **Compare** the different solutions for content cold start (CB2CF / MetaEmbedding) and user cold start (MeLU / POSO)
-- 🟡 **Describe** the three evolutionary paths of generative recommendation: generative retrieval (HSTU / TIGER), generative ranking (GenRank / MTGR), and end-to-end unified generation (OneRec)
-- 🔴 **Argue**, against Part 1's two paradigms, how the discriminative cascaded architecture can be replaced by a generative end-to-end one
+A randomised display policy shows A with probability 0.5, B with 0.1 and C with 0. What weight does each observed record get? Can this log tell you how readers respond to C?
 
----
+<details>
+<summary>Check your reasoning</summary>
+
+Take reciprocals. Each observation of A gets weight 2 and each observation of B gets 10. C never has a chance to appear, so reweighting cannot recover its click performance. One option is to reserve some suitable impressions for randomly selected new items and log the sampling probabilities.
+
+</details>
 
 ## Core Concepts
 
-| Concept | Section | Relevance |
-|----------|---------|-----------|
-| Selection bias / exposure bias / position bias | 5.1 | The root of untrustworthy training data; requires active correction |
-| Inverse Propensity Score (IPS) | 5.1 | Weighting by $1/P(\text{observed})$ for an unbiased risk estimate |
-| Position-bias Aware Learning (PAL) | 5.1 | Structurally separating "seeing" from "liking" |
-| Content cold start: CB2CF / MetaEmbedding | 5.2 | Letting new items borrow collaborative representations from content |
-| User cold start: MeLU / POSO | 5.2 | Serving new users with meta-learning or segmented submodules |
-| Semantic IDs / end-to-end generation | 5.3 | The core of generative recommendation: understand content, generate directly |
+**Inverse propensity scoring (IPS)** weights observed losses by $1/P(\text{observed})$. An unbiased estimate over the full target set needs the correct observation probabilities and a positive probability of observation for each target. Rare observations can have very large weights. Clipping may reduce variance at the cost of bias. See [Schnabel et al.](https://proceedings.mlr.press/v48/schnabel16.html).
 
----
+**Cold start** means there is little history to learn from. Content features can get a new article onto the shortlist. Only feedback tells you how readers respond. A generative model trained on the same logs may also learn the old exposure patterns.
 
 ## Prerequisites
 
-- Finish the two paradigms and the three-stage funnel of [Part 1](../part1-introduction/) first
-- Know the basic models of [Part 2 Retrieval](../part2-retrieval/) and [Part 3 Ranking](../part3-ranking/) (collaborative filtering, two-tower, matrix factorization)
-- Have basic deep-learning and sequence-model concepts (Transformer self-attention; meta-learning/MAML will help with 5.2/5.3)
-
-> After debiasing and cold start, Part 6 revisits how candidates are produced with a generative model.
-
----
+Review the pipeline in [Part 1](../part1-introduction/README.md), candidate sources in [Part 2](../part2-retrieval/README.md) and scoring targets in [Part 3](../part3-ranking/README.md).
 
 ## Tips for This Part
 
-1. **Treat bias as an invisible opponent.** While reading 5.1, keep asking: does this training sample really represent the user's true preference?
-2. **The core of cold start is borrowing strength.** A new item has no behavior, so borrow content; a new user has no history, so borrow meta-knowledge or population structure.
-3. **5.3 loops back to Part 1.** It grounds "discriminative vs generative" in concrete models (HSTU, TIGER, OneRec).
-
----
-
-Let's dive in! 🚀
+For a missing click, check the impression log and then the position on screen. Distinguish an item that was never served, one served but possibly unseen, and one seen but skipped.

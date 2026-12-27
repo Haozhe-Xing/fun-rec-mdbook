@@ -58,6 +58,8 @@ Every chapter is a self-contained, citable unit with learning objectives, formul
 
 Requires `cargo install mdbook mdbook-katex`. Deployment to GitHub Pages is automatic on every push to `main`.
 
+The two editions share `scripts/figure-guide.js` and `styles/figure-guide.css`. The SVG filename connects each illustration to its reading notes or interactive example. After building both editions, run `node scripts/test_figure_guide.cjs` with Chrome and `playwright-core` to check the examples at 320 and 1280 pixels.
+
 ---
 
 ## 🇨🇳 中文版说明
@@ -89,6 +91,8 @@ Requires `cargo install mdbook mdbook-katex`. Deployment to GitHub Pages is auto
 ```
 
 需要 `cargo install mdbook mdbook-katex`。push 到 main 自动部署 GitHub Pages。
+
+两版共用 `scripts/figure-guide.js` 和 `styles/figure-guide.css`。每张图通过 SVG 文件名关联文字讲解或交互示例。构建中英文版后，在已安装 Chrome 和 `playwright-core` 的环境中运行 `node scripts/test_figure_guide.cjs`，可检查 320 和 1280 像素宽度下的交互。
 
 ---
 

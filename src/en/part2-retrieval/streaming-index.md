@@ -5,25 +5,17 @@
 
 # Streaming Index Retrieval
 
-> It is recommended that you first read the two-tower model in [2.3](./two-tower.md) and multi-interest in [2.4](./sequence-recall.md). This chapter steps outside the "compress history into vectors inside the model" paradigm, instead using the **index structure** itself to preserve full interests and update in real time.
+> [Section 2.3](./two-tower.md) introduced item indexes, and [Section 2.4](./sequence-recall.md) represented several interests. Here we follow two kinds of updates, one from the reader and one from the catalog.
 
-The previous four sections all answer "how to encode users/items into better vectors". But there is an overlooked problem: **models learning online tend to fit recent samples, gradually forgetting long-term, long-tail interests**; meanwhile, traditional vector indexes require periodic rebuilds and cannot keep up with fast-moving content platforms.
+A listener often played classical music last year but has recently watched only variety shows. A new piano performance arrives today. To recommend it, the system needs evidence of that older interest and a searchable index containing the new video.
 
-Trinity and Streaming VQ in this chapter break through at the **index level**: the former uses cluster statistics to "explicitly preserve" full historical interests in histograms, never forgetting; the latter makes the vector quantization index **update in real time as a stream**, with no interrupted rebuilds. They represent the advancement of retrieval engineering from "compression inside the model" to "organization outside the index".
-
-After reading this chapter, you will be able to:
-
-- Explain Trinity's **interest amnesia** problem and its hierarchical clustering (VQ) solution
-- Describe how the three histogram-based retrievers (diverse / long-tail / long-term) complement each other
-- Explain how **Streaming VQ** replaces $L_{sim}$ with $L_{aux}$ to achieve a repairable, adaptive index
-- Analyze the engineering value of index balance and the merge-sort serving strategy
-- Complete 5 graded practice problems, consolidating streaming indexes
+[Trinity](https://arxiv.org/abs/2402.02842) counts historical actions by cluster to surface interests that seldom appear in recent activity. [Streaming VQ](https://arxiv.org/abs/2501.08695) updates item assignments as training proceeds. These methods help distinguish a missing classical music cluster from a missing video within that cluster.
 
 ---
 
 ## 2.5.0 From Model Compression to Index Organization
 
-The retrievers of previous chapters all **compress** user history into fixed-capacity vectors (single vector, multiple vectors, long-short fusion). Once capacity is fixed, old or rare interests can get "squeezed out" during training. Trinity proposes the opposite: **don't compress inside the model — explicitly preserve in the index** — aggregating historical behaviors into cluster histograms, where each cluster is an interest thread that is never forgotten.
+Suppose the history contains 12 classical performances and 30 variety shows. Store two counts. After another show, they become 12 and 31. The last ten events might contain no music, but the counts still show the earlier interest. The two numbers cannot reconstruct the order of plays.
 
 ![Trinity: hierarchical clustering + statistical histogram retrieval](../images/part2-streaming-trinity.svg)
 
@@ -47,11 +39,11 @@ The training loss jointly optimizes user–item and user–cluster matching:
 
 $$L = \sum_p \sum_{\boldsymbol{A}\in\{\boldsymbol{x},\boldsymbol{e}^1_{\hat{j}},\boldsymbol{e}^2_{\hat{k}}\}} y_p\log\sigma(\boldsymbol{b}_p^T\boldsymbol{A}_p) + (1-y_p)\log(1-\sigma(\boldsymbol{b}_p^T\boldsymbol{A}_p))$$
 
-Cluster centroids are updated with **exponential moving average (EMA)** (weighted average of member item embeddings), smoothly adapting to distribution shifts. Because long-term behavior sequences are used simultaneously, recent and early items are treated equally — **temporally unbiased**, never over-favoring recent samples.
+An **exponential moving average (EMA)** moves cluster centers toward new batches of item vectors. Including older behavior gives items that rarely appear today a chance to influence training. Retention and sampling still affect the weight of each period.
 
 ### Ballot Boxes for Interests
 
-> Think of each cluster as a ballot box, and the user's historical behaviors as votes cast into the corresponding boxes. As long as the user once acted on that kind of content, the count in the box is non-zero — it can never be "forgotten". Trinity merely counts the votes per box and decides which interests to awaken by vote count. Compressing into a single model vector is like crumpling all the votes into one ball, drowning out the rare ones.
+> Treat each cluster as a ballot box. The 12 votes for classical music document past activity in the retained history. If we open only the box with the most votes, variety shows still win with 31. Giving music a chance requires a rule for choosing boxes.
 
 ### Histogram-Based Interest Retrieval
 
@@ -65,15 +57,15 @@ Trinity accordingly designs three complementary retrievers:
 
 ### Comparison with Multi-Vector Methods
 
-Multi-vector methods like MIND also capture diverse interests, but have flaws: different heads may redundantly retrieve popular content (efficiency drops as heads grow), semantics are unclear and hard to control, and extending to long-tail/long-term is hard. Trinity assigns items **exclusively** to clusters, so adding interest topics costs only linear overhead; each cluster has clear semantics (education/travel/tech), and the histogram **never forgets** — as long as relevant behavior exists in history, the corresponding count is non-zero.
+Multiple MIND vectors can retrieve the same popular items. Trinity counts activity by item cluster, making it easier to find clusters with past activity but few recent impressions. Since clusters are learned, inspect examples to see how closely each matches a recognizable topic.
 
-> Trinity explicitly preserves full interests with statistical histograms, curing interest amnesia, with interpretable semantics and easy control; the cost is maintaining two-level cluster centroids with EMA updates, making index construction more complex than a single-vector two-tower. It represents the "organization outside the index" route.
+When clusters change, check that the IDs in historical counts and the current index still refer to comparable content.
 
 ---
 
 ## 2.5.2 Streaming VQ: A Streaming Index Updated in Real Time
 
-Trinity solved interest amnesia, but the **timeliness of the index structure** remains: traditional vector indexes need periodic rebuilds, during which the mapping is frozen. On fast-paced platforms, new content pours in and trends churn — a frozen index can't keep up. Streaming VQ proposes a **streaming-updated vector quantization index** — items are assigned to clusters in real time, and centroids continuously adapt to the distribution.
+Even if retrieval selects classical music, yesterday’s index will miss today’s new video. Streaming VQ updates item assignments during training so an item can enter retrieval before the next full rebuild.
 
 ### The Core Mechanism of the Streaming Index
 
@@ -121,7 +113,7 @@ Items in one cluster share the personalized score $\boldsymbol u^T Q(v)$. Sort e
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
-| 1 | Assuming two-tower can remember the long tail | "A two-tower single vector covers all interests" | Fixed-capacity compression squeezes out the long tail | Explicitly preserve with histograms (Trinity) |
+| 1 | Using only recent actions | Ten recent shows | Music plays fall outside the window | Inspect counts over a longer history |
 | 2 | Constraining VQ with L_sim | Adding a similarity loss to Streaming VQ | Blocks dynamic changes of cluster assignments | Replace L_sim with L_aux |
 | 3 | Ignoring temporal unbiasedness | Training Trinity with only recent behavior | Reproduces interest amnesia | Train with long-term sequences simultaneously |
 | 4 | Popular items piling into head clusters | Not intervening on index balance | Blurry centroid representations, poor matching | Rely on L_ind + popularity adjustment |
@@ -136,14 +128,14 @@ Items in one cluster share the personalized score $\boldsymbol u^T Q(v)$. Sort e
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
 | Interest amnesia | Online learning forgets sparse long-tail interests | Motivates organization outside the index |
-| Trinity histogram | Behaviors → cluster-count histogram → three retrievers | Explicitly preserves full interests, never forgets |
+| Trinity histogram | Count behavior by cluster | Examine older interests and select clusters |
 | Streaming VQ | L_aux replaces L_sim + real-time EMA updates | Index adapts in real time, repairable |
 | Heap merge | Personalized score + popularity bias | All lists compete on total score |
 
 ### Common questions
 
 **Q1: Trinity and MIND both address "diverse interests" — what is the fundamental difference?**
-> A: MIND is **inside the model** with multiple interest vectors (online learning easily forgets sparse interests); Trinity is **outside the index** with statistical histograms explicitly preserving per-cluster counts — naturally never forgetting, with interpretable semantics and easy control.
+> MIND learns several query vectors. Trinity counts actions in each cluster and uses those counts to select clusters. A nonzero count supplies evidence. Selection still depends on retrieval policy.
 
 **Q2: Why does Streaming VQ use L_aux instead of L_sim?**
 > A: L_sim locks items into old assignments "close to current centroids", blocking clusters from changing dynamically as data drifts; L_aux lets item vectors update independently first, then L_ind adjusts centroids — achieving "items-first" adaptation.
@@ -177,7 +169,7 @@ Trinity converts a user's behavior sequence into a primary cluster histogram wit
 
 **Key points:**
 - After descending sort, high counts = backbone, mid counts = diverse, low counts = exploratory.
-- A non-zero count means that interest has not been forgotten.
+- A nonzero count shows activity in the retained history. Selection depends on the cluster selection rule.
 
 </details>
 
@@ -208,20 +200,20 @@ The minimum is 0 → $k^*_o = 3$.
 
 **Problem 2.5.3 — The Interest Amnesia Intuition** 🟡 Medium
 
-A user's long-term behavior contains lots of "classical music", but the last 3 months include only popular "variety shows". An online-learning model gradually forgets the classical music interest. Explain: (a) why a two-tower single vector forgets; (b) why a Trinity histogram does not.
+A user often listened to classical music but has watched only variety shows for three months. Explain how recent behavior might affect a two-tower query vector. Give an example where Trinity still counts music plays but the user receives no music recommendations.
 
 <details>
 <summary>Show solution</summary>
 
 **Approach:** Compare how the two representations retain information.
 
-**(a) Two-tower single vector:** The model fits recent samples online; gradients related to classical music are sparse, and its latent vector components get gradually overwritten/averaged by continuous gradients from recent popular samples; fixed capacity squeezes out rare interests — interest amnesia.
+**(a) Two towers.** A query built mainly from recent activity gives little weight to older music plays. Variety shows may occupy every top position.
 
-**(b) Trinity histogram:** The historical behavior counts for the classical-music clusters were long since written into the histogram, and training uses long-term sequences (temporally unbiased). As long as the behavior exists in history, the count is non-zero and will still be awakened at retrieval time — it doesn't depend on the model "remembering" it.
+**(b) Histogram.** With 12 music plays and 31 shows, choosing only the cluster with the highest count still leaves music out.
 
 **Key points:**
-- Single vector = information compressed into capacity; the rare gets overwritten.
-- Histogram = information externalized as counts, permanently preserved.
+- First check whether the topic is still represented in the history.
+- Then check whether the retrieval policy selected it.
 
 </details>
 
@@ -258,6 +250,6 @@ A short-video platform's trends churn every minute, with an enormous long tail a
 <details>
 <summary>Hint</summary>
 
-Trinity's three histogram retrievers explicitly preserve diverse/long-tail/long-term interests, curing two-tower forgetting; Streaming VQ uses L_aux+EMA to let the cluster index adapt to trend churn in real time, repairable and balanced. Item mappings are written to the parameter server in real time; two-tower-produced vectors enter the index via quantization. Better than a pure two-tower because: the long tail isn't drowned, trends don't go stale, and the index follows distribution drift without periodic rebuilds.
+Use Trinity’s historical counts to identify clusters with few recent impressions and reserve candidate slots for them. Update item vectors and cluster assignments with Streaming VQ. If the two sets of clusters were trained separately, join on item IDs, since matching cluster numbers may refer to different topics. Deduplicate and monitor indexing delay, long-tail coverage and hit rate.
 
 </details>

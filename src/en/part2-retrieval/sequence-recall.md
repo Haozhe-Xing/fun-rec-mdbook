@@ -5,27 +5,19 @@
 
 # Sequential Retrieval
 
-> Please first read the two-tower model in [2.3](./two-tower.md). The MIND / SDM models in this chapter still do U2I retrieval, but user representation is upgraded from "single vector" to "multiple vectors / long-short fusion" — recovering the **breadth of interests and temporal dynamics** that two towers lose.
+> [Section 2.3](./two-tower.md) uses one user vector to retrieve candidates. Which items might a second query recover?
 
-The two-tower model in [2.3](./two-tower.md) compresses a user into one vector. But this has two hidden dangers: user interests are **diverse** (you read programming books and buy running shoes), and they **evolve dynamically** (this session predicts your next need far better than last month's history). Summarizing "everything about a person" in one vector is like summarizing a person with a one-line label — not enough.
+A reader regularly buys programming books and has just viewed three pairs of running shoes. The home page has ten slots. We want to retrieve both kinds of products and decide which interest matters more today.
 
-Sequential retrieval attacks exactly these two points. MIND uses **multiple interest vectors** (multi-interest capsules) to speak for different interests separately; SDM explicitly separates **long- and short-term interests** and fuses them dynamically with gating. With the interactive demo, you'll see clearly the advantage of "multi-vector retrieval" over single-vector retrieval.
-
-After reading this chapter, you will be able to:
-
-- Describe how **MIND**'s dynamic routing (B2I) soft-clusters behaviors into multiple interest capsules
-- Explain the roles of the **squash function** and **label-aware attention** in MIND
-- Explain how **SDM** models the short term with LSTM + multi-head attention and the long term with feature-dimension attention, fusing them with gating
-- Understand the "multiple interest vectors retrieve separately, then merge" flow through the interactive demo
-- Complete 5 graded practice problems, consolidating sequential retrieval
+[MIND](https://arxiv.org/abs/1904.08030) represents several interests and runs a query for each. [SDM](https://arxiv.org/abs/1909.00385) encodes the recent session and older behavior separately, then combines them with a gate. Both can use the item index structure from [Section 2.3](./two-tower.md). They differ in how they construct queries.
 
 ---
 
 ## 2.4.0 Why a Single Vector Isn't Enough: Breadth and Temporality of Interests
 
-Imagine your shopping history: programming books today, running shoes yesterday, coffee beans last week. With a single vector, these heterogeneous interests cancel each other out, averaging into a "neither-fish-nor-fowl" blob. Worse, the immediate intent in a short session (you just searched "running shoes") gets drowned out by long-term preferences.
+Suppose two interests point along $(1,0)$ and $(0,1)$. Their average is $(0.5,0.5)$. With candidates at those two vectors and at $(0.7,0.7)$, the third wins by dot product with a score of 0.7. Query each interest separately and the first two candidates each win once.
 
-The two themes of sequential retrieval: **breadth** (MIND: multiple vectors) and **temporality** (SDM: long-short separation). Let's break them down one by one.
+This example shows what averaging can hide. Next, see how MIND learns several directions from behavior and how SDM retains information about time.
 
 ![MIND: multi-interest capsules generated from behaviors via dynamic routing](../images/part2-sequence-mind.svg)
 
@@ -53,7 +45,7 @@ $$w_{ij} = \frac{\exp{b_{ij}}}{\sum_{k=1}^{K_u'} \exp{b_{ik}}}$$
 
 $$\boldsymbol{z}_j = \sum_{i\in \mathcal{I}_u} w_{ij} \boldsymbol{S} \boldsymbol{e}_i$$
 
-3. **Nonlinear squashing (squash)**: compress the magnitude to $[0,1)$ while keeping direction; magnitude is interpreted as the probability the interest exists, and direction encodes its attributes:
+3. **Nonlinear squashing.** A nonzero vector keeps its direction and gets a length in $[0,1)$, which can serve as a signal of interest strength. Map the zero vector directly to zero to avoid division by zero.
 
 $$\boldsymbol{u}_j = \text{squash}(\boldsymbol{z}_j) = \frac{\lVert \boldsymbol{z}_j \rVert ^ 2}{1 + \lVert \boldsymbol{z}_j \rVert ^ 2} \frac{\boldsymbol{z}_j}{\lVert \boldsymbol{z}_j \rVert}$$
 
@@ -65,7 +57,7 @@ The four steps repeat about 3 times, outputting the interest capsule set $\{u_j\
 
 ### Spokespersons for Each Interest
 
-> Think of MIND as assigning a "spokesperson" to each of a person's interests. Programming-related behaviors cluster to one spokesperson, sports to another, food to yet another. At retrieval time, each spokesperson goes to the item corpus to find candidates of "the kind they're responsible for", then all spokespersons' finds are merged — far better coverage than a single "averaged personality".
+> Suppose one group of actions concerns books and another concerns shoes. The two interest vectors retrieve two shortlists. If each contains five items and two items appear in both, the merged list has only eight distinct items. We need more candidates to fill ten slots.
 
 ### Label-Aware Attention
 
@@ -75,7 +67,7 @@ $$v_u = V_u \cdot \text{Softmax}(\text{pow}(V_u^T e_i, p))$$
 
 The columns of $V_u$ are interest vectors and $e_i$ is the target item vector. Raise each dot product to power p before Softmax. With positive scores and a unique maximum above 1, that maximum eventually dominates. If all scores lie strictly between 0 and 1, all powers approach zero. For negative scores, specify valid exponents. Even powers can reverse the order. Training uses Sampled Softmax.
 
-> MIND naturally expresses diverse interests with multiple vectors, with better retrieval coverage than a single vector; but there is no explicit temporal distinction among interests (capsules are parallel), and more heads bring redundant retrieval. This leads directly to SDM's explicit modeling of "temporality".
+> Separate vectors can represent simultaneous interests. Their indices alone tell us little about which interest is more recent. To choose what to emphasize today, we need time information.
 
 ---
 
@@ -129,9 +121,7 @@ Fix three interests. If their lists are [A,B], [B,C] and [C,D], how many distinc
 
 <iframe title="Route five events to three interest capsules and merge candidates" src="../viz/part2-sequence-mind.html?embed&vizId=part2-sequence-mind" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
-Note: a single-vector two-tower does one retrieval and easily averages away heterogeneous interests; multiple interest capsules each retrieve separately and merge, covering the "programming", "sports", and "food" threads simultaneously — exactly the key to MIND retrieving diverse long-tail content.
-
-> 📊 **Data Point:** On the funrec benchmark, MIND achieves hit_rate@10≈0.0058 and SDM≈0.0555. SDM is significantly higher, partly because its explicit long-short fusion better matches the dataset's session pattern; both demonstrate the diversity gains of sequential retrieval over single vectors.
+For each extra query, count how many distinct items it adds. Compare one and several vectors at the same final candidate count. Measure hit rate, distinct topics after deduplication and retrieval time. Hit rate alone cannot establish diversity.
 
 ---
 
@@ -140,7 +130,7 @@ Note: a single-vector two-tower does one retrieval and easily averages away hete
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
 | 1 | Treating MIND capsules as independent models | "Each capsule trains separately" | Routing is shared and iterative, trained end-to-end jointly | Understand the soft-clustering nature of dynamic routing |
-| 2 | Ignoring the meaning of squash magnitude | Assuming direction is arbitrary | Magnitude = probability the interest exists | Constrain to [0,1) with squash |
+| 2 | Reading a norm as a measured probability | Claiming 0.9 means a 90% click rate | Range alone gives no calibration | Check predicted probabilities on held-out data |
 | 3 | Naively concatenating long/short in SDM | "Concatenate and pass through a layer" | Loses information, hard to extract relevant parts | Use per-dimension dynamic gated fusion |
 | 4 | Confusing MIND with multi-vector DSSM | "MIND is just several two-towers" | Routing soft-clusters, training uses label-aware attention | Distinguish "static multi-tower" from "dynamic routing" |
 | 5 | Hard-coding the interest count K | Every user gets K=4 | Wastes compute on users with few behaviors | Use the adaptive $K_u'$ |
@@ -164,7 +154,7 @@ Note: a single-vector two-tower does one retrieval and easily averages away hete
 > A: Two-tower gives each user one vector (single-vector retrieval); MIND gives each user multiple interest vectors (retrieve separately per vector, then merge). The former easily averages away heterogeneous interests; the latter covers multiple interest threads simultaneously.
 
 **Q2: Why does the squash function compress magnitude to [0,1)?**
-> A: The capsule network convention is "magnitude = probability the interest exists, direction = the interest's attributes". Compressing to [0,1) lets the model express "how strong this interest is" via length, preventing unbounded vector growth and numerical instability.
+> As the input norm grows, the output norm approaches one. Squashing preserves direction for nonzero inputs and limits the effect of length in later dot products. Length can express relative strength without being calibrated as a click probability.
 
 **Q3: Is SDM's gate the same thing as LSTM's gates?**
 > A: Same spirit (both use sigmoid gating) but different roles: LSTM gates control "information flow within the sequence"; SDM's gate controls "the per-dimension fusion ratio between long- and short-term interests".
@@ -216,7 +206,7 @@ $$\boldsymbol{u}=0.962 \cdot \frac{[3,4]}{5} = 0.962\cdot[0.6,0.8]=[0.577,0.769]
 Magnitude ≈0.962, direction same as $[3,4]$ (i.e., $[0.6,0.8]$).
 
 **Key points:**
-- Magnitude is compressed to [0,1); here 0.962 means "this interest exists with high probability".
+- An input norm of 5 gives an output norm of $25/26\approx0.962$ by the squashing formula.
 - Direction preserves the original attribute encoding; only the length is nonlinearly compressed.
 
 </details>

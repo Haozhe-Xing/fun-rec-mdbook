@@ -45,5 +45,5 @@
   <line x1="530" y1="230" x2="438" y2="230" stroke="#10b981" stroke-width="2" marker-end="url(#arrow)"/>
 
   <rect x="0" y="280" width="800" height="40" fill="#1e293b" rx="0 0 12 12"/>
-  <text x="400" y="304" text-anchor="middle" font-family="Courier New" font-size="13" fill="#94a3b8">score_FM = V_item · V_userᵀ   →   物品可离线预计算</text>
+  <text x="400" y="304" text-anchor="middle" font-family="Courier New" font-size="13" fill="#94a3b8">score_FM = V_itemᵀ · V_user   →   物品可离线预计算</text>
 </svg>

@@ -1,62 +1,40 @@
 <div class="part-banner">
-<h2 style="color: white; margin: 0 0 8px 0;">📘 Part 1: Introduction and Overview</h2>
-<p style="color: rgba(255,255,255,0.85); margin: 0;">Build a three-dimensional understanding of recommender systems and get a clear view of the book's technology map.</p>
-<p style="color: rgba(255,255,255,0.7); font-size: 0.9em; margin: 8px 0 0 0;">📚 3 sections · ⏱️ Estimated 1 week · 🎯 Target: build a global mental model of recommender systems and a foundation in feature representation</p>
+<h1>Part 1 · How a recommendation reaches the shelf</h1>
 </div>
 
-Recommender systems are among the most critical pieces of infrastructure in the modern internet, yet their internal logic is far more complex than "helping users find content." This part first helps you build a **three-dimensional cognitive framework**: from the two micro-level paradigms, to the two industrial technology routes, to the macro-level ecosystem balance; it then lands on the engineering foundation, so you understand how business fields become model-usable features and Embeddings.
+By the end of this part, you can trace an article from a shortlist to the home page. Imagine a reader who just saved a tutorial about binary trees. Two nearly identical articles appear in the next two slots. Where would you look to find out why?
 
----
+Start with the input and output of each step. If the graph search tutorial never made the shortlist, changing the final display order cannot bring it back.
 
 ## What This Part Covers
 
-| Section | Topic | The Big Idea |
-|---------|-------|--------------|
-| **1.1** | What Is a Recommender System | Understand recommendation from three levels: the two paradigms, the three-stage pipeline, and the ecosystem triangle |
-| **1.2** | Book Overview and Technology Map | Follow the two main storylines — discriminative and generative — tracing the capability evolution from memorization and generalization to understanding and reasoning |
-| **1.3** | Feature and Embedding Basics | Starting from `slot_id / feature_sign / value`, connect business fields, feature representation, Embeddings, and online engineering boundaries |
-
----
+| Section | What to try |
+| --- | --- |
+| [1.1 What Is a Recommender System](./recommender-system-basics.md) | Choose two of four articles and track retrieval, ranking and reranking. |
+| [1.2 Book Overview & Technology Map](./book-overview.md) | Read a recommendation log and decide whether to inspect the candidate source, the scores or the display rules. |
+| [1.3 Getting Started with Features & Embeddings](./feature-embedding-basics.md) | Turn an article ID, a topic and reading time into numeric inputs. |
 
 ## What You'll Be Able to Do After This Part
 
-- 🟢 **Describe** the two fundamental paradigms of the recommendation problem (discriminative scoring vs generative sequence generation) and their core formulas
-- 🟢 **Explain** why industrial recommendation adopts the "retrieval—ranking—re-ranking" three-stage funnel, and what each stage is responsible for
-- 🟡 **Analyze** how end-to-end generative architectures dissolve the cascading architecture's objective misalignment, information loss, and computational fragmentation
-- 🟡 **Locate** every later chapter on the "capability evolution" curve using the book's technology map
-- 🟡 **Explain** how business fields enter the model through `slot_id / feature_sign / value`, and distinguish Sparse, Dense, bucketed, and Embedding representations
+A and B cover trees, C covers graphs and D covers stacks. Their scores are 92, 90, 84 and 73. Pick the highest-scoring pair. Which article loses its place if the two topics must differ?
 
----
+<details>
+<summary>Check your reasoning</summary>
+
+A and B score 182 together. With the new rule, keep A and take the higher score out of C and D. A and C score 176. B still has 90 points. The condition on the pair changed.
+
+</details>
 
 ## Core Concepts
 
-| Concept | Section | Relevance |
-|----------|---------|-----------|
-| Discriminative / Generative recommendation | 1.1 | The two storylines running through the whole book; they determine architecture and optimization objectives |
-| Three-stage pipeline (retrieval/ranking/re-ranking) | 1.1 | The industrial skeleton of discriminative recommendation |
-| End-to-end generation | 1.1 | The generative alternative to cascading architectures |
-| Ecosystem triangle (users/creators, content, platform) | 1.1 | Look beyond technical metrics to understand the system's long-term value |
-| Feature triple / Feature Hashing | 1.3 | The engineering protocol connecting business fields to model inputs |
-| Sparse / Dense / Bucketing / Embedding | 1.3 | The representation foundation for later retrieval, ranking, and feature crossing models |
+**Retrieval** finds candidates worth comparing. **Ranking** estimates how much the reader might like each one. **Reranking** also considers how they work together on the screen.
 
----
+A scoring model can evaluate A, B, C and D separately. A generative retriever can predict item IDs from reading history. Both need checks for availability and eligibility. A useful evaluation can also ask whether readers finish the articles and whether new authors reach an audience.
 
 ## Prerequisites
 
-- Basic machine learning concepts (supervised learning, probability, vector representation)
-- Basic familiarity with Python and neural networks
-
-> No prior recommender systems knowledge is required — this part is precisely the starting point built for beginners.
-
----
+The first lesson takes only addition and comparison. Think of a vector as one row of numbers when you reach embeddings. You can save the C++ examples in Section 1.3 for a second pass.
 
 ## Tips for This Part
 
-1. **Build the framework first, sweat the details later.** The first two sections focus on the "cognitive map"; specific algorithms unfold gradually in later parts.
-2. **Read the two paradigms comparatively.** Each time you encounter a new model, first decide whether it is discriminative or generative.
-3. **Memorize the three-stage funnel.** It is the organizing thread of Parts 2–4.
-4. **Treat 1.3 as the representation foundation.** When you later see Embeddings, feature crossing, or vector concatenation, return to `slot_id / feature_sign / value` to check where the information actually lives.
-
----
-
-Let's dive in! 🚀
+Write down the pair you chose. Suppose the reader has an exam on tree traversal tomorrow. Decide whether you would keep the same diversity rule.

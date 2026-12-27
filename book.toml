@@ -12,8 +12,8 @@ create-missing = false
 [output.html]
 default-theme = "light"
 preferred-dark-theme = "navy"
-additional-css = ["styles/website.css"]
-additional-js = ["scripts/reader.js", "scripts/viz-expand.js", "scripts/in-page-toc.js", "scripts/callouts.js", "scripts/edition.js"]
+additional-css = ["styles/website.css", "styles/figure-guide.css"]
+additional-js = ["scripts/reader.js", "scripts/viz-expand.js", "scripts/in-page-toc.js", "scripts/callouts.js", "scripts/edition.js", "scripts/figure-guide.js"]
 
 [output.html.search]
 enable = true

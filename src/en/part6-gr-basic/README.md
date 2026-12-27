@@ -1,66 +1,39 @@
 <div class="part-banner">
-<h2 style="color: white; margin: 0 0 8px 0;">📜 Part 6: Foundations of the Generative Recommendation Paradigm</h2>
-<p style="color: rgba(255,255,255,0.85); margin: 0;">The paradigm shift from "discriminative scoring" to "generative sequences" — the underlying foundation of architectures, LLM training pipelines, and semantic IDs.</p>
-<p style="color: rgba(255,255,255,0.7); font-size: 0.9em; margin: 8px 0 0 0;">📚 4 sections · ⏱️ Estimated 2–3 weeks · 🎯 Target: build a complete foundational understanding of generative recommendation</p>
+<h1>Part 6 · Foundations of generative recommendation</h1>
 </div>
 
-Generative recommendation is shifting recommender systems from the discriminative paradigm of "scoring and ranking a candidate set" to the generative paradigm of "directly generating recommendation results." This is more than an upgrade in model architecture — it is a fundamental rethinking of the modeling philosophy. As the starting point of the "generative recommendation mainline," this part systematically builds four pillars: from **paradigm motivation** (why generative is needed), to **architectural foundations** (which models implement generation), then to the **LLM modeling pipeline** (how to train such models), and finally to **Tokenizer technology** (how recommendation data adapts to the interfaces of generative models). The four pillars build on one another, together forming the complete foundation you need for the later chapters — from scaling architectures to end-to-end generation, from thinking recommenders to diffusion models.
-
----
+Represent an item as a short code, trace the model predicting one token at a time and look up the article it produced. You can then distinguish a poor recommendation from a code that has no matching item.
 
 ## What This Part Covers
 
-| Section | Topic | The Big Idea |
-|---------|-------|--------------|
-| **6.1** | Introduction to the Generative Recommendation Paradigm | Discriminative vs. generative: local scoring decisions vs. global probability modeling; three inherent limitations driving the paradigm shift |
-| **6.2** | Foundations of Generative Architectures | Transformer self-attention / positional encoding / two architectural paradigms / causal masking, complemented by Diffusion |
-| **6.3** | LLM Foundations | The pretraining–instruction tuning–preference alignment three-stage paradigm, and its mapping and challenges for generative recommendation |
-| **6.4** | Codebook Quantization and Semantic IDs | Sparse ID / text / semantic ID paradigms; VQ-VAE, RQ-VAE, RQ-Kmeans, and RQ-OPQ industrial solutions |
-
----
+| Section | What to try |
+| --- | --- |
+| [6.1 The Generative Recommendation Paradigm](./gr-paradigm.md) | Write a scoring target and a generation target for the same browsing history. |
+| [6.2 Architectural Foundations of Generative Recommendation](./gr-architecture.md) | Cover up future events in a sequence and check what is visible at prediction time. |
+| [6.3 LLM Foundations & the Recommendation Mapping](./llm-foundation.md) | Compare examples for predicting the next text token and predicting an item. |
+| [6.4 Codebook Quantization & Semantic IDs](./codebook-quantization.md) | Quantise item vectors with a codebook and handle items that share a code. |
 
 ## What You'll Be Able to Do After This Part
 
-- 🟢 **Distinguish** the core formulas and "questions asked" of discriminative vs. generative models, and list the three inherent limitations of the discriminative paradigm
-- 🟢 **Explain** the Q/K/V mechanism of self-attention, positional encoding (including time-aware variants), and the role of causal masking
-- 🟡 **Compare** the strengths, weaknesses, and applicable scenarios of Encoder-Decoder vs. Decoder-Only architectures
-- 🟡 **Restate** the three-stage LLM paradigm (pretraining / SFT / RLHF / DPO) and map it to recommendation scenarios
-- 🔴 **Derive** the three VQ-VAE losses and RQ-VAE residual quantization, and explain the three key values of semantic IDs
-- 🔴 Complete 18+ tiered practice problems across 4 chapters, consolidating the full chain from paradigm to semantic ID
+Your whole catalogue has three articles with IDs `[2, 4]`, `[2, 7]` and `[5, 1]`. The model starts with `2`. If the result must correspond to a real article, which tokens can follow?
 
----
+<details>
+<summary>Check your reasoning</summary>
+
+Only `4` and `7`. The codebook contains `1`, but the catalogue has no article with ID `[2, 1]`. You can constrain the next token to valid continuations and check that the article is still available at serving time.
+
+</details>
 
 ## Core Concepts
 
-| Concept | Section | Relevance |
-|----------|---------|-----------|
-| Discriminative / generative paradigms | 6.1 | The master switch of the book's generative mainline |
-| Self-attention / positional encoding / causal masking | 6.2 | Core mechanisms of Transformer generative architectures |
-| Encoder-Decoder vs. Decoder-Only | 6.2 | The fundamental trade-off in generative architecture selection |
-| Diffusion models | 6.2 | A generation mechanism complementary to Transformer |
-| Pretraining / SFT / RLHF / DPO | 6.3 | The methodological framework of LLM training paradigms |
-| Item tokenization / semantic IDs | 6.4 | The bridge connecting recommendation data to generative models |
-| VQ-VAE / RQ-VAE / RQ-Kmeans / RQ-OPQ | 6.4 | The technology spectrum for discretizing semantic IDs |
+A **codebook** holds a collection of vectors. **Residual quantisation** encodes what the preceding step has yet to represent. The indices of the selected entries form a semantic ID. Shared prefixes can suggest similarity without guaranteeing a shared human category. See [the TIGER retrieval experiments](https://arxiv.org/abs/2305.05065).
 
----
+A **causal mask** restricts the positions visible during training. **Candidate constraints** restrict which item codes can be generated.
 
 ## Prerequisites
 
-- You have finished **Part 1** (the two paradigms in [1.1](./../part1-introduction/recommender-system-basics.md), the technology map in [1.2](./../part1-introduction/book-overview.md))
-- You have finished **Part 2** (the inner product and vector-space intuition of the [two-tower](./../part2-retrieval/two-tower.md) model in 2.3)
-- Basic linear algebra (matrices, inner products), probability (softmax, KL divergence), and general neural network knowledge
-
-> This part covers frontier material with recent terminology (generative retrieval, semantic IDs, RQ-VAE, Scaling Laws, etc.). Every term is given in both Chinese and English on first appearance, with mental models and diagrams.
-
----
+Review scoring and generation in [1.1](./../part1-introduction/recommender-system-basics.md) and [1.2](./../part1-introduction/book-overview.md). For item vectors, see [2.3 on two towers](./../part2-retrieval/two-tower.md).
 
 ## Tips for This Part
 
-1. **Look at the motivation before the technology.** The "why generative" discussion in 6.1 is the key to everything that follows — each technology responds to a specific discriminative limitation.
-2. **Grasp the "unified architecture" mainline.** From the Transformer in 6.2, to the LLM in 6.3, to semantic IDs in 6.4, "unified, scalable, end-to-end" is the design philosophy throughout.
-3. **Get hands-on with the visualizations.** The interactive HTML and SVG demos in each chapter are worth walking through yourself, grounding abstract formulas in intuition about "how sequences are generated" and "how vectors are quantized."
-4. **Think against the discriminative paradigm.** Whenever you meet a generative component, first ask: "which discriminative limitation does it solve?"
-
----
-
-Let's dive in! 🚀
+Add an article that also has code `[2, 4]`. Append a distinct token to each of the two colliding IDs. Check whether the old code still identifies one article.

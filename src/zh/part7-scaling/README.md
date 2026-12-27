@@ -1,67 +1,40 @@
 <div class="part-banner">
-<h1 style="color: white; margin: 0 0 8px 0;" font-size: 1.7rem;>📗 Part 7: Scaling — 生成式排序模型</h1>
-<p style="color: rgba(255,255,255,0.85); margin: 0;">从 HSTU 首次验证推荐界的 Scaling Law 出发，看工业界如何把生成式范式打磨成可落地、可扩展、硬件高效的排序引擎。</p>
-<p style="color: rgba(255,255,255,0.7); font-size: 0.9em; margin: 8px 0 0 0;">📚 5 节 · 约 3 周 · 学习目标 · 理解「更大模型=更好推荐」在排序阶段的工程实现</p>
+<h1>第 7 篇　扩大排序模型的规模</h1>
 </div>
 
-传统深度学习推荐模型（DLRM）长期是深度学习 **Scaling Law（缩放定律）** 的「例外」：砸下更多参数、更多数据，指标却很快触顶。本部分沿着 Meta 的 HSTU 首次验证推荐界 Scaling Law 的脉络，逐一拆解小红书、美团、阿里、字节的后续工作，看清工业界如何把「生成式排序」从论文数字变成服务数十亿用户的现实。
-
----
+一个用户有 1,000 条历史行为，系统要给 100 个候选打分。若把每个候选都和完整历史一起编码，同一段历史就会被处理很多次。这一篇带你找出哪些计算可以复用，再比较模型质量、显存和延迟。
 
 ## 本章涵盖
 
-| 章节 | 主题 | 要解决的问题 |
-|------|-------|--------------|
-| **7.1** | HSTU：Scaling Law 的首次探索 | 把用户行为历史当作「语言」，用统一序列 + 自回归训练 + 高效架构，首次证明推荐也能 Scale |
-| **7.2** | 生成式排序总体范式（GenRank） | 自回归机制才是本质，Action-Oriented 序列组织让序列长度减半、训练提速 ~79% |
-| **7.3** | MTGR：混合范式建模 | 用「生成式架构 + 判别式目标」保留交叉特征，破解纯生成式的特征缺失难题 |
-| **7.4** | RankMixer：硬件效率优化 | 从 GPU 硬件特性反推架构，用 Token Mixing / Per-Token FFN / Sparse MoE 把 MFU 从 4% 拉到 45% |
-| **7.5** | OneTrans：统一 Transformer | 单一 Transformer backbone 同时做序列建模与特征交互，并复用 KV Caching 等 LLM 系统优化 |
-
----
+| 小节 | 跟着例子做 |
+| --- | --- |
+| [7.1 HSTU 与规模规律](./hstu.md) | 把点击、收藏和曝光排成一条时间线，标出 HSTU 能用于预测的位置。 |
+| [7.2 生成式排序范式](./generative-ranking.md) | 比较按物品和按动作组织序列时，每批数据提供多少有效标签。 |
+| [7.3 MTGR：混合范式](./mtgr.md) | 查看 MTGR 怎样把候选特征加入序列模型。 |
+| [7.4 RankMixer：硬件高效架构](./rankmixer.md) | 读 RankMixer 的效率数据，区分计算量和实际耗时。 |
+| [7.5 OneTrans：统一 Transformer](./onetrans.md) | 在 OneTrans 中划分可共享的历史表示和候选专属的计算。 |
 
 ## 读完后试着解释
 
-- 🟢 **解释** 为什么传统 DLRM 难以 Scale，以及 HSTU 如何用 user-level 序列建模打破瓶颈
-- 🟢 **区分** 生成式范式里「自回归机制」与「训练范式细节」各自的贡献（见 7.2）
-- 🟡 **说明** MTGR 的混合范式如何在保留效率的同时兼容传统交叉特征（见 7.3）
-- 🟡 **分析** RankMixer 的 hardware-aware 设计如何把 MFU 从 4% 提升到 45%（见 7.4）
-- 🔴 **复述** OneTrans 如何用统一 Transformer + Pyramid Stack + Cross-Request KV Caching 实现整体可扩展（见 7.5）
-- 🔴 **对比** 五个工作在「统一性 vs 效率 vs 兼容性」三角上的不同取舍
+一批含两条长度分别为 10 和 100 的序列。若都补到 100，实际有多少个有效位置？填充占比能否直接当作可节省的运行时间？
 
----
+<details>
+<summary>核对思路</summary>
+
+一共分配 200 个位置，有效位置 110 个，填充占 45%。运行时间还取决于注意力的计算方式、访存与并行效率。即使减少了 45% 的位置，也需测量实际耗时。
+
+</details>
 
 ## 核心概念
 
-| 概念 | 章节 | 用途 |
-|----------|---------|-----------|
-| 行为序列建模（user-level） | 7.1 | 把推荐当作「语言」是 Scaling Law 的前提 |
-| Pointwise Aggregation / 相对时间偏置 | 7.1 | HSTU 针对推荐场景的三大架构创新 |
-| 自回归本质是生成式的核心 | 7.2 | 区分「手段」与「目的」的分水岭 |
-| Action-Oriented 组织 | 7.2 | 序列长度减半的关键技巧 |
-| 混合范式（生成架构 + 判别目标） | 7.3 | 兼容交叉特征的新思路 |
-| Group LayerNorm / Dynamic Masking | 7.3 | 让异构 token 在同一 Transformer 中共存 |
-| Token Mixing / Per-Token FFN / Sparse MoE | 7.4 | hardware-aware 重构推荐计算图 |
-| 统一 Tokenization / Mixed Parameterization / Pyramid Stack | 7.5 | 序列与特征在单一 backbone 内深度融合 |
+**规模规律**描述一组实验里模型质量如何随数据、参数或计算预算变化。[2022 年的推荐模型研究](https://arxiv.org/abs/2208.08489) 已讨论这类关系。[HSTU 论文](https://proceedings.mlr.press/v235/zhai24a.html) 研究的是大规模行为序列建模，结论要结合任务、指标和实验范围来读。
 
----
+**吞吐量**是单位时间处理的请求数。**尾延迟**关注较慢的请求。提高批量可能改善前者，同时增加等待时间。
 
 ## 前置知识
 
-- 已读完 [Part 1 引言](./../part1-introduction/) 与 [第 3 部分 排序](./../part3-ranking/feature-crossing.md) 的判别范式基础
-- 了解 Transformer 的自注意力、LayerNorm、残差连接基本概念
-- 知道 Scaling Law 在 NLP/CV 中的含义（性能随算力/数据/参数量呈幂律提升）
-
-> 本部分是「生成式推荐主线」下篇的第二站。若尚未读 [Part 6 生成式范式基础](./../part6-gr-basic/)，建议先建立生成式检索与语义 ID（RQ-VAE）的背景。
-
----
+先读 [第 1 篇](./../part1-introduction/README.md)、[3.2 特征交叉](./../part3-ranking/feature-crossing.md) 与 [第 6 篇](./../part6-gr-basic/README.md)，区分交互特征、模型结构和训练目标。
 
 ## 阅读建议
 
-1. **区分「手段」与「目的」。** 生成式架构（Transformer + 序列）是强大的表征手段，但不必服务于生成式目标——这正是 7.3 MTGR 的洞见。
-2. **每个工作都在回答同一个问题** ：推荐模型如何真正享受 Scaling Law 红利？从架构、训练、特征、硬件四个角度反复对照。
-3. **多配图、少死记公式。** 本章偏前沿，重点理解「为什么这样设计」，而非精确推导每一条公式。
-
----
-
-Let's dive in! 🚀
+比较两张实验表时，先在旁边写出硬件、精度、批量、历史长度和候选数。缺少这些条件时，保留各自的观察结果，避免直接给模型排速度名次。

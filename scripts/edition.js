@@ -16,7 +16,7 @@
   link.href = url.href
   link.hreflang = other
   link.lang = other
-  link.textContent = other === 'en' ? 'EN' : '中文'
+  link.textContent = other === 'en' ? 'English' : '中文'
   link.title = other === 'en' ? 'Read this chapter in English' : '阅读本章中文版'
   link.setAttribute('aria-label', link.title)
   controls.prepend(link)

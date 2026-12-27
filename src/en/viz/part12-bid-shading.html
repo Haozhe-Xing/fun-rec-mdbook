@@ -39,7 +39,7 @@
   button:hover{opacity:.88;}
   .slider{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--c-light);}
   .slider input{accent-color:var(--c-primary);width:110px;}
-  .slider .val{font-family:"Courier New",monospace;color:var(--c-warn);min-width:34px;text-align:right;}
+  .slider .val{font-family:"Courier New",monospace;color:var(--c-warn);min-width:44px;text-align:right;}
   .stage{display:grid;grid-template-columns:1.25fr 1.1fr 1fr;gap:14px;padding:16px 20px;height:calc(100vh - 130px);}
   @media(max-width:780px){.stage{grid-template-columns:1fr;height:auto;}}
   .panel{background:var(--c-panel);border-radius:12px;padding:16px;overflow:auto;}
@@ -81,7 +81,7 @@
     <button id="auto" class="sec">⏯ Play</button>
     <button id="reset" class="sec">↺ Reset</button>
     <span class="slider">Value v <input aria-label="Value v" id="slv" type="range" min="2" max="10" step="0.5" value="6"/> <span class="val" id="slvv">6.0</span></span>
-    <span class="slider">Bid b <input aria-label="Bid b" id="slb" type="range" min="0" max="12" step="0.1" value="6"/> <span class="val" id="slbv">6.0</span></span>
+    <span class="slider">Bid b <input aria-label="Bid b" id="slb" type="range" min="0" max="12" step="0.001" value="6"/> <span class="val" id="slbv">6.0</span></span>
   </div>
 </header>
 
@@ -92,7 +92,7 @@
       <button id="auto2" class="sec">⏯ Play</button>
       <button id="reset2" class="sec">↺ Reset</button>
       <span class="slider">v <input aria-label="Value v" id="slv2" type="range" min="2" max="10" step="0.5" value="6"/> <span class="val" id="slvv2">6.0</span></span>
-      <span class="slider">b <input aria-label="Bid b" id="slb2" type="range" min="0" max="12" step="0.1" value="6"/> <span class="val" id="slbv2">6.0</span></span>
+      <span class="slider">b <input aria-label="Bid b" id="slb2" type="range" min="0" max="12" step="0.001" value="6"/> <span class="val" id="slbv2">6.0</span></span>
     </div>
 
   <div class="panel" id="chartPanel">
@@ -116,7 +116,19 @@ if (new URLSearchParams(location.search).has("embed")) document.body.classList.a
 
 // ── 市场模型：最低赢价 ~ log-normal(μ, σ)，P(win|b) = F(b) ──
 const MU = Math.log(3), SIG = 0.6;
-function normCdf(z){ return 1 / (1 + Math.exp(-1.702 * z)); }        // Φ 的 logistic 近似
+// Φ(z) = 1/2 + φ(z) (z + z³/3 + z⁵/(3·5) + ...).
+// Terms have the same sign. Beyond eight standard deviations the tail is < 7e-16.
+function normCdf(z) {
+  if (Math.abs(z) >= 8) return z < 0 ? 0 : 1;
+  let term = z, sum = z;
+  for (let k = 3; k < 321; k += 2) {
+    term *= z*z/k;
+    if (sum + term === sum) break;
+    sum += term;
+  }
+  const p = 0.5 + Math.exp(-0.5*z*z) * sum / Math.sqrt(2*Math.PI);
+  return Math.min(1, Math.max(0, p));
+}
 function Pwin(b){ if(b <= 0) return 0; return normCdf((Math.log(b) - MU) / SIG); }
 function ES(b, v){ return (v - b) * Pwin(b); }                       // 可为负（b > v）
 
@@ -146,18 +158,18 @@ function chartSVG(showNoise){
   const Y = val => 262 - Math.max(0, Math.min(1, val)) * (262 - 30);
   const { bstar, max } = optimum(v);
   const emax = Math.max(max, 1e-9);
-  const N = 120;
-  const pts = f => {
+  const N = 240;
+  const pts = (f, extra = []) => {
     let s = [];
-    for(let i = 0; i <= N; i++){
-      const bb = (i / N) * xmax;
+    const bids = Array.from({length:N+1}, (_,i) => i*xmax/N);
+    for (const bb of bids.concat(extra).sort((a,b) => a-b)) {
       s.push(X(bb).toFixed(1) + "," + Y(f(bb)).toFixed(1));
     }
     return s.join(" ");
   };
   const pWin = pts(bb => Pwin(bb));
-  const pPro = pts(bb => (v - bb) / v);
-  const pES  = pts(bb => Math.max(0, ES(bb, v)) / emax);
+  const pPro = pts(bb => (v - bb) / v, [v]);
+  const pES  = pts(bb => Math.max(0, ES(bb, v)) / emax, [v, bstar]);
 
   // 噪声带：v ± 20% 的 E[S] 曲线（各自Scaled）
   let noiseCurves = "";
@@ -166,7 +178,7 @@ function chartSVG(showNoise){
       const v2 = v * k;
       const o2 = optimum(v2);
       noiseCurves += `<polyline fill="none" stroke="#10b981" stroke-width="1.4" opacity="0.35" stroke-dasharray="4 3"
-        points="${pts(bb => Math.max(0, ES(bb, v2)) / Math.max(o2.max, 1e-9))}"/>`;
+        points="${pts(bb => Math.max(0, ES(bb, v2)) / Math.max(o2.max, 1e-9), [v2, o2.bstar])}"/>`;
     });
   }
 
@@ -174,26 +186,27 @@ function chartSVG(showNoise){
   const curY = Y(Math.max(0, ES(b, v)) / emax);
   const marker = `
     <line x1="${X(b)}" y1="30" x2="${X(b)}" y2="262" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="5 4"/>
-    <circle cx="${X(b)}" cy="${curY}" r="5.5" fill="#f59e0b" stroke="#0f172a" stroke-width="2"/>`;
+    <circle cx="${X(b)}" cy="${curY}" r="4.5" fill="#f59e0b" stroke="#0f172a" stroke-width="2"/>`;
 
   // 最优点标记
   const optM = `
     <line x1="${X(bstar)}" y1="30" x2="${X(bstar)}" y2="262" stroke="#10b981" stroke-width="1.2" stroke-dasharray="4 4"/>
-    <circle cx="${X(bstar)}" cy="${Y(Math.max(0, ES(bstar, v)) / emax)}" r="5.5" fill="#10b981" stroke="#0f172a" stroke-width="2"/>`;
+    <circle cx="${X(bstar)}" cy="${Y(Math.max(0, ES(bstar, v)) / emax)}" r="8" fill="#10b981" stroke="#0f172a" stroke-width="2"/>`;
 
   // v 位置标记（一价=估值）
   const vM = `
     <line x1="${X(v)}" y1="30" x2="${X(v)}" y2="262" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="3 4"/>
     <text x="${X(v) + 4}" y="44" font-size="11" fill="#ef4444">b = v</text>`;
 
-  const tick = Math.round(xmax);
-  return `<svg role="img" aria-label="A higher bid wins more often but leaves less per win. Expected surplus peaks at ${fmt(max,3)} with a bid of ${fmt(bstar,2)}. Losses are clipped to zero." viewBox="0 0 460 300" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif">
+  const ticks = Array.from({length:5}, (_,i) => {
+    const x = 52 + i*98, y = 262 - i*58;
+    return `<path d="M${x} 30V262M52 ${y}H444" stroke="#24354d"/>
+      <text x="${x}" y="278" text-anchor="middle" fill="#cbd5e1" font-size="13">${i*xmax/4}</text>
+      <text x="43" y="${y+4}" text-anchor="end" fill="#cbd5e1" font-size="13">${i/4}</text>`;
+  }).join("");
+  return `<svg role="img" aria-label="A higher bid wins more often but leaves less per win. Expected surplus peaks at ${fmt(max,3)} with a bid of ${fmt(bstar,3)}. Losses are clipped to zero." viewBox="0 0 460 300" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif">
     <rect x="52" y="30" width="392" height="232" fill="#0b1222" stroke="#334155" stroke-width="1"/>
-    <line x1="52" y1="163" x2="444" y2="163" stroke="#1e293b"/>
-    <line x1="150" y1="30" x2="150" y2="262" stroke="#1e293b"/>
-    <line x1="248" y1="30" x2="248" y2="262" stroke="#1e293b"/>
-    <line x1="346" y1="30" x2="346" y2="262" stroke="#1e293b"/>
-    <line x1="52" y1="96.5" x2="444" y2="96.5" stroke="#1e293b"/>
+    ${ticks}
     <polyline fill="none" stroke="#60a5fa" stroke-width="2.2" points="${pWin}"/>
     <polyline fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="7 4" points="${pPro}"/>
     ${noiseCurves}
@@ -201,13 +214,12 @@ function chartSVG(showNoise){
     ${vM}${optM}${marker}
     <line x1="52" y1="262" x2="444" y2="262" stroke="#64748b" stroke-width="1.5"/>
     <line x1="52" y1="30" x2="52" y2="262" stroke="#64748b" stroke-width="1.5"/>
-    <text x="248" y="282" text-anchor="middle" font-size="11" fill="#94a3b8">Bid b (yuan)</text>
-    <text x="46" y="150" text-anchor="middle" font-size="11" fill="#94a3b8" transform="rotate(-90 46 150)">Scaled</text>
-    <text x="52" y="276" font-size="10" fill="#94a3b8">0</text>
-    <text x="444" y="276" text-anchor="end" font-size="10" fill="#94a3b8">${tick}</text>
-    <text x="440" y="46" text-anchor="end" font-size="11" fill="#60a5fa">P(win|b)</text>
-    <text x="440" y="60" text-anchor="end" font-size="11" fill="#f59e0b">(v−b)/v</text>
-    <text x="440" y="74" text-anchor="end" font-size="11" fill="#10b981">E[S] / max E[S]</text>
+    <text x="248" y="296" text-anchor="middle" font-size="14" fill="#cbd5e1">Bid b (¥)</text>
+    <g font-size="15" font-weight="600" text-anchor="middle">
+      <text x="93" y="16" fill="#60a5fa">P(win|b)</text>
+      <text x="224" y="16" fill="#f59e0b">(v−b)/v</text>
+      <text x="374" y="16" fill="#34d399">E[S] / max E[S]</text>
+    </g>
   </svg>`;
 }
 
@@ -219,11 +231,11 @@ function stateTable(){
   const p = Pwin(b), s = ES(b, v);
   const ratio = max > 1e-9 ? s / max : 0;
   const rows = [
-    ["Value v", fmt(v,1)], ["Bid b", fmt(b,2)],
-    ["Win probability", fmt(p*100,1)+"%"],
-    ["Margin if won v−b", fmt(v-b,2)],
+    ["Value v", fmt(v,1)], ["Bid b", fmt(b,3)],
+    ["Win probability", fmt(p*100,2)+"%"],
+    ["Margin if won v−b", fmt(v-b,3)],
     ["Expected surplus E[S]", fmt(s,3)],
-    ["Best bid b*", fmt(bstar,2)],
+    ["Best bid b*", fmt(bstar,3)],
     ["Peak E[S]", fmt(max,3)],
     ["Current / peak", fmt(ratio*100,1)+"%"]
   ];
@@ -235,10 +247,10 @@ function renderState() {
   const best = optimum(v);
   const notes = [
     "Blue shows the chance of winning. Yellow shows the share of value left after paying. Green is expected surplus divided by its own peak. The lines stop at zero for losses. Check the table for signed amounts.",
-    `At b = v the chance of winning is ${fmt(Pwin(v)*100,1)}%. Each win leaves you exactly zero. What happens if you bid a little less?`,
-    `A win earns ${fmt(v-b,2)}, but the chance of winning is only ${fmt(Pwin(b)*100,1)}%. Multiply these numbers to get the expected surplus per auction.`,
-    `The green point is the peak for this example. A bid of ${fmt(best.bstar,2)} gives an expected surplus of ${fmt(best.max,3)}. Bid a little more, and the extra wins no longer cover the higher price.`,
-    `Try 80% and 120% of your value estimate. The best bids move to ${fmt(optimum(0.8*v).bstar,2)} and ${fmt(optimum(1.2*v).bstar,2)}. Each dashed curve has its own scale. Compare where the peaks occur, not their heights.`,
+    `At b = v the chance of winning is ${fmt(Pwin(v)*100,2)}%. Each win leaves you exactly zero. What happens if you bid a little less?`,
+    `A win earns ${fmt(v-b,3)}, but the chance of winning is only ${fmt(Pwin(b)*100,2)}%. Multiply these numbers to get the expected surplus per auction.`,
+    `The green point is the peak for this example. A bid of ${fmt(best.bstar,3)} gives an expected surplus of ${fmt(best.max,3)}. Bid a little more, and the extra wins no longer cover the higher price.`,
+    `Try 80% and 120% of your value estimate. The best bids move to ${fmt(optimum(0.8*v).bstar,3)} and ${fmt(optimum(1.2*v).bstar,3)}. Each dashed curve has its own scale. Compare the bids at the peaks.`,
     "Keep the value fixed. Move the bid from zero to the full value, then beyond it. Watch where the expected surplus turns negative in the table."
   ];
   document.getElementById("state").innerHTML = `<h3>${STEP_DESC[cur]}</h3>${stateTable()}<div class="note">${notes[cur]}</div>`;
@@ -248,7 +260,7 @@ function renderCode() {
   const code = [
     "# Approximate a log-normal CDF",
     "z = (log(b) - log(3)) / 0.6   # b > 0",
-    "p = 1 / (1 + exp(-1.702*z))",
+    "p = normal_cdf(z)",
     "E = (v - b) * p",
     "# Check bids at intervals of 0.02",
     "# Refine with ternary search",
@@ -261,13 +273,13 @@ function renderCode() {
 // ── 渲染主流程 ──
 function render(){
   document.getElementById("chart").innerHTML = chartSVG(cur === 4) +
-    `<div class="chart-note">Orange b = ${fmt(b,2)} · E[S] = ${fmt(ES(b,v),3)}<br>Green b* = ${fmt(optimum(v).bstar,2)}</div>`;
+    `<div class="chart-note">Orange b = ${fmt(b,3)} · E[S] = ${fmt(ES(b,v),3)}<br>Green b* = ${fmt(optimum(v).bstar,3)}</div>`;
   renderState();
   renderCode();
   document.getElementById("slv").value = v;  document.getElementById("slvv").textContent = fmt(v,1);
-  document.getElementById("slb").value = b;  document.getElementById("slbv").textContent = fmt(b,1);
+  document.getElementById("slb").value = b;  document.getElementById("slbv").textContent = fmt(b,3);
   document.getElementById("slv2").value = v; document.getElementById("slvv2").textContent = fmt(v,1);
-  document.getElementById("slb2").value = b; document.getElementById("slbv2").textContent = fmt(b,1);
+  document.getElementById("slb2").value = b; document.getElementById("slbv2").textContent = fmt(b,3);
   document.getElementById("foot").textContent = "Step " + (cur+1) + " / " + STEP_DESC.length + " — " + STEP_DESC[cur];
   parent.postMessage({type:"viz-step", step:cur, id:getParam("vizId")}, "*");
 }

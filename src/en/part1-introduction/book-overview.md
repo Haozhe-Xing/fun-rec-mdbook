@@ -5,32 +5,27 @@
 
 # Book Overview and Technology Map
 
-> Please read the three perspectives in [1.1](./recommender-system-basics.md) first. This chapter unfolds that "three-dimensional understanding" into a navigable **technology map**, helping you locate every chapter that follows.
+Use the shelf from [Section 1.1](./recommender-system-basics.md) to diagnose a missing recommendation. A reader wants the graph search guide C, but both slots show articles about trees. Trace C through the logs to find the right place to start.
 
-Once you understand the core logic of recommender systems, the real challenge is turning that understanding into actionable technical solutions. Researchers and engineers have proposed hundreds of algorithms, and beginners often feel lost: how do these models relate to each other? Which one for which scenario? How do you assemble a complete system?
-
-This chapter gives you a map. The book is organized along two main storylines — **discriminative** and **generative** — while also threading together the capability evolution from "memorization and generalization" to "understanding and reasoning."
-
-After reading this chapter, you will be able to:
-
-- State the logic behind the book's **two halves** and where each lands
-- Relate Parts 1–5 to the recommendation pipeline and its limitations
-- Explain why "retrieval → ranking → re-ranking" is the organizing thread of the discriminative storyline
-- Connect generative methods in Parts 6–10 to the project in Part 11 and advertising in Part 12
-- Complete 4 leveled practice problems to verify your grasp of the technology map
+| What the logs show | Where to look next |
+| --- | --- |
+| C never entered the shortlist. | [Part 2](../part2-retrieval/README.md) covers candidate sources and index updates. |
+| C entered the shortlist but scored poorly. | [Part 3](../part3-ranking/README.md) explains which features a ranker uses. |
+| C ranked second but disappeared before display. | [Part 4](../part4-rerank/README.md) covers list composition and display rules. |
+| C has no clicks because it was never displayed. | [Part 5](../part5-trends/README.md) distinguishes missing exposure from an ignored impression. |
 
 ---
 
 ## 1.2.0 One Map, Two Storylines
 
-The book's organization can be summarized in one diagram: the horizontal axis is **time/capability evolution** (from pure-ID memorization to LLM reasoning), and the vertical axis is **the two paradigm storylines** (discriminative vs generative).
+As you follow the two paths, track each model’s output. It might assign C a score or predict the tokens that identify C.
 
 ![Capability evolution of recommendation algorithms and the book's chapter map](../images/part1-ability-map.svg)
 
-- **First half: industrial practice of discriminative recommendation** — progressively deepening along the "retrieval → ranking → re-ranking" pipeline; the main battlefield of memorization and generalization capabilities.
-- **Second half: the technology landscape of generative recommendation** — starting from the foundational paradigm, through Scaling Laws, end-to-end modeling, and reasoning capability to diffusion models; the exploration ground of understanding and reasoning capabilities.
+- **Parts 1–5** follow candidates through representation, retrieval, ranking and re-ranking.
+- **Parts 6–10** start with item IDs and sequence models and explore how to generate candidates or an entire list.
 
-> The two storylines **are not isolated**. Generative architectures often "end-to-end-ify" mature discriminative modules; meanwhile, discriminative techniques such as semantic IDs and feature crossing provide the representational foundation for generative approaches.
+[Part 11](../part11-project/README.md) connects offline training to serving in a movie recommendation project. [Part 12](../part12-computational-advertising/README.md) adds advertising bids and budgets.
 
 ---
 
@@ -48,17 +43,17 @@ Parts 1–5 follow a request through the pipeline and examine its limitations.
 
 ### Retrieval: From 100 Million to Thousands (Part 2)
 
-Retrieval is the pipeline's starting point: it must filter from hundreds of millions of items down to thousands of candidates within milliseconds. Its technical evolution unfolds across five sections:
+Reducing 100 million articles to 1,000 illustrates the scale. The actual shortlist depends on downstream capacity and the cost of missing relevant articles. Five sections cover where candidates come from and how to find them quickly.
 
 - **Collaborative filtering** — the classic starting point: from ItemCF's item similarity, through Swing's industrial optimization and UserCF's user perspective, to matrix factorization mapping users/items into latent vectors, pioneering vectorization.
 - **I2I vector retrieval** — transplanting Word2Vec's sequence-modeling ideas into recommendation: from Item2Vec's direct transfer, to EGES fusing side attributes, to Airbnb embedding business objectives into sequence construction.
 - **Two-tower models (U2I)** — encoding users and items separately as vectors, represented by FM, DSSM, and YoutubeDNN, enabling efficient vector retrieval.
-- **Sequence retrieval** — attending to the temporal information earlier methods ignored: MIND uses multiple vectors to represent diverse interests; SDM separates long- and short-term preferences and fuses them dynamically with gating.
-- **Streaming index retrieval** — stepping outside model-internal compression: Trinity uses clustering statistics to preserve full historical interests; Streaming VQ lets the index structure adapt to data distribution in real time.
+- **Sequential retrieval.** MIND uses several vectors for different interests. SDM separates the recent session from longer-term preferences.
+- **Streaming indexes.** Trinity counts historical activity by cluster. Streaming VQ updates item assignments as new data arrives.
 
 ### Ranking: From Thousands to Hundreds (Part 3)
 
-Ranking scores thousands of candidates precisely — the main battlefield of deep generalization:
+A ranker estimates the reader’s response to each candidate. Before comparing models, check whether they predict clicks, reading time or both.
 
 - **Wide & Deep** — jointly training a linear model and a deep network, establishing the foundational "memorization + generalization" framework.
 - **Feature crossing** — from FM's second-order crossing, through DeepFM and xDeepFM, toward automatic high-order crossing.
@@ -69,8 +64,8 @@ Ranking scores thousands of candidates precisely — the main battlefield of dee
 
 Ranking output is often highly homogeneous; re-ranking optimizes the whole-list experience while preserving relevance:
 
-- **Greedy re-ranking** — MMR linearly combines relevance and diversity; DPP uses a determinant framework to control diversity more precisely.
-- **Personalized re-ranking** — PRM uses a Transformer to model mutual influence among items, achieving end-to-end personalized list generation.
+- **Greedy re-ranking.** MMR trades off relevance against similarity to selected articles. A DPP uses a determinant to capture quality and diversity in a set. Greedy selection can approximate the best set.
+- **Personalized re-ranking.** PRM encodes the initial list with a Transformer and reorders its candidates using the reader’s preferences.
 
 ---
 
@@ -82,10 +77,10 @@ Parts 6–10 explore how to generate recommendations. Part 11 builds a discrimin
 |----|------|--------|
 | **Part 6** | Generative foundations | Transformer / diffusion models / LLM workflows / item tokenization (semantic IDs) |
 | **Part 7** | Scaling Law architectures | HSTU turns per-candidate scoring into user-level sequence modeling; RankMixer builds a hardware-aware unified architecture |
-| **Part 8** | End-to-end generation | OneRec (recommendation) / OneSug·OneSearch (search) / EGA (ads) replace the pipeline with a single model |
+| **Part 8** | End-to-end generation | Compare what OneRec, OneSug and OneSearch take in and how their outputs map to items or search terms. |
 | **Part 9** | Recommenders that think | Semantic alignment (LC-Rec) → reasoning activation (OneRec-Think) → autonomous reasoning (RecZero) |
 | **Part 10** | Diffusion-model recommendation | DiffuASR data augmentation / AsymDiffRec·DMSG feature and diversity optimization |
-| **Part 11** | Production-grade project | Full-stack movie recommendation: offline training + online serving + frontend + Docker deployment |
+| **Part 11** | Movie recommendation project | Trace one request across offline training, serving and the user interface. |
 | **Part 12** | Computational advertising | Pricing, auctions, attribution, experiments and contract allocation |
 
 ---
@@ -94,7 +89,7 @@ Parts 6–10 explore how to generate recommendations. Part 11 builds a discrimin
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
-| 1 | Treating chapters as isolated algorithms | "This chapter covers DIN, the next covers DIEN — they're unrelated" | Chapters are consecutive stages on one pipeline; each chapter's output feeds the next | Always understand each chapter through its "pipeline position" |
+| 1 | Ignoring inputs | Raise C’s score before it enters retrieval | The ranker never sees C | Check the shortlist first |
 | 2 | Memorizing model names without motivations | Reciting FM/DeepFM but unable to explain why high-order crossing is needed | Models exist to solve specific limitations; learning without motivation doesn't stick | For every model, first ask "what shortcoming of the previous method does it solve" |
 | 3 | Mistakenly believing generative replaces discriminative | "Now that I've studied generative, I can skip the first half" | The two develop in parallel; generative approaches often build on discriminative representations | Treat the two storylines as complementary, not substitutes |
 
@@ -117,10 +112,10 @@ Parts 6–10 explore how to generate recommendations. Part 11 builds a discrimin
 > Once you know retrieval and ranking, you can compare scoring individual candidates with generating a semantic ID step by step.
 
 **Q2: Must retrieval, ranking, and re-ranking all use deep learning?**
-> A: No. Retrieval often uses lightweight methods (collaborative filtering, two-tower); only ranking deploys the most complex deep models; re-ranking can use rules or lightweight models. Complexity increases as candidates shrink.
+> A co-occurrence table can retrieve candidates, logistic regression can estimate click probability, and a topic rule can remove duplicates. Record results and latency as a baseline for future models.
 
 **Q3: What order should I read in?**
-> A: Strictly in Part 1→5 order. Later chapters often presuppose earlier ones (e.g., sequence modeling builds on feature crossing).
+> On a first pass, follow the shelf through Parts 1–4. If you are debugging a live system, use the log table above and go straight to the relevant section.
 
 ### Connections to Later Chapters
 
@@ -137,7 +132,7 @@ Parts 6–10 explore how to generate recommendations. Part 11 builds a discrimin
 
 **Problem 1.2.1 — Locating Chapters** 🟢 Easy
 
-Place each of the following algorithms into its correct position in the pipeline (write the corresponding Part/chapter):
+For each method, name the part, section and pipeline stage that cover it.
 (a) DPP re-ranking　(b) YoutubeDNN two-tower　(c) DeepFM feature crossing　(d) Swing collaborative filtering
 
 <details>
@@ -191,7 +186,7 @@ Why did "feature crossing" evolve from FM's second order to xDeepFM's automatic 
 
 **Approach:** Start from "what limitation is the model trying to solve." FM's second-order crossing only models **pairwise feature** combinations (e.g., gender×category). But in real businesses, value often comes from **higher-order interactions** — for example, the three-way combination "tier-1 city × young female × beauty category" is what triggers strong interest.
 
-With only second-order crossing, the model cannot explicitly capture such third-order (and higher) synergy signals; it can only approximate them implicitly, limiting expressiveness. xDeepFM and its kin use vectors/neural networks to learn arbitrary-order crossings **automatically**, escaping manual feature engineering and covering high-order patterns.
+Linear and pairwise terms in three original features cannot directly represent their three-way product. You can build that feature by hand or use the compressed interaction network in xDeepFM to construct higher-order terms layer by layer. Network depth limits the explicit interaction order.
 
 **Key points:**
 - Second-order crossing = pairwise combinations; high-order crossing = multi-feature joint patterns.
@@ -208,6 +203,6 @@ Suppose a colleague "only knows SQL and basic logistic regression, has never tou
 <details>
 <summary>Hint</summary>
 
-Prioritize the "pipeline mainline": Part1 → Part2 retrieval → Part3 ranking (Wide&Deep, feature crossing, sequence modeling); re-ranking and trends can be deferred; generative (Parts 6–10) can be skipped for now. The reasoning: the ranking module depends most on Part3, and the deep-learning foundation can be approached smoothly through Wide&Deep.
+Days 1–2, read 1.1 and 1.3 and list the fields in a ranking request. Days 3–4, use 2.1 and 2.3 to identify candidate sources. Days 5–9, read 3.1–3.3 and trace features and scores for one click. On day 10, inspect the project’s ranking interface. Save re-ranking and generation for later so the first two weeks focus on explaining live scores.
 
 </details>

@@ -1,63 +1,38 @@
 <div class="part-banner">
-<h2 style="color: white; margin: 0 0 8px 0;">🌫️ Part 10: Diffusion Models for Recommendation</h2>
-<p style="color: rgba(255,255,255,0.85); margin: 0;">Use the "noising–denoising" generative power of diffusion models to tackle three chronic pain points of recommender systems: data sparsity, missing features, and homogenized results.</p>
-<p style="color: rgba(255,255,255,0.7); font-size: 0.9em; margin: 8px 0 0 0;">📚 3 sections · ⏱️ Estimated 1.5 weeks · 🎯 Target: understand how to adapt diffusion models for recommendation and put them into production</p>
+<h1>Part 10 · Diffusion models for recommendation</h1>
 </div>
 
-The generative recommendation storyline (see Sections 1.1, 5.3, and 9.x) has shown us that models can "directly generate" item sequences, or even "think before recommending." But generative capability can also solve more practical engineering pain points — **data sparsity, missing features, and result homogenization**. These are exactly the problems industrial recommender systems have struggled with for years.
-
-**Diffusion models** offer a unique set of tools for these problems, thanks to their generative paradigm of "gradually adding noise, then learning to remove it." They neither score items like discriminative models nor generate token by token like autoregressive models; instead, they "sculpt" the target in a continuous latent space through multi-step denoising. This part unfolds along two main threads: **data augmentation** (using diffusion to generate high-quality pseudo-interactions or cross-scenario samples) and **feature augmentation and diversity optimization** (using diffusion to fill in missing features and generate diverse slates).
-
----
+Add known noise to a few numbers and inspect the conditions a denoiser can use to recover signal. Then compare three applications in recommendation, extending short histories, estimating missing features and generating candidate lists.
 
 ## What This Part Covers
 
-| Section | Topic | The Big Idea |
-|---------|-------|--------------|
-| **10.1** | Diffusion model basics | Forward noising / reverse denoising, DDPM, latent diffusion, conditional generation and two guidance strategies; special designs for recommendation (noise scale, x₀-prediction) |
-| **10.2** | Diffusion for data augmentation | DiffuASR generates "prequel" sequences to extend short-history users; Diff-MSR transfers knowledge across scenarios to ease cold start |
-| **10.3** | Diffusion applications in recommendation | AsymDiffRec uses asymmetric diffusion to complete missing features; DMSG uses conditional diffusion to generate diverse slates |
-
----
+| Section | What to try |
+| --- | --- |
+| [10.1 Diffusion Model Basics](./diffusion-basics.md) | Follow a DDPM forwards and backwards, recording what is known at each step. |
+| [10.2 Diffusion for Data Augmentation](./diffusion-augmentation.md) | Use DiffuASR and Diff-MSR to trace the origin of extra training examples and protect the test split. |
+| [10.3 Diffusion Applications in Recommendation](./diffusion-application.md) | Compare the output of AsymDiffRec for missing features with the lists produced by DMSG. |
 
 ## What You'll Be Able to Do After This Part
 
-- 🟢 **Explain** the two inverse Markov processes of forward diffusion and reverse denoising, and write the direct sampling formula for any t
-- 🟢 **Distinguish** data-space diffusion from latent-space diffusion, and explain why recommendation prefers the latter
-- 🟡 **Describe** the difference between ε-prediction and x₀-prediction, and why recommendation often uses the latter
-- 🟡 **Recount** how DiffuASR / Diff-MSR / AsymDiffRec / DMSG each use diffusion to solve a specific pain point
-- 🔴 **Critically assess** the applicability boundaries of diffusion models in recommendation (latency, supporting infrastructure) and future directions
-- Complete the tiered practice problems in each section to consolidate the through-line from basics to deployment
+Training logs end on Friday. Saturday clicks are held out for testing. A model generates a few plausible earlier reads. Do they count as real clicks? Can the Saturday clicks guide the generation?
 
----
+<details>
+<summary>Check your reasoning</summary>
+
+Keep the generated records marked as synthetic for the training experiment. Exclude them from real activity logs and test labels. Using Saturday clicks to generate extra history would leak future information into training.
+
+</details>
 
 ## Core Concepts
 
-| Concept | Section | Relevance |
-|----------|---------|-----------|
-| Forward / reverse process | 10.1 | The core inverse mechanism pair of diffusion models |
-| Latent diffusion | 10.1 | Recommendation favors LDM due to high dimensionality and sparsity |
-| Conditional generation + guidance | 10.1 | Steer generation with user history or text |
-| Sequence / cross-scenario augmentation | 10.2 | Eases data sparsity and cold start |
-| Asymmetric diffusion / slate generation | 10.3 | Feature completion and diversity optimization |
+**Forward diffusion** perturbs a sample according to a specified process. **Reverse denoising** learns to estimate a cleaner representation at a given noise level, using any available conditions. Several plausible samples can fit the same evidence. They cannot establish what a person actually did.
 
----
+**Augmentation** changes the training set. **Candidate generation** changes what a request returns. Identify the inputs, outputs and time of each model call to distinguish the two.
 
 ## Prerequisites
 
-- Read Sections 1.1 (two paradigms) and 5.3 (the evolution of the generative paradigm, especially semantic IDs and end-to-end generation)
-- Basic probability, variational autoencoders (VAE), and Transformer attention
-
-> This part leans toward engineering applications. The math is about "why it is designed this way" — no need to derive every line; just grasp the pain point each method targets.
-
----
+Review vectors, means, variances and the normal distribution. Use a single number to practise applying the noise coefficients in Section 10.1.
 
 ## Tips for This Part
 
-1. **Always read with the pain point in mind.** Each diffusion method maps to a concrete engineering problem (sparsity / cold start / missingness / homogenization).
-2. **Keep the "spaces" straight.** Data space vs latent space, forward space vs reverse space — pick the wrong space and the design goes wrong.
-3. **Don't treat diffusion as a replacement for discriminative models.** The methods here are **tool-style** generative capabilities (augmenting data / features / diversity), not an end-to-end replacement for ranking.
-
----
-
-Let's dive in! 🚀
+Keep the time split and evaluation set fixed. Train one model with the original data and another with augmented data. Compare hit rates for readers with short histories at the same candidate count.

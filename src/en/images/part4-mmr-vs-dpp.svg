@@ -6,7 +6,7 @@
     <marker id="ar" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#64748b"/></marker>
   </defs>
 
-  <text x="400" y="38" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">MMR vs DPP: Pairwise Approximate Penalty vs Set-Level Volume Control</text>
+  <text x="400" y="38" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">MMR vs DPP: Maximum Similarity and Set Scoring</text>
 
   <!-- MMR panel -->
   <rect x="40" y="60" width="350" height="300" rx="8" fill="#fff7ed" stroke="#f97316" stroke-width="2" filter="url(#sh)"/>
@@ -32,7 +32,7 @@
   <!-- DPP panel -->
   <rect x="410" y="60" width="350" height="300" rx="8" fill="#eef2ff" stroke="#4A6CF7" stroke-width="2" filter="url(#sh)"/>
   <text x="585" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="#4A6CF7">DPP (Determinant Framework)</text>
-  <text x="585" y="116" text-anchor="middle" font-size="11" fill="#64748b">Joint repulsion over the whole subset (volume)</text>
+  <text x="585" y="116" text-anchor="middle" font-size="11" fill="#64748b">Squared volume of the weighted vectors</text>
   <g>
     <circle cx="470" cy="200" r="22" fill="#e8ecff" stroke="#4A6CF7" stroke-width="2"/>
     <circle cx="540" cy="200" r="22" fill="#e8ecff" stroke="#4A6CF7" stroke-width="2"/>
@@ -49,5 +49,5 @@
     <text x="680" y="160" text-anchor="middle" font-size="10" fill="#0c8f6a">Interacts with whole set</text>
   </g>
   <rect x="440" y="300" width="300" height="40" rx="6" fill="#ffffff" stroke="#4A6CF7" stroke-width="1.5"/>
-  <text x="590" y="325" text-anchor="middle" font-size="12" fill="#1e293b">Objective: max log det(L) (set volume)</text>
+  <text x="590" y="325" text-anchor="middle" font-size="12" fill="#1e293b">Maximise log det(Lₛ)</text>
 </svg>

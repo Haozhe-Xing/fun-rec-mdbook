@@ -150,11 +150,11 @@ At position three, the attention layer can combine information from positions on
 
 ### Causal Mask: the Key to Autoregression
 
-Whichever architecture you choose, the **causal attention mask** is the key to autoregression. It applies $-\infty$ to future positions before the softmax:
+An autoregressive Transformer uses a **causal attention mask** to set future scores to $-\infty$ before softmax.
 
 $$\text{Attention}(Q,K,V)=\text{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}+M\right)V,\quad M_{ij}=\begin{cases}0 & j\le i\\ -\infty & j>i\end{cases}$$
 
-This guarantees that predicting the $i$-th token depends only on the previous $i-1$ tokens, with no information leakage.
+The zero on the diagonal matters. Row $i$ can use the input at $i$ and everything before it to predict token $i+1$. For the input A, B, C, D, the row for B uses only A and B to predict C.
 
 ![Causal mask: lower triangle visible, upper triangle masked](../images/part6-2-causal-mask.svg)
 

@@ -5,39 +5,31 @@
 
 # Two-Tower Model (U2I)
 
-> Please first read matrix factorization in [2.1](./collaborative-filtering.md) and Item2Vec in [2.2](./vector-recall-i2i.md). This chapter upgrades the "inner product" idea from item–item to **user–item**, encoding both sides with deep networks — the backbone of industrial U2I retrieval.
+> [Section 2.1](./collaborative-filtering.md) represents users and items as vectors. [Section 2.2](./vector-recall-i2i.md) finds neighbors of a particular item. Here we build a single query from several articles a reader has opened.
 
-The item vectors you learned in the previous three sections (Item2Vec / EGES) perform **I2I** retrieval — first a seed item, then similar items. But online retrieval often starts not from an "item" but from a "user": given a user, pull out what they might like directly from a corpus of hundreds of millions of items. This requires a **user representation** and an **item representation** encoded separately in the same space, then retrieved by inner product — this is the **two-tower model**.
+Suppose the reader’s vector is $(1,2)$ and the article vectors are $(2,0)$ and $(0,2)$. Multiply matching coordinates and add the products. The articles score 2 and 4, so the second article ranks first by dot product.
 
-Its engineering charm lies in "divide and conquer": the item tower can be **precomputed offline** and stored in an approximate nearest-neighbor index (ANN), while the user tower computes **in real time**; online, only a single vector search is needed. From FM's mathematical prototype, to DSSM's deep encoding, to YouTubeDNN's "predict the next watch" — this chapter walks you through the two-tower evolution, with an interactive demo to build intuition for the retrieval process.
-
-After reading this chapter, you will be able to:
-
-- Derive the simplification of the **FM second-order interaction term** from $O(kn^2)$ to $O(kn)$, and show how it reorganizes into a two-tower inner product
-- Explain the role of **DSSM**'s extreme multi-class training, vector normalization, and the temperature coefficient
-- Describe **YouTubeDNN**'s "asymmetric two-tower" and "temporal split" engineering tricks
-- Understand the two-tower retrieval flow of "offline index building / online user query" through the interactive demo
-- Complete 5 graded practice problems, consolidating two-tower representation and retrieval
+Computing those vectors takes work. Article titles and topics rarely change during the day, but the reader may have just finished another article. A **two-tower model** lets us compute article vectors ahead of time and update the reader vector on request. We’ll separate the two sides of a factorization machine (FM) score, then see how DSSM and YouTube learn their vectors.
 
 ---
 
 ## 2.3.0 Why Two Towers: From I2I to U2I
 
-I2I retrieval depends on "the user has interacted with some item" as a seed. But in many scenarios, the user just registered, or we want to recommend before they **take any action**. U2I directly uses the user themselves (profile + behavior) as the query, retrieving candidates from the full corpus:
+I2I can start with the article currently on screen. U2I can combine recent reading history with topics the reader selected. A new user ID alone tells us little, so keep a fallback such as popular articles or an editor’s selection for readers with no history or stated preferences.
 
 ![Two-tower model: user tower and item tower encode separately, then inner-product retrieval](../images/part2-two-tower-architecture.svg)
 
-The two-tower's core convention: **the two towers barely interact during training, meeting only at the final inner product**. This buys a precious engineering property — item vectors can be computed offline once and indexed, user vectors computed online on the fly, with retrieval cost kept minimal.
+The encoders compute their vectors separately. During training, scores for positive and negative examples contribute to a shared loss, and both encoders receive gradients. When the item encoder is independent of the current user, many readers can share the same item vectors.
 
 ![The two encoders share a training objective. At serving time one live user vector searches an index of precomputed item vectors.](../images/part2-two-tower-lifecycle.svg)
 
-Suppose the catalog has a million items and a user has just watched another video. Update the user vector once and query the index. The item features have stayed the same. After retraining the encoders, however, rebuild or refresh the indexed vectors using the matching item tower. A query and an index from incompatible model versions can assign misleading similarities.
+At serving time we can score every item in a small catalog. In a large catalog, an approximate nearest neighbor (ANN) index can reduce the number of comparisons. Update the item vectors when switching models. The new user tower may assign different meanings to the coordinates in the old index.
 
 ---
 
 ## 2.3.1 FM (Factorization Machines): The Prototype of Two-Tower Models
 
-FM was born before deep learning, yet anticipated the two-tower in spirit. It elegantly decomposes complex user–item interactions into the inner product of two low-dimensional vectors. The full expression:
+Take two features, “reader selected math” and “article covers geometry.” A second-order FM learns a weight for each feature and an interaction coefficient for the pair. Its score combines a bias, a linear term and interactions between distinct pairs of features.
 
 $$\hat{y}(\boldsymbol{x}) = w_0 + \sum_{i=1}^{n} w_i x_i + \sum_{i=1}^{n}\sum_{j=i+1}^{n}\langle\boldsymbol{v}_i, \boldsymbol{v}_j\rangle x_i x_j$$
 
@@ -45,7 +37,7 @@ Each feature $i$ corresponds to a $k$-dimensional latent vector $\boldsymbol{v}_
 
 ### Computational Complexity Simplification
 
-The originally $O(n^2)$ second-order term can be rewritten as:
+With $n$ features, a direct calculation takes $n(n-1)/2$ dot products. Expanding a square gives another way to compute the interaction term.
 
 $$\sum_{i=1}^{n}\sum_{j=i+1}^{n}\langle\boldsymbol{v}_i, \boldsymbol{v}_j\rangle x_i x_j = \frac{1}{2}\sum_{f=1}^{k}\left(\left(\sum_{i=1}^{n}v_{i,f}x_i\right)^2 - \sum_{i=1}^{n}v_{i,f}^2 x_i^2\right)$$
 
@@ -53,68 +45,66 @@ Complexity drops from $O(kn^2)$ to $O(kn)$, letting FM handle large-scale sparse
 
 ### Latent Vectors as Building Blocks
 
-> Think of each feature as a block hiding a small pointer (its latent vector). Whether two features "get along" doesn't depend on the blocks themselves, only on whether their pointers point in the same direction (big inner product = compatible). FM's elegance: instead of exhaustively trying all pairs, it computes all pairings at once via "sum of squares minus square of sums".
+> In one latent dimension, suppose the three contributions $v_{i,f}x_i$ are 1, 2 and 3. Summing pairwise products gives $2+3+6=11$. Alternatively, take $(1+2+3)^2=36$, subtract $1^2+2^2+3^2=14$ and divide by two. Each distinct pair appears twice in the expanded square.
 
 ### Decomposition into a Two-Tower Structure
 
-In retrieval scenarios, features fall into two groups: user side $U$ and item side $I$. When recommending different items to the same user, **interaction scores among user features are identical across all candidates and can be ignored during ranking**. Keep only: intra-item interactions + user–item interactions. After rearrangement:
+Split the features into user features $U$ and item features $I$, each computed from its own side alone. For a fixed request, the bias, user linear terms and user–user interactions are constant across items. For ranking purposes we can drop these constants and use the following retrieval score.
 
 $$\text{score}_{FM} = \sum_{t\in I} w_t x_t + \frac{1}{2}\sum_{f=1}^{k}\left(\left(\sum_{t\in I}v_{t,f}x_t\right)^2 - \sum_{t\in I}v_{t,f}^2x_t^2\right) + \sum_{f=1}^{k}\left(\sum_{u\in U}v_{u,f}x_u\sum_{t\in I}v_{t,f}x_t\right)$$
 
-Look at the last term — it is exactly the inner product of two vectors $\sum_{u\in U}v_u x_u$ and $\sum_{t\in I}v_t x_t$. Hence:
+The last term is a dot product of two vector sums. Put the first two terms together in the first coordinate of the item vector and put 1 in the matching user coordinate. Both $V_{item}$ and $V_{user}$ are column vectors. The semicolon denotes vertical concatenation.
 
-$$\text{score}_{FM} = V_{item}\cdot V_{user}^T$$
+$$\text{score}_{FM} = V_{item}^{T} V_{user}$$
 
 - User vector: $V_{user} = [1; \sum_{u\in U} v_u x_u]$
 - Item vector: $V_{item} = [\sum_t w_t x_t + \frac{1}{2}\sum_f((\sum_t v_{t,f}x_t)^2 - \sum_t v_{t,f}^2x_t^2); \sum_t v_t x_t]$
 
 ![FM second-order interactions reorganized as a two-tower inner product](../images/part2-two-tower-fm.svg)
 
-> FM uses linear algebra to turn feature crossings into a two-tower inner product, with item vectors precomputable offline — the theoretical prototype of the two-tower idea. But it is a **linear** model with limited expressiveness for complex nonlinear user–item relations — exactly why DSSM took over with deep networks.
+> The products $x_i x_j$ make the score quadratic in the inputs. The decomposition relies on separating features by side. A feature like “how many times this reader has read this author” would require both the reader and the article.
 
 ---
 
 ## 2.3.2 DSSM: Deep Structured Semantic Model
 
-DSSM replaces FM's linear transforms with **deep neural networks**, mapping users and items into a shared semantic space where similarity is measured by vector distance.
+[Huang et al. introduced DSSM](https://posenhuang.github.io/papers/cikm2013_DSSM_fullversion.pdf) for web search. They mapped queries and documents into a shared space, compared them by cosine similarity and learned from clicks. For recommendation we can use a reader profile as the query and a candidate article as the document.
 
 ### The Two-Tower Architecture in Recommendation
 
-DSSM consists of two independent DNN towers: the user tower processes user features (behavior, demographics) and outputs a user embedding; the item tower processes item features (ID, category, attributes) and outputs an item embedding. The embedding dimensions of the two towers must match. Compared to FM's linear combination, DSSM lets each side perform complex nonlinear transforms within its own tower, with **the two towers interacting only at the final inner product**. Item vectors are precomputed offline, user vectors computed in real time, and retrieval is completed via ANN.
+The user tower encodes reading history and preferences. The item tower encodes the article ID, topic and other attributes. Each tower can combine features through several network layers. For a dot product, their output vectors need the same number of dimensions.
 
 ### The Multi-Class Training Paradigm
 
-DSSM treats retrieval as extreme multi-class classification: all items in the corpus are classes, and the goal is to maximize the predicted probability of the user's positive sample:
+Given a request $x$ and a candidate set $M$, we train the model to increase the probability of the clicked article $y$ among those candidates.
 
 $$P(y|x,\theta) = \frac{e^{s(x,y)}}{\sum_{j\in M}e^{s(x,y_j)}}$$
 
-$M$ is the entire corpus. Since the corpus is huge, negative sampling approximates it in practice.
+$M$ can contain the full catalog or just the positive example and sampled negatives. In the latter case, changing the negatives changes the denominator. To approximate the full softmax, account for how likely each negative was to be sampled.
 
 ### Key Details of Two-Tower Models
 
-**Vector normalization**: L2-normalize both embeddings, $u\leftarrow u/\|u\|_2,\; v\leftarrow v/\|v\|_2$. The raw dot product doesn't satisfy the triangle inequality, causing inconsistent "distances". After normalization, the dot product is equivalent to Euclidean distance:
+**Normalization.** To compare direction alone, normalize the nonzero vectors with $u\leftarrow u/\|u\|_2,\; v\leftarrow v/\|v\|_2$. For unit vectors the dot product equals cosine similarity, and Euclidean distance follows the identity below.
 
 $$\|u-v\| = \sqrt{2-2\langle u,v\rangle}$$
 
-The key is **train/serve consistency** — what training optimizes (normalized dot product) and what online ANN uses (Euclidean distance) are essentially equivalent, avoiding train-serving mismatch.
+For unit vectors, sorting by decreasing dot product gives the same order as sorting by increasing Euclidean distance. If training uses vector lengths as a signal, search by raw inner product. Normalizing only at serving time can change which item comes first.
 
-**Temperature coefficient**: divide the normalized inner product by $\tau$:
+**Temperature.** Before applying softmax, divide every score by the same positive number $\tau$.
 
 $$s(u,v) = \frac{\langle u,v\rangle}{\tau}$$
 
-$\tau<1$ amplifies similarity differences (more "confident"); $\tau>1$ smooths the distribution (more conservative). It essentially scales the logits, reshaping the Softmax output.
-
-> DSSM's expressiveness comes from deep nonlinearity, and its engineering advantage from "offline item tower + online user tower". Normalization and temperature are the two must-tune knobs before launch — the former guarantees retrieval consistency, the latter controls retrieval "concentration". The cost is that the two-tower's "late interaction" loses some fine-grained feature-crossing signal.
+A smaller $\tau$ puts more probability on the highest scores. With fixed scores, dividing every score by the same positive number leaves the top $K$ unchanged. Temperature directly affects which items are likely to be drawn when sampling. It also affects gradients during training.
 
 ---
 
 ## 2.3.3 YouTubeDNN: From Matching to Predicting the User's Next Action
 
-YouTubeDNN is a milestone in two-tower evolution. It keeps the two-tower structure but introduces a key shift: defining retrieval as "**predicting the user's next watched video**", analogous to next-token prediction in NLP.
+[YouTube’s candidate generation model](https://research.google/pubs/deep-neural-networks-for-youtube-recommendations/) uses a viewer’s past behavior and the context at the time to predict which video they may watch next.
 
 ### The Asymmetric Two-Tower Architecture
 
-The user tower integrates multi-modal signals such as watch history, search history, and demographics; video IDs are embedded and aggregated by average pooling, with an **Example Age** feature introduced to model content freshness. The item tower is comparatively simple — essentially one huge embedding matrix, one learnable vector per video, avoiding complex item feature engineering. The objective is extreme multi-class classification:
+On the user side, the model averages embeddings of watched videos and adds features such as search history. **Example age** measures how far a training example falls before the end of the training window, letting the model distinguish recent events from older ones. Each video has a learned vector on the item side. Treating each video as a class gives the following probability.
 
 $$P(w_t=i|U,C) = \frac{e^{v_i\cdot u}}{\sum_{j\in V}e^{v_j\cdot u}}$$
 
@@ -122,11 +112,9 @@ Since the video corpus is huge, Sampled Softmax enables efficient training.
 
 ### Key Engineering Tricks
 
-- **Asymmetric temporal split**: instead of random validation, use "roll-over" — the prediction target only sees history **before** it, avoiding future leakage (matching real recommendation, where episodes are watched in order).
-- **Negative sampling strategy**: importance sampling, computing only thousands of negatives each time, speeding training up by over 100x.
-- **Per-user sample balancing**: generate a fixed number of training samples per user, preventing highly active users from dominating learning — critical for long-tail user performance.
-
-> YouTubeDNN established the "scalable, production-ready" two-tower paradigm: train with a complex multi-class objective + rich user features; at serving time precompute item vectors, compute user vectors in real time, and pair with ANN retrieval. The asymmetric design keeps the item tower lean (easy offline indexing) while the user tower scales flexibly — a balance still widely borrowed today.
+- **Respect time order.** Use episodes one and two to predict episode three. Including episode four would leak future information.
+- **Sample negatives.** Score a subset of the videos and use importance sampling to account for the sampling distribution, saving work per update.
+- **Balance examples across viewers.** Drawing a fixed number per viewer limits the influence of highly active users.
 
 ---
 
@@ -138,9 +126,7 @@ For user (1,2), which of (2,0) and (0,2) ranks first by dot product? The scores 
 
 <iframe title="Compare two-tower scores and nearest neighbors" src="../viz/part2-two-tower.html?embed&vizId=part2-two-tower" style="width:100%; height:640px; border:none; border-radius:12px; display:block;" loading="lazy"></iframe>
 
-Note the third step, "retrieve": it doesn't traverse the full corpus scoring every item, but uses ANN to locate directly in the neighbor space — this is the fundamental reason a two-tower can serve a corpus of hundreds of millions at millisecond latency. Normalization makes the inner product equivalent to Euclidean distance, and the temperature coefficient controls how concentrated retrieval is.
-
-> 📊 **Data Point:** On the funrec benchmark, FM retrieval achieves hit_rate@10≈0.047, DSSM≈0.016, YouTubeDNN≈0.013. The numeric differences mainly come from dataset and feature configuration, not model quality — DSSM/YouTubeDNN usually win with richer features and larger scale.
+At step three, compare the approximate results with the exact top $K$ over the full catalog. If the index returns nine of the exact top ten in its own top ten, index recall for that query is $9/10$. That measures how faithfully the index retrieves high scores. To assess reader interest, check subsequent reading behavior.
 
 ---
 
@@ -149,10 +135,10 @@ Note the third step, "retrieve": it doesn't traverse the full corpus scoring eve
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
 | 1 | Early interaction between towers | Concatenating user/item features early | Destroys the "items precomputable offline" property | Interaction happens only at the final inner product |
-| 2 | Forgetting vector normalization | ANN retrieval on raw dot products | Dot product is not a metric; train-retrieve inconsistency | L2-normalize both sides |
-| 3 | Careless temperature setting | Leaving τ=1 untuned | Retrieval concentration out of control, head over-clustering | Tune τ per business to shape the distribution |
-| 4 | Treating FM as a deep model | "FM can fit any nonlinearity" | FM is linear with fixed crossing order | For nonlinearity, use DSSM |
-| 5 | Random splits for YouTubeDNN | Validation set containing future behavior | Future leakage, inflated offline metrics | Use temporal roll-over splits |
+| 2 | Scoring mismatch | Normalize only at serving time | Length information is lost | Compare with exact dot products |
+| 3 | Trying to change ranks with temperature | Divide every score by 2 | Order stays the same | Check whether selection uses sampling |
+| 4 | Treating a second-order FM as linear | Ignore $x_i x_j$ | Pairwise interactions disappear | Revisit the score equation |
+| 5 | Leaking future information | Use episode 4 to predict episode 3 | Offline scores look too good | Cut history at prediction time |
 
 ---
 
@@ -162,21 +148,21 @@ Note the third step, "retrieve": it doesn't traverse the full corpus scoring eve
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
-| FM, the two-tower prototype | Second-order interactions rearranged as $V_{item}\cdot V_{user}^T$ | Theoretical starting point; items precomputable offline |
-| DSSM | Deep two-tower + extreme multi-class + normalization/temperature | The industrial U2I backbone: expressive + efficient retrieval |
-| YouTubeDNN | Predict next watch + asymmetric towers + temporal split | A scalable, production-ready paradigm |
-| Train-retrieve consistency | Normalized dot product ≡ Euclidean distance | Avoids online/offline mismatch |
+| FM | Regroup terms into $V_{item}^T V_{user}$ | Precompute item vectors |
+| DSSM | Encode each side and compare directions | Learn matches from clicks |
+| YouTubeDNN | Predict the next video from past views | Store a vector per video |
+| Unit vectors | A larger dot product means a shorter Euclidean distance | Both exact searches give the same order |
 
 ### Common questions
 
 **Q1: Why is the two-tower's "late interaction" actually an advantage?**
-> A: Because item vectors can be fully computed offline and indexed; online, only the user vector plus one ANN search is needed. If towers interacted early (e.g., feature crossing), item vectors would depend on the specific user and become impossible to precompute, losing scalability.
+> The article vector depends only on the article. A thousand readers opening their home pages can share one index.
 
 **Q2: What are the effects of increasing vs. decreasing the temperature τ?**
-> A: τ<1 amplifies similarity differences — the model is more "confident" and retrieval more concentrated (prone to head clustering); τ>1 smooths the distribution, more conservative, with more dispersed candidates. It's the knob balancing precision and diversity.
+> For fixed scores, lower positive temperatures sharpen the distribution and higher ones flatten it. Taking the top $K$ gives the same order. When drawing one item at random, lowering the temperature makes the top item more likely.
 
 **Q3: Both FM and DSSM use inner products — what's the difference?**
-> A: FM's vectors come from linear combinations + fixed latent vectors (a linear model); DSSM's vectors come from nonlinear transforms of deep networks (more expressive), and it explicitly handles normalization and sampled training.
+> A second-order FM models feature pairs explicitly, using dot products to set their coefficients. DSSM combines features through layers within each tower before comparing the resulting vectors.
 
 ### Connections to Later Chapters
 
@@ -211,7 +197,7 @@ $$\sum_{i<j}\langle v_i,v_j\rangle x_i x_j = \frac{1}{2}\sum_{f=1}^{k}\left(\lef
 
 **Problem 2.3.2 — Two-Tower Inner Product Reorganization** 🟢 Easy
 
-In FM retrieval, intra-user-feature interactions are identical across candidates and can be ignored. The final score is written $\text{score}_{FM}=V_{item}\cdot V_{user}^T$. Given user vector $V_{user}=[1, 0.6, 0.2]^T$ and item vector $V_{item}=[0.4, 0.5, 0.3]^T$, compute the inner product (the matching score).
+For one request, drop all terms constant across candidates. The retrieval score is $\text{score}_{FM}=V_{item}^T V_{user}$. Compute it for $V_{user}=[1, 0.6, 0.2]^T$ and $V_{item}=[0.4, 0.5, 0.3]^T$.
 
 <details>
 <summary>Show solution</summary>
@@ -241,8 +227,8 @@ Compute in the order B, C.
 - Cosines are 1 and $1/\sqrt2$. Unit-vector distances are 0 and $\sqrt{2-\sqrt2}\approx0.765$. Both measures favor B. C is long but points 45° away.
 
 **Key points:**
-- The dot product is distorted by vector magnitude; it is not a true metric.
-- After normalization, dot product ⇔ Euclidean distance; training (dot product) and ANN retrieval (Euclidean) are consistent.
+- A raw dot product depends on both length and angle.
+- For unit vectors, maximum dot product and minimum Euclidean distance select the same neighbors.
 
 </details>
 
@@ -250,7 +236,7 @@ Compute in the order B, C.
 
 **Problem 2.3.4 — Temperature Effects** 🔴 Hard
 
-DSSM uses Sampled Softmax approximating $P(y|x)\propto e^{\langle u,v\rangle/\tau}$. Given a user whose inner products with three items are $s_1=2.0, s_2=1.0, s_3=0.0$. Compute the Softmax probabilities for $\tau=0.5$ and $\tau=2.0$ (formula $p_i=e^{s_i/\tau}/\sum e^{s_j/\tau}$), and explain how τ affects retrieval concentration.
+Three candidates have raw scores $s_1=2.0, s_2=1.0, s_3=0.0$. Use $p_i=e^{s_i/\tau}/\sum_j e^{s_j/\tau}$ to compute the probabilities at $\tau=0.5$ and $\tau=2.0$. What changes if we take the highest score or draw one item at random?
 
 <details>
 <summary>Show solution</summary>
@@ -273,11 +259,11 @@ DSSM uses Sampled Softmax approximating $P(y|x)\propto e^{\langle u,v\rangle/\ta
 
 **🏆 Challenge: Design a Two-Tower Retrieval Pipeline**
 
-An e-commerce platform needs U2I retrieval with a 500-million-item corpus and peak 100K QPS. In about 150 words, explain: why two-tower over ItemCF; the division of labor between offline item-tower indexing cadence and real-time user-tower computation; and which link must use ANN, and why.
+A store has 500 million products and receives 100,000 requests per second at peak. Write a brief design note explaining which signals a two-tower model can use beyond ItemCF, how to refresh both sides and how to decide whether to use ANN.
 
 <details>
 <summary>Hint</summary>
 
-Two-tower fits because "users without seed items can still be retrieved", item indexes can be built offline, and online only requires the user vector + ANN search — naturally suited to high QPS and large corpora; offline indexing can recompute item vectors into the ANN index in daily/hourly batches, while the user tower computes on request. ANN is indispensable — computing inner products against 500 million items one by one is infeasible; nearest-neighbor search is needed to return Top-K at millisecond latency. Temperature and normalization must be configured to keep retrieval consistent.
+A two-tower model can use categories selected during signup. Refresh product vectors periodically, add new arrivals incrementally and encode each user on request. Exhaustive search would require $5\times10^{13}$ dot products per second. Compare ANN and exact top-$K$ overlap, latency and cost on representative queries before choosing index settings.
 
 </details>

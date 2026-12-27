@@ -5,268 +5,197 @@
 
 # Vector Retrieval (I2I)
 
-A reader opens A, B, C, D and E in order. All five articles belong to one reading history. Which pairs should teach a model what goes with C?
+A reader has just finished article C. We want two related articles for the shelf. Give each article a vector, retrieve the articles closest to C, then let a ranker choose from those candidates. The retrieval step uses one item to find others, hence **item-to-item retrieval** (I2I).
+
+Where do the vectors come from? Imagine a reader opens A, B, C, D and E in that order. We can learn from this visit by using one article to predict other articles in the same visit. First we have to decide which pairs count.
 
 ## 2.2.0 What counts as a neighbour?
 
-![With C in the middle, widening the radius from one to two adds two training pairs.](../images/item-context-pairs.svg)
+![With C at the centre, radius 1 gives B and D. Radius 2 adds A and E.](../images/item-context-pairs.svg)
 
-At radius one, keep B and D, immediately beside C. Increase the radius to two and you also get A and E. Now move the centre to A, keeping radius two. There is nothing on the left, so the only pairs are (A, B) and (A, C).
+The **radius** tells us how far to look on each side of the centre. With radius 1, C has two neighbours, B and D. A has just one, B. Taking each position as the centre in turn gives $1+2+2+2+1=8$ pairs. Direction matters here. Predicting C from B and predicting B from C give separate training examples.
 
-Treat a session as a sentence and each item as a word. You can now use Skip-Gram to learn item vectors. The window defines what counts as a co-occurrence. To test next-click prediction, hold out later clicks. Including them in the query history would give the answer away.
+With radius 2 the counts are 2, 3, 4, 3 and 2. That makes 14 pairs. If the five articles form an unordered basket, each pairs with all four others, giving $5\times4=20$ pairs.
 
-**What about a book with no clicks?** Its ID has no training neighbours. Later in this section, EGES brings in attributes such as the author and category.
+**Can we use D to train C?** Complete visits in the training period can teach us which articles occur together. To evaluate next-click prediction after C, split the data by time first. Keep future clicks out of both the training data and the history used for that query.
 
 ## 2.2.1 Word2Vec: The Theoretical Foundation of Sequence Modeling
 
-> 📎 This section covers only the intuition of Skip-Gram and its transfer to recommendation. For the **CBOW architecture, structural details of the center-word/context-word two-way weight matrices $\mathbf{W}$/$\mathbf{W}^c$, the exact form of negative sampling, and word-vector analogy properties**, see **[Appendix: Word2Vec Deep Dive](../appendix/word2vec.md)**.
-
-Word2Vec includes two architectures: **Skip-Gram** (predicting context from the center word) and **CBOW** (predicting the center word from context). Skip-Gram performs better in recommendation and is more widely adopted.
+Think of a visit as a sentence and article IDs as words. Word2Vec offers two ways to predict words. Skip-Gram predicts neighbours from a centre word. CBOW predicts the centre from its context. We will use Skip-Gram to follow one training pair.
 
 ### The Skip-Gram Model
 
-Given the center word $w_t$ at position $t$ of a sequence, the model maximizes the occurrence probability of all context words within its window (size $m$):
+Suppose the centre is C and we observe D nearby. Look up the centre vector $v_C$ and the context vector $u_D$. Their dot product scores this pair. Softmax gives a probability over the candidate set $V$.
 
-$$P(w_{t+j} | w_t) = \frac{e^{u_{w_{t+j}}^T v_{w_t}}}{\sum_{k=1}^{|V|} e^{u_{w_k}^T v_{w_t}}}$$
+$$P(D\mid C)=\frac{\exp(u_D^\top v_C)}{\sum_{x\in V}\exp(u_x^\top v_C)}$$
 
-We use $v$ for centre vectors and $u$ for context vectors. A word can have a different vector in each role. The denominator sums the weights over vocabulary $V$.
-
-If the three candidates have weights 6, 3 and 1 after exponentiation, the first has probability $6/(6+3+1)=0.6$. The denominator gets expensive as the vocabulary grows.
+The denominator includes every candidate. The same article can have different values in the centre and context tables. The [Word2Vec appendix](../appendix/word2vec.md) illustrates both lookups.
 
 ### The Guess-the-Neighbor Game
 
-> Imagine playing "I say a word, you guess what's likely next to it". Hearing "king", you'd probably guess "queen" or "castle". Skip-Gram makes the model play this game: it doesn't ask "do these two words co-occur", but "given the center word, what words are most likely around it" — through repeated guessing, the model is forced to place semantically similar words at nearby positions in the vector space.
+For a small calculation, consider just three candidates. The exponentiated scores of B, D and E are 3, 6 and 1. D gets probability $6/(3+6+1)=0.6$. Observing D as a neighbour encourages the model to increase this probability.
 
 ### Negative Sampling Optimization
 
-Full Softmax is expensive. SGNS maximizes the following alternative objective.
+With a million articles the denominator has a million terms. Skip-Gram with negative sampling (SGNS) changes the task. Given an observed pair (C, D), draw $k$ examples from a noise distribution and learn to distinguish them from the observed pair. Write the score as $s(C,x)=u_x^\top v_C$. For one draw of the noise examples we maximise
 
-$$\log \sigma(u_{w_{t+j}}^T v_{w_t}) + \sum_{i=1}^{n_{\mathrm{neg}}} \mathbb{E}_{w_i \sim P_n(w)} \log \sigma(-u_{w_i}^T v_{w_t})$$
+$$\log\sigma(s(C,D))+\sum_{i=1}^{k}\log\sigma(-s(C,n_i))$$
 
-**SGNS** uses one positive and $k$ noise terms to distinguish data pairs from noise pairs. Its scores do not give a normalized distribution over the vocabulary. Sampled Softmax uses sampling to approximate the normalized classification objective.
-
-where $\sigma(x)=1/(1+e^{-x})$ and $n_{\mathrm{neg}}$ is the number of negative samples. The intuition: **raise** similarity for real word pairs, **lower** similarity for randomly sampled negative word pairs. This paradigm is exactly the technical cornerstone of subsequent recommender model training.
-
-> Skip-Gram + negative sampling is efficient and scalable, the theoretical prototype for direct transfer to recommendation; but it works on "words", so user behavior sequences must be correctly mapped into training corpora before it applies to recommendation.
-
----
+Here $\sigma(x)=1/(1+e^{-x})$. The first term rewards a high score on the observed pair. The others reward low scores on noise pairs. A noise sample tells us nothing about whether the reader dislikes that article. The sigmoid values need not sum to one. Sampled Softmax serves a different purpose, approximating the normalised classification objective.
 
 ## 2.2.2 Build training pairs from clicks
 
-Treat A, B, C, D and E as one basket. Pair each position with every other position in both directions and you get $5 \times 4=20$ pairs. Swapping B and E leaves the pairs unchanged.
+The original Item2Vec formulation uses an unordered basket of interactions. Swap B and E and all 20 pairs stay the same. With a local window the order matters. At radius 1, C used to pair with B and D. After the swap it pairs with E and D. Both sampling rules can use the same scoring function.
 
-Keep the click order and take only neighbours within one position. The five positions give 1, 2, 2, 2 and 1 pairs, a total of eight. After swapping B and E, C sits between E and D. Both approaches can train item vectors. They use different neighbours.
+![Skip-Gram predicts nearby words from a centre word. Replace the words with article IDs to learn article vectors.](../images/part2-i2i-word2vec.svg)
 
 ### Model implementation
 
-Let $N(i)$ hold the context positions for position $i$. A basket uses every other position. A local window uses the other positions within its radius. Maximise the sum of log probabilities over positive pairs.
+Let $N(i)$ contain the other positions paired with position $i$. A basket includes every other position. A window includes only those within the radius. This code constructs pairs by position. Five distinct IDs make counting easy.
 
-$$\mathcal{L} = \sum_{s \in \mathcal{S}}\sum_{i=1}^{|s|}\sum_{j\in N(i)}\log P(l_j \mid l_i)$$
+```python
+def pairs(items, radius=None):
+    for i, center in enumerate(items):
+        for j, neighbor in enumerate(items):
+            if i != j and (radius is None or abs(i - j) <= radius):
+                yield center, neighbor
 
-To retrieve similar items, look up the seed vector and search for nearby candidate vectors.
+items = "ABCDE"
+print([len(list(pairs(items, r))) for r in (1, 2, None)])
+```
 
-![Word2Vec Skip-Gram and Item2Vec's sequence mapping](../images/part2-i2i-word2vec.svg)
+The output is `[8, 14, 20]`. This code only builds training examples. With full Softmax we would sum the log probabilities of the observed pairs. With SGNS we draw noise examples for each pair and sum the objectives from the previous section.
 
-> Item2Vec is extremely easy to implement (a few gensim calls), validating the feasibility of sequence modeling in recommendation; but it treats history as an unordered set, losing temporal order, and is powerless against **new-item cold start** — no interactions, no vector. These two points are exactly EGES's motivation.
-
----
+**From vectors to a shortlist.** Suppose we use the trained centre vectors for retrieval and normalise each to unit length. C has vector $(1,0)$. The candidates B, D and E have vectors $(0.8,0.6)$, $(0.6,0.8)$ and $(0,1)$. Their dot products with C are 0.8, 0.6 and 0. The top two are B and D. In practice we can filter out articles already read and use an [approximate nearest-neighbour index](streaming-index.md) for speed.
 
 ## 2.2.3 EGES: Enhancing Sequences with Attribute Information
 
-Item2Vec treats interaction history as an unordered set and cannot handle cold start. EGES (Enhanced Graph Embedding with Side information) addresses both with two innovations: **session-level graphs** better reflect behavior patterns, and **fusing side information** solves sparsity and cold start.
+A new article has no clicks and no reliable ID vector yet. If we have seen the author and category before, their vectors give the article a starting point.
 
 ### Building the Item Relation Graph
 
-EGES splits sessions by a "one-hour time window", building **directed edges** only between consecutive behaviors within the window, with edge weights as transition frequencies. Compared to treating the whole history as one sequence, this more accurately captures continuous interest transitions within specific periods. **Weighted random walks** on the graph generate training sequences, with transition probabilities determined by edge weights:
+Within a session, each pair of consecutive clicks adds a directed edge. If D followed C three times and E followed C once, a weighted walk from C takes the edge to D with probability $3/(3+1)=0.75$. Write $M_{ij}$ for the count from $i$ to $j$. For a node with outgoing edges, the probability of taking one such edge is
 
-$$P(v_j|v_i) = \begin{cases} \frac{M_{ij}}{\sum_{j=1}^{|N_+(v_i)|}M_{ij}} & \text{if } v_j \in N_+(v_i) \\ 0 & \text{if } e_{ij} \notin E \end{cases}$$
+$$P(j\mid i)=\frac{M_{ij}}{\sum_{k\in N_+(i)}M_{ik}}$$
+
+$N_+(i)$ contains the items reachable in one step from $i$. Stop the walk at a node with no outgoing edges. The visited items form a sequence from which we can draw training pairs.
 
 ### Fusing Side Information
 
-Pure behavior sequences learn poorly for sparse items. GES first aggregates the item ID vector and attribute vectors with a simple average:
+GES averages the item ID vector and its attribute vectors. EGES learns scores $a_v^j$ for each item and converts them to weights with Softmax. Index 0 denotes the ID and indices 1 through $n$ denote attributes.
 
-$$H_v=\frac{1}{n+1} \sum_{s=0}^n{W_v^s}$$
+$$\alpha_v^j=\frac{e^{a_v^j}}{\sum_{r=0}^n e^{a_v^r}},\qquad H_v=\sum_{j=0}^n\alpha_v^j W_v^j$$
 
-$W_v^s$ is the vector of the $s$-th attribute, and $W_v^0$ is the item ID vector. But averaging assumes all attributes are equally important, which clearly doesn't hold (phones hinge on brand, daily necessities on price).
+![For products, EGES combines vectors for ID, brand and category. Known attributes can give a new product its first vector.](../images/part2-i2i-eges.svg)
 
-**EGES's core innovation** is item-specific attention — learning a set of weights per item to emphasize the more important attributes:
+Suppose the exponentiated scores for ID, author and category are 1, 3 and 2. Their sum is 6, so the author receives half the weight. If the first coordinates are 0, 1 and 0, the combined first coordinate is 0.5. An unweighted average would give one third.
 
-$$H_v = \frac{\sum_{j=0}^n e^{a_v^j} W_v^j}{\sum_{j=0}^n e^{a_v^j}}$$
+During training, the dot product of $H_v$ and the context vector $Z_u$ helps predict whether the pair came from an observed context. Set $p=\sigma(H_v^\top Z_u)$ and let $y$ be 0 or 1. Minimise the binary cross-entropy $-[y\log p+(1-y)\log(1-p)]$.
 
-$a_v^j$ is a learnable weight. For **cold-start new items** with no behavior sequence and no trained $a_v^j$, EGES degrades to mean pooling over attribute vectors, directly obtaining a meaningful representation so the item can be included in I2I retrieval.
-
-![EGES: item-specific attention aggregating multi-source vectors](../images/part2-i2i-eges.svg)
-
-Training uses Word2Vec-style negative sampling, with the loss:
-
-$$L(v,u,y) = -[y\log(\sigma(H_v^TZ_u)) + (1-y)\log(1-\sigma(H_v^TZ_u))]$$
-
-> EGES significantly alleviates sparsity and cold start with side information, outperforming traditional methods on billion-scale data; the cost is maintaining an attention parameter matrix of $|V|\times(n+1)$, raising engineering and storage costs. It represents the "balancing behavior and content" school of industrial I2I retrieval.
-
----
+**With no interactions**, the new ID has no trained weights either. The paper initialises a new item by averaging its known attribute vectors. If both the author and the category are unseen, consider content features or reserve some space for exploration.
 
 ## 2.2.4 Airbnb: Baking Business Objectives into the Sequence
 
-As a short-term rental platform, Airbnb has non-standard listings, bookings sparser than clicks, critical geography, and a stronger need to drive **final booking conversion** rather than mere similarity. It redefined the "sequence".
+A traveller looks at a few homes and eventually books one. The first home they saw might be many clicks away from the booking. A local window can miss that connection.
 
 ### Business-Oriented Sequence Construction
 
-- **Session segmentation**: a new session starts when the gap between user clicks exceeds 30 minutes, more accurately capturing coherent intent within a specific search context.
-- **Differentiated behavior weights**: the final booking carries a much stronger preference signal than a plain click, and should receive higher weight in training.
+Group consecutive views into sessions. Both sessions with a booking and those with browsing alone can provide local pairs. Only the former have a final booking to learn from.
 
 ### The Global Context Mechanism
 
-Traditional Skip-Gram only looks at local context within the sliding window. Airbnb forms positive pairs between **the user's finally booked listing $l_b$** and every browsed listing in the sequence, no matter how far apart:
+![Every earlier view can pair with the booked listing, even when the two are far apart.](../images/part2-i2i-airbnb.svg)
 
-$$\underset{\theta}{\arg\max} \sum_{(l,c) \in \mathcal{D}_p} \log \frac{1}{1 + e^{-v_c^T v_l}} + \sum_{(l,c) \in \mathcal{D}_n} \log \frac{1}{1 + e^{v_c^T v_l}} + \log \frac{1}{1 + e^{-v_{l_b}^T v_l}}$$
+Suppose someone views L₁, L₂ and L₃, then books B. A radius of 1 pairs L₁ with L₂. Using the booking as global context adds (L₁, B), (L₂, B) and (L₃, B).
 
-The first two terms are standard Skip-Gram (positive/negative samples); the third term $\log\frac{1}{1+e^{-v_{l_b}^T v_l}}$ is the innovation — the booked listing provides an extra learning signal for every listing in the sequence, letting the model capture "what kinds of listing combinations ultimately lead to a booking".
+For a session with a booking, let $b$ denote the booked listing and $I$ the positions of the earlier views. Add the following term to the objective for local pairs and noise pairs.
 
-![Airbnb: the booked listing as global context](../images/part2-i2i-airbnb.svg)
+$$\sum_{i\in I}\log\sigma(v_{l_i}^{\top}v_b)$$
+
+Each earlier view contributes one term. Sessions without a booking contribute none. These observations can reveal associations, but they cannot tell us whether a particular view caused the booking.
 
 ### Market-Aware Negative Sampling
 
-Users typically only book within the same market (city/region). If negative samples come from other regions, the model easily learns the easy "geographic location" feature while ignoring differences between the listings themselves. Airbnb draws some negative samples from the **same market**:
-
-$$\sum_{(l, l_m^-) \in \mathcal{D_m}} \log \frac{1}{1 + e^{v_{l_m^-}^T v_l}}$$
-
-This forces the model to learn fine-grained differences between listings within the same region, improving discrimination.
-
-> Airbnb writes "business conversion" and "geographic constraints" directly into the training objective, a model example of "business-objective-driven sequence construction"; but it is highly domain-customized (session thresholds and market partitions need business-specific tuning), less general than EGES.
-
----
+Imagine comparing homes in Kyoto. If all noise examples come from Paris, the model can separate them by city alone. Sampling some negatives in Kyoto encourages the model to distinguish homes within that market. Each such noise pair $(l,m)$ contributes $\log\sigma(-v_l^\top v_m)$.
 
 ## Common mistakes in 2.2
 
-| # | Mistake | Example | Why It's Wrong | Fix |
-|---|---------|---------|---------------|-----|
-| 1 | Treating Item2Vec as an ordered sequence | Strictly sorting training data by timestamp | The Item2Vec paper treats history as an unordered set, losing temporal order | If order matters, use EGES/Airbnb/sequential retrieval (2.4) |
-| 2 | Putting cold-start items directly into Item2Vec | New products have no vectors and can't be retrieved | No behavior means no co-occurrence, no learned vector | Use EGES's side-info mean pooling |
-| 3 | Confusing SGNS with full Softmax | Reading each sigmoid as an item choice probability | The outputs need not sum to one | Use SGNS to distinguish observed pairs from noise. For normalized classification, consider Softmax or a sampled approximation. |
-| 4 | Applying Airbnb to non-geographic scenarios | Forcing market-based negative sampling on general e-commerce | Without geographic constraints it introduces noise instead | Business customization needs matching domain signals |
-| 5 | Averaging attribute aggregation | Using simple averaging à la GES | Assumes all attributes are equally important, which doesn't hold | Use item-specific attention weighting |
-
----
+| Possible mistake | How to check |
+|---|---|
+| Treating a basket as ordered | Swap two clicks and compare the sets of pairs. |
+| Reading co-occurrence as a next-click prediction | Check whether the window looks left and whether evaluation used future records. |
+| Treating SGNS scores as choice probabilities | Add up the sigmoid values for the candidates. |
+| Assuming a new ID has learned weights | Check its training history and which attribute vectors exist. |
+| Assuming every visit ends in a booking | Keep only the local objective for visits without a booking. |
 
 ## Chapter Summary
 
 ### Quick reference
 
-| Concept | Key Points | Why It Matters |
-|---------|-----------|----------------|
-| Word2Vec Skip-gram | Predict neighbors from a center word. SGNS uses $k+1$ binary terms per observed pair. | Train item vectors by replacing word pairs with item pairs. |
-| Item2Vec | User sequence = sentence, item = word | Validates the feasibility of I2I vector retrieval |
-| EGES | Item-specific attention $H_v=\sum e^{a^j}W^j/\sum e^{a^j}$ | Fuses side info to solve cold start/sparsity |
-| Airbnb | Global context + market-aware negative sampling | Writes booking conversion/geography into the objective |
+| Method | Training signal | Condition to remember |
+|---|---|---|
+| Skip-Gram | Centre and neighbour | The radius changes the sample. |
+| Item2Vec | Items in the same basket | The original formulation ignores order within the basket. |
+| EGES | Graph walks and attributes | Only some attributes of a new item may be known. |
+| Airbnb example | Local views and final bookings | Only some sessions have a booking. |
 
 ### Common questions
 
-**Q1: What is the essential difference between Item2Vec and Word2Vec?**
-> A: The architecture and objective function are identical; the only difference is the corpus — Item2Vec treats user interaction history as "sentences" and item IDs as "words", and by default treats history as an unordered set (losing temporal order). Word2Vec processes real text sequences.
+**When does radius 2 give the full basket?** With at most three positions, every pair lies within two steps.
 
-**Q2: Are EGES's attention weights the same thing as Transformer attention?**
-> A: Not exactly. EGES's attention is a weighted aggregation across multiple attribute sources of the same item (static, per-item), used to obtain a single item vector; Transformer attention is dynamic interaction between tokens within a sequence. Both are called attention, but they operate at different levels.
+**Do the EGES weights depend on the current query?** Here the model learns them per item. For a given model version the same item keeps the same weights.
 
-**Q3: Why does Airbnb add global context instead of relying only on the sliding window?**
-> A: The sliding window only sees local neighbors, missing the strongest positive signal — the final booking (which may be far from the browsed listings). Global context pairs the booked listing with every browsed listing, reinforcing the learning of "what combination leads to conversion".
+**Does the best retrieval score guarantee first place?** Retrieval finds candidates. A ranker can consider the current user and situation, and a reranker can change which items sit next to each other.
 
 ### Connections to Later Chapters
 
-- **2.3 (Two-Tower Model)** uses deep networks to encode user/item vectors, upgrading I2I's "item vectors" to "user-item joint vectors" for U2I retrieval.
-- **2.4 (Sequential Retrieval)** explicitly models temporal order (LSTM/capsules), fixing Item2Vec's loss of order.
-- **2.5 (Streaming Index)** organizes massive vector indexes with clustering and streaming VQ, carrying forward the item vectors learned in this chapter.
+[A two-tower model](two-tower.md) can replace the seed item with a user representation. [Sequential retrieval](sequence-recall.md) makes further use of the order of recent actions.
 
----
+Read the original papers on [Skip-Gram and negative sampling](https://proceedings.neurips.cc/paper/2013/hash/9aa42b31882ec039965f3c4923ce901b-Abstract.html), [Item2Vec](https://arxiv.org/abs/1603.04259), [EGES](https://arxiv.org/abs/1803.02349) and [bookings at Airbnb](https://doi.org/10.1145/3219819.3219885).
 
 ## Practice Problems
 
-**Problem 2.2.1 — Negative Sampling Intuition** 🟢 Easy
-
-The Softmax denominator of Skip-Gram requires traversing the entire vocabulary $|V|$. In recommendation, the item corpus can reach hundreds of millions. In one sentence, explain what problem negative sampling solves, and what form of task it converts the original objective into.
-
-For k=2, expand the three log terms for one draw.
+**2.2.1 · Negative sampling**  An observed pair and two noise pairs have scores $s_+,s_1,s_2$. Write the three log terms to maximise for this draw.
 
 <details>
-<summary>Show solution</summary>
+<summary>Check the signs</summary>
 
-**Answer** Let $s_+$ score the positive pair and $s_1,s_2$ the noise pairs. Maximize $\log\sigma(s_+)+\log\sigma(-s_1)+\log\sigma(-s_2)$. The first term rewards high positive scores. The last two penalize high noise scores. Computing $k+1$ binary terms with d-dimensional dot products costs $O((k+1)d)$ versus $O(|V|d)$ for the full vocabulary.
+$\log\sigma(s_+)+\log\sigma(-s_1)+\log\sigma(-s_2)$. Two noise samples require just three dot products in all. For vectors of dimension $d$, the dot-product cost changes from $O(|V|d)$ for the full denominator to $O((k+1)d)$.
 
 </details>
 
----
-
-**Problem 2.2.2 — The Item2Vec Mapping** 🟢 Easy
-
-Map the following text-world concepts to the recommendation world: (a) word (b) sentence (c) word co-occurrence. Also explain how Item2Vec is used for I2I retrieval after training.
+**2.2.2 · Pairing rules**  Swap B and E in A, B, C, D, E. Write down the neighbours of C at radius 1. Do the neighbours in the full basket change?
 
 <details>
-<summary>Show solution</summary>
+<summary>Check the new order</summary>
 
-**Approach:** Directly apply this chapter's mapping table.
-
-- (a) word → **item**
-- (b) sentence → **user interaction sequence**
-- (c) word co-occurrence → **items interacted with by the same user**
-
-**Retrieval usage:** After training, every item has a dense vector; take the nearest neighbors of a target item's vector (e.g., via ANN) to get the similar-item set as I2I candidates.
-
-**Key points:**
-- Structural isomorphism is Item2Vec's entire premise.
-- Retrieval = nearest-neighbor search; no explicit co-occurrence matrix is needed.
+The new order is A, E, C, D, B. The window gives E and D. The full basket still gives A, B, D and E because the order does not affect the set.
 
 </details>
 
----
-
-**Problem 2.2.3 — EGES Attention** 🟡 Medium
-
-EGES gives item $v$ a total of $n+1$ vectors ($n$ attributes plus ID), with attention weights $a_v^j$. Write the formula for the final vector $H_v$, and explain: if a phone's "brand" weight is far higher than its "price" weight, what would mean pooling (GES) lose?
+**2.2.3 · Attribute weights**  The weights of ID, author and category are 1/6, 3/6 and 2/6. The second coordinates of their vectors are 1, 0 and 1. Find the second coordinate of the combined vector.
 
 <details>
-<summary>Show solution</summary>
+<summary>Check each contribution</summary>
 
-**Approach:** Write the weighted aggregation formula and compare with averaging.
-
-$$H_v = \frac{\sum_{j=0}^n e^{a_v^j} W_v^j}{\sum_{j=0}^n e^{a_v^j}}$$
-
-**Answer:** Mean pooling (GES) weights all attributes equally: $H_v=\frac{1}{n+1}\sum_{s=0}^n W_v^s$. If "brand" actually matters far more than "price" for phones, equal-weight averaging dilutes the key brand signal into a pile of weakly relevant attributes, yielding a more "mediocre" vector with reduced discrimination. EGES lets important attributes dominate via $e^{a^j}$ weighting, giving a sharper representation.
-
-**Key points:**
-- Attention is per-item; different items get different weight distributions.
-- Equal-weight averaging assumes "attributes are equally important", which usually doesn't hold.
+$1/6+0+2/6=1/2$. Equal weights would give $2/3$. To decide which improves retrieval, compare them on held-out interactions.
 
 </details>
 
----
-
-**Problem 2.2.4 — Airbnb Global Context** 🔴 Hard
-
-In the third term of Airbnb's objective, $\log\frac{1}{1+e^{-v_{l_b}^T v_l}}$, $l_b$ is the booked listing and $l$ is some browsed listing in the sequence. Explain: when $v_{l_b}^T v_l$ is large (semantically close), how does this term's contribution to the loss change? How does this help the model learn "combinations that lead to bookings"?
+**2.2.4 · Booking signal**  A session contains three views and no booking. How many extra booking terms does it contribute? In a booked session, what happens to a term as its dot product increases?
 
 <details>
-<summary>Show solution</summary>
+<summary>Compare objective and loss</summary>
 
-**Approach:** Analyze the behavior of sigmoid and the log term.
-
-$\sigma(x)=1/(1+e^{-x})$: when $x=v_{l_b}^Tv_l$ is large, $\sigma(x)\to1$ and $\log\sigma(x)\to0$ (loss near 0, already learned); when $x$ is small/negative, $\sigma(x)\to0$ and $\log\sigma(x)\to-\infty$ (strong penalty). So the third term **maximizes** $v_{l_b}^T v_l$, i.e., pulls the booked listing's and browsed listings' vectors together.
-
-**Answer:** This term pulls every browsed listing's vector toward its booked listing. After training, browsed listings that frequently co-occur with a booked listing get pushed closer — the model thus learns the pattern "this kind of browsed combination ultimately leads to this kind of booking", and at retrieval time is more likely to surface listings that truly drive conversion.
-
-**Key points:**
-- Global context breaks the sliding window's local restriction.
-- It is essentially giving the strongest positive signal — "booking" — a global weight.
+No booking means zero extra terms. With a booking, a larger dot product moves $\log\sigma(x)$ towards zero from below. To write a loss to minimise, negate the term.
 
 </details>
 
----
-
-**🏆 Challenge: Design a Cold-Start I2I Solution**
-
-A platform adds 100,000 new products daily, 80% of which receive fewer than 5 interactions in their first week. Write about 150 words explaining how you would use this chapter's methods (any combination of Item2Vec / EGES / Airbnb) to build an I2I retrieval pipeline where new products can be retrieved despite minimal interactions, and identify what kind of data must be paired with it.
+**Challenge · New items**  A shop adds 100,000 products daily. Four in five get fewer than five interactions in their first week. Design separate retrieval strategies for products with zero and a few interactions. Give one way to measure their effect.
 
 <details>
-<summary>Hint</summary>
+<summary>One testable approach</summary>
 
-New products have no behavior → Item2Vec is unusable; go the EGES route, using product attributes (category/brand/price/title vectors) with mean pooling to get cold-start vectors, then gradually refine them via random walks with "a few early interactions"; the platform must maintain a product side-info repository and a real-time behavior stream. See 2.5's streaming index for keeping vectors updated in real time.
+Index products without interactions using the mean of known attribute vectors. Reserve a few exploration slots for those with no known attributes. Add behaviour signals as clicks arrive. Hold out the next week of clicks and measure, for each group, how often the clicked new item appears in the top 50 candidates. Use the same queries and eligible products for both systems.
 
 </details>
