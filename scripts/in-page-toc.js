@@ -25,6 +25,8 @@
   }
 
   function buildToc(contentEl) {
+    // mdBook 0.5 already puts this outline inside the current chapter.
+    if (document.querySelector(".sidebar .on-this-page") || location.pathname.endsWith("/print.html")) return;
     var headings = contentEl.querySelectorAll(SELECTOR);
 
     // 标题太少就不显示 TOC

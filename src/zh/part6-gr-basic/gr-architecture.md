@@ -150,11 +150,11 @@ $$\text{rab}_{p,t}=\boldsymbol{W}_{\text{rel}}\cdot\log(\Delta t_{p,t}+1)$$
 
 ### 因果掩码：自回归的关键
 
-无论选哪类架构， **因果注意力掩码（Causal Masking）** 都是实现自回归的关键。它在 softmax 前对未来位置施加 $-\infty$：
+在自回归 Transformer 中，**因果注意力掩码**在 softmax 之前把未来位置的分数设为 $-\infty$。
 
 $$\text{Attention}(Q,K,V)=\text{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}+M\right)V,\quad M_{ij}=\begin{cases}0 & j\le i\\ -\infty & j>i\end{cases}$$
 
-保证预测第 $i$ 个 token 时只能依赖前 $i-1$ 个，信息不泄漏。
+读第 $i$ 行时，注意对角线上的 0。位置 $i$ 可以看到自己和之前的输入，用来预测第 $i+1$ 个词。例如，输入 A、B、C、D，在 B 处预测 C 时，只能看到 A 和 B。
 
 ![因果掩码：下三角可见、上三角屏蔽](../images/part6-2-causal-mask.svg)
 

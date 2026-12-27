@@ -1,19 +1,21 @@
 # Recommender systems
 
-You just saved a tutorial on binary trees. What should appear when you next open your reading list? There are two slots. Would you fill both with articles on trees or save one for graph search?
+With thousands of films to choose from, which should appear first? You’ll build a **movie recommender** that uses ratings to give each viewer a personal watchlist. You can even set a rule that limits action films to two in a row.
 
-![Retrieval, ranking and reranking leave articles A and C on the shelf.](images/book-shelf-selection.svg)
+Try it with articles. **Pick the pair with the highest total score.** Pick again, this time choosing two different topics.
 
-- Follow [one request through three stages](part1-introduction/recommender-system-basics.md) to see how an article gets picked from thousands.
-- Calculate a similarity score with [three books and eight readers](part2-retrieval/collaborative-filtering.md).
-- See [why the runner-up can lose its place](part4-rerank/greedy-rerank.md) when the list is reranked.
-- To learn from reading order, start with [what counts as a neighbour](part2-retrieval/vector-recall-i2i.md) and then see [how language models learn to recommend](part6-gr-basic/llm-foundation.md).
+- A and B both cover tree traversal. They score 92 and 90.
+- C covers graph search and scores 84. D covers stacks and scores 73.
 
-This book builds on Datawhale’s open-source [fun-rec](https://github.com/datawhalechina/fun-rec). The later sections also cover generative recommendation and computational advertising.
+**[Check your two pairs in Section 1.1](part1-introduction/recommender-system-basics.md)**
+
+![A and B score highest. When the two articles must cover different topics, C replaces B.](images/book-shelf-selection.svg)
+
+A and B score 182 together. With the new rule, A and C win with 176. Why did B lose its spot even though its score stayed the same? If you noticed that A already covers tree traversal, you’ve explained the last step in the diagram, **reranking**.
 
 ## Content Map
 
-For a first pass, follow one request from retrieval to reranking in Parts 1–4. If you want to build the service, open Part 11 and trace a request back to the offline data.
+Parts 1–4 follow a request as the system finds articles, scores them and arranges the shelf. To build a working service, try the movie recommender in Part 11.
 
 | Part | Theme | What You Will Learn |
 | --- | --- | --- |
@@ -27,9 +29,13 @@ For a first pass, follow one request from retrieval to reranking in Parts 1–4.
 | [Part 8](part8-e2e/README.md) | End-to-End Generative Applications | End-to-end generative modeling in recommendation, search, and advertising |
 | [Part 9](part9-thinking/README.md) | Thinking and Reasoning in Recommendation | Semantic alignment, reasoning frameworks, autonomous reasoning exploration |
 | [Part 10](part10-diffusion/README.md) | Diffusion Models for Recommendation | Diffusion basics, data augmentation, recommendation applications |
-| [Part 11](part11-project/README.md) | Building a Generative Recommender | System architecture, offline pipeline, online pipeline, frontend, and deployment |
+| [Part 11](part11-project/README.md) | Building a Movie Recommender | System architecture, offline pipeline, online pipeline, frontend, and deployment |
 | [Part 12](part12-computational-advertising/README.md) | Computational Advertising | Ad allocation, auctions, bidding, attribution, experiments and fraud detection |
 
-**Try it.** Give two readers the same saved articles in reverse order. Would a method based on shared saves tell them apart? Compare your prediction with the [sequence model](part2-retrieval/sequence-recall.md).
+Calculate a similarity score from [library records](part2-retrieval/collaborative-filtering.md). To see how one pick changes the scores of the remaining items, try [choosing three out of five](part4-rerank/greedy-rerank.md).
 
-Look up unfamiliar terms in the [glossary](GLOSSARY.md).
+Two readers save the same articles in reverse order. Can a method that only counts shared saves tell them apart? Compare [how a model finds neighbours](part2-retrieval/vector-recall-i2i.md) with [how it uses reading order](part2-retrieval/sequence-recall.md).
+
+The later chapters cover [how language models learn to recommend](part6-gr-basic/llm-foundation.md) and computational advertising. Look up unfamiliar terms in the [glossary](GLOSSARY.md).
+
+This book builds on Datawhale’s open-source [fun-rec](https://github.com/datawhalechina/fun-rec).

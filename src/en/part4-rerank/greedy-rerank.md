@@ -121,17 +121,17 @@ def MMR_Reranking(
 
 ## 4.1.2 Determinantal Point Process Re-ranking (DPP)
 
-In the previous section we saw that MMR only computes the **pairwise** similarity between a candidate and the selected items, greedily steering away from whatever is most similar to them. This approach **cannot capture complex repulsion relationships among multiple items** (for example, the redundancy of three similar items stacking up), and the **determinant** captures exactly that, elegantly.
+MMR penalises a candidate using its largest similarity to any selected item. Suppose two articles cover trees and graphs respectively. A third repeats half of each. It only partly overlaps with either article but adds nothing to the pair. A DPP can measure this overlap with the whole set.
 
 ### How the Determinant Measures Diversity
 
-Suppose we compute pairwise item similarity via cosine similarity, with each item having a vector representation $x_i$. For all items to be ranked, $X$, the pairwise similarity matrix $S = X^T X$ follows readily.
+Divide each nonzero item vector by its length and stack the unit vectors as columns of $X$. The matrix of pairwise dot products $S=X^\top X$ is a **Gram matrix**.
 
-Geometrically, a matrix determinant is the "signed volume" of the hyper-parallelepiped spanned by the matrix's column vectors. In the matrix $S$, if the column vectors are **linearly dependent** (two vectors collinear in 2D, three vectors coplanar in 3D), the vectors "collapse" into a lower-dimensional space and $\det(S)=0$. Conversely, if they are linearly **independent**, the space they span has no redundancy.
+Start with two unit vectors and draw the parallelogram they span. If their dot product is $r$, the base is 1 and the height is $\sqrt{1-r^2}$. The determinant $\det(S)=1-r^2$ is the **square of the area**.
 
-> **A larger determinant ↔ more "orthogonal" columns ↔ less similar items ↔ higher diversity**; a smaller determinant ↔ more collinear vectors ↔ lower diversity. This is the geometric intuition behind measuring diversity with a determinant.
+![Changing the dot product from 0.9 to 0.1 raises the squared area from 0.19 to 0.99.](../images/part4-dpp-determinant.svg)
 
-![Determinant = spanned volume: the more orthogonal the vectors, the larger the volume and the higher the set's diversity](../images/part4-dpp-determinant.svg)
+Move the slider to $-1$. The vectors point in opposite directions but lie on one line, so the area is zero. In higher dimensions the Gram determinant is the squared volume spanned by all the item vectors. It vanishes if any vector is a linear combination of the others.
 
 Consider a concrete example. Suppose there are 4 items: $a=$ a sci-fi action movie, $b=$ a sci-fi comedy, $c=$ a costume romance, $d=$ a costume mystery, with the similarity matrix:
 
@@ -160,8 +160,7 @@ $$\boldsymbol{L} = \text{Diag}(\boldsymbol{r}) \cdot \boldsymbol{S} \cdot \text{
 
 That is, each row and each column of the similarity matrix is multiplied by the corresponding relevance $r_i$.
 
-> 🧠 **Mental Model: the kernel matrix is a "double-guarantee" score sheet**
-> The plain similarity matrix $S$ only asks "do they look alike"; the kernel matrix $L$ additionally multiplies each item by its own relevance $r_i$. So an item that is both **dissimilar (from what is already selected)** and **highly relevant (a high score on its own)** has the largest "influence" in $L$. Relevance is the admission ticket; diversity is the seating layout — together they determine set quality.
+For example, items 1 and 2 have similarity 0.8 and relevance scores of 0.9 and 0.7. That gives $L_{12}=0.9\times0.8\times0.7=0.504$. Look for that entry in the matrix below.
 
 ### A Kernel Matrix Construction Example
 
@@ -175,34 +174,27 @@ $$L = \begin{bmatrix} 0.81 & 0.504 & 0.09 \\ 0.504 & 0.49 & 0.21 \\ 0.09 & 0.21 
 
 ### From the Determinant to a "Relevance + Diversity" Objective
 
-For user $u$, with the selected candidate set $R_u$, the kernel matrix determinant represents set quality:
+Let $R_u$ be the set chosen for user $u$. Keep just those rows and columns in both matrices to get $L_{R_u}$ and $S_{R_u}$. Each $r_{u,i}$ scales one row and one column, so it appears twice in the determinant.
 
-$$|L_{R_u}| = \prod_{i \in R_u} r_{u,i}^2 \cdot |S|$$
+$$\det(L_{R_u})=\left(\prod_{i\in R_u} r_{u,i}^2\right)\det(S_{R_u})$$
 
-Taking logarithms on both sides gives:
+For positive scores and a positive subdeterminant we can take logs.
 
-$$\log |L_{R_u}| = \sum_{i \in R_u} \log r_{u,i}^2 + \log |S|$$
+$$\log\det(L_{R_u})=\sum_{i\in R_u}\log r_{u,i}^2+\log\det(S_{R_u})$$
 
-- The first term concerns only **relevance**: the larger $r_{u,i}^2$, the more relevant;
-- The second term $\log|S|$ concerns only **diversity**: the closer $S$ is to orthogonal (cosines near 0), the larger the determinant.
-
-So the objective DPP ultimately optimizes also reduces to the form of a **relevance term + diversity term**, balanced by the hyperparameter $\theta$:
-
-$$\log |L_{R_u}| = \theta \sum_{i \in R_u} \log r_{u,i}^2 + (1-\theta) \log |S|$$
-
-> On the surface, DPP's optimization objective is the same "linear combination of relevance + diversity" as MMR's. But the **key difference** is this: MMR's diversity penalty looks only at "the pairwise similarity to the most similar selected item" (the max term), a **pairwise approximation**; while DPP's $\det(L)$, through the volume semantics of the determinant, characterizes the mutual repulsion among all items in the subset **at once, jointly**, and can precisely express the stacked redundancy of three or more similar items.
+The first term rewards individual relevance. The second measures diversity across the set. To give relevance more weight, replace $r_{u,i}$ with $r_{u,i}^{\theta}$ for $\theta>1$ when constructing the kernel. This multiplies the first term by $\theta$. The code below uses the original scores, with $\theta=1$.
 
 ### Greedy Solving: Cholesky Acceleration
 
-DPP is inherently a probabilistic model that converts complex probability computations into simple determinant computations. Inferring the subset that "maximizes $\log|L_{R_u}|$" is **maximum a posteriori (MAP) inference**. The Hulu paper proposed an improved **greedy algorithm** to solve it quickly: each round, greedily add to the result set $Y_g$ the item with the largest **marginal gain**, until a stopping condition is met:
+For a fixed list length, the set with the largest $\det(L_{R_u})$ solves a constrained MAP problem. Checking all combinations is expensive. A greedy approximation adds the item with the largest change in log determinant at each step. Write $Y_g$ for the selected set and $Z$ for the full pool.
 
 $$j = \arg\max_{i \in Z \setminus Y_g} \log\det(\boldsymbol{L}_{Y_g \cup \{i\}}) - \log\det(\boldsymbol{L}_{Y_g})$$
 
-Since $L$ is positive semi-definite, its selected part admits a Cholesky decomposition $L_{Y_g} = V V^\top$. After a new item $i$ joins, the kernel matrix blocks into:
+As long as the selected submatrix is positive definite, it admits a Cholesky decomposition $L_{Y_g} = V V^\top$. After a new item $i$ joins, the kernel matrix blocks into:
 
 $$\boldsymbol{L}_{Y_g \cup \{i\}} = \begin{bmatrix} \boldsymbol{L}_{Y_g} & \boldsymbol{L}_{Y_g,i} \\ \boldsymbol{L}_{i,Y_g} & \boldsymbol{L}_{ii} \end{bmatrix} = \begin{bmatrix} \boldsymbol{V} & \boldsymbol{0} \\ \boldsymbol{c}_i & d_i \end{bmatrix} \begin{bmatrix} \boldsymbol{V} & \boldsymbol{0} \\ \boldsymbol{c}_i & d_i \end{bmatrix}^\top$$
 
-where $\boldsymbol{c}_i^\top = V^\top \boldsymbol{L}_{Y_g,i}$ and $d_i = \sqrt{\boldsymbol{L}_{ii} - \|\boldsymbol{c}_i\|_2^2}$. Using the determinant property of block lower-triangular matrices, we can derive:
+where $V\boldsymbol{c}_i^\top = \boldsymbol{L}_{Y_g,i}$ and $d_i = \sqrt{\boldsymbol{L}_{ii} - \|\boldsymbol{c}_i\|_2^2}$. Using the determinant property of block lower-triangular matrices, we can derive:
 
 $$\det(\boldsymbol{L}_{Y_g \cup \{i\}}) = \det(\boldsymbol{L}_{Y_g}) \cdot d_i^2$$
 
@@ -213,12 +205,10 @@ $$j = \arg\max_{i \in Z \setminus Y_g} \log(d_i^2)$$
 Caching the residual gain gives constant-time access to one score. Finding the largest of n scores still takes a scan.
 
 **Algorithm flow:**
-1. **Initialize**: $c_i = []$, $d_i^2 = L_{ii}$, $j = \arg\max_{i\in Z}\log(d_i^2)$, $Y_g = \{j\}$.
-2. **Iterate**: while the stopping condition is not met, for each $i \in Z \setminus Y_g$:
-   - $e_i = (L_{ji} - \langle c_j, c_i \rangle) / d_j$
-   - $c_i = [c_i\ \ e_i]$, $d_i^2 = d_i^2 - e_i^2$
-   - $j = \arg\max_{i\in Z\setminus Y_g}\log(d_i^2)$, update $Y_g = Y_g \cup \{j\}$
-3. **Return** $Y_g$.
+
+1. Start with an empty selection. Set $c_i=[]$ and $d_i^2=L_{ii}$ for each candidate.
+2. Pick the remaining $j$ with the largest $d_j^2$. Stop if the pool is empty or this value falls below the numerical threshold. Otherwise add $j$ and return if the set has reached size $k$.
+3. For each remaining $i$, compute $e_i=(L_{ji}-\langle c_j,c_i\rangle)/d_j$. Append $e_i$ to $c_i$ and subtract $e_i^2$ from $d_i^2$. Return to step 2 after updating every candidate.
 
 **Code implementation:**
 
@@ -280,36 +270,34 @@ Use a symmetric positive semidefinite kernel in candidate order. In round t, upd
 
 The eigenvalue check costs $O(n^3)$ for this small example. At scale, construct a Gram matrix directly. Compare two symmetric matrices with unit diagonals. A 2×2 matrix with off-diagonal −0.5 has eigenvalues 0.5 and 1.5, so it qualifies. A 3×3 matrix with upper off-diagonals 0.9, 0.9, 0 has determinant $1-2(0.9)^2=-0.62$, so it fails.
 
-The interactive demo below lets you see for yourself: given candidates and similarities, how MMR and DPP pick a list step by step, and how $\lambda / \theta$ shape the result.
-
-Two unit vectors with dot product $s$ have Gram determinant $1-s^2$. Increasing the dot product from 0 to 0.9 lowers it from 1 to 0.19. Which pair is more diverse at equal quality?
+The demo selects three items with MMR, then scores that same set with the DPP kernel. The slider changes $\lambda$ for MMR. The kernel stays fixed.
 
 <iframe title="Compare candidate subsets using DPP determinants" src="../viz/part4-dpp.html?embed&vizId=part4-dpp" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
-Drag the "trade-off parameter" slider and click "Next" to watch the greedy selection unfold step by step, and compare how MMR's linear penalty and DPP's determinant-volume view lead to different final lists.
+Set $\lambda=0.7$ and step through the selection. Note the third item, then set $\lambda=1$ and compare the determinants for the two sets.
 
 ---
 
 ## 4.1.3 MMR vs. DPP: Heuristic Linear Combination vs. Determinant Framework
 
-Having learned both methods, let's nail down their essential differences in one table, to avoid "knowing the formulas but not the distinction."
+How do the two methods treat an article that partly overlaps with each of two earlier picks?
 
-![Paradigm comparison of MMR and DPP: pairwise approximate penalty vs. precise set-level volume control](../images/part4-mmr-vs-dpp.svg)
+![MMR penalises the largest similarity to a selected item. DPP scores a set with the determinant of its kernel submatrix.](../images/part4-mmr-vs-dpp.svg)
 
 | Dimension | MMR (Maximal Marginal Relevance) | DPP (Determinantal Point Process) |
 |------|--------------------|--------------------|
-| Diversity modeling | Pairwise similarity to the **most similar selected item** (the `max` penalty) | The **volume semantics** of the whole subset's determinant (joint repulsion) |
+| Diversity modeling | Pairwise similarity to the **most similar selected item** (the `max` penalty) | Squared volume spanned by the selected vectors |
 | Mathematical essence | Heuristic **linear combination**: $\lambda\cdot\text{Rel} - (1-\lambda)\cdot\max\text{Sim}$ | Determinant framework: $\det(L)$ measures set quality |
-| High-order redundancy | **Cannot** capture the stacked redundancy of "three collinear items" | **Can** precisely characterize mutual repulsion among many items |
+| Redundancy across several items | The maximum similarity can miss it | Linear dependence gives a zero determinant |
 | Tunability | A single knob $\lambda$, intuitive and easy to grasp | Flexible kernel matrix $L$ construction, plus hyperparameter $\theta$ |
 | Computational cost | Very low (pairwise similarities) | Medium (kernel matrix + Cholesky acceleration) |
 | Best-fit scenarios | Large candidate sets, lightweight and interpretable requirements, fast launches | Medium candidate sets, high diversity-quality requirements |
 
-> The two share the **same objective shape** (a relevance + diversity trade-off) but differ in **implementation philosophy**: MMR is a **heuristic** where "humans write the rules and greed executes them"; DPP is a **probabilistic framework** that "strictly defines diversity through determinant geometry." When your diversity need is only "don't be too repetitive," MMR suffices; when you need **precise control of set-level diversity** (e.g., exhibition curation, feed deduplication), DPP is the more reliable choice.
+MMR uses the largest similarity. Other similarities also affect the DPP determinant. Both methods depend on how well the vectors represent differences that matter to readers.
 
 ### Jigsaw vs. Box-Packing
 
-> MMR is like "each time picking the puzzle piece **most different from what's already assembled**" — it only looks at how the new piece fits the current boundary, a local heuristic. DPP is like "measuring the **total volume** the whole box of pieces could span before deciding which ones to keep" — it weighs the mutual overlap among all pieces at once, a global measure taken from the set as a whole.
+Take two pieces representing independent directions $(1,0)$ and $(0,1)$. A third piece $(1,1)/\sqrt{2}$ has similarity about 0.707 to each. MMR uses 0.707 as the maximum similarity. Pack all three together and the third vector lies entirely in the plane of the first two. The Gram determinant for the three pieces is zero.
 
 ---
 
@@ -317,11 +305,11 @@ Having learned both methods, let's nail down their essential differences in one 
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
-| 1 | Treating re-ranking as a rerun of ranking | "Can't re-ranking just recompute CTR?" | Ranking seeks point-wise accuracy; re-ranking seeks list-level experience — different objectives | The re-ranking goal is Pareto optimality of relevance × diversity |
-| 2 | Setting $\lambda$ in the wrong direction | Wanting diversity but setting $\lambda=0.95$ | $\lambda\to1$ degenerates to pure relevance, no diversity | For diversity, lower $\lambda$ (e.g., 0.3~0.7) |
+| 1 | Treating re-ranking as a rerun of ranking | "Can't re-ranking just recompute CTR?" | Ranking seeks point-wise accuracy; re-ranking seeks list-level experience — different objectives | Check relevance and repetition for the whole list |
+| 2 | Setting $\lambda$ in the wrong direction | Wanting diversity but setting $\lambda=0.95$ | $\lambda\to1$ degenerates to pure relevance without a repetition penalty | For diversity, lower $\lambda$ (e.g., 0.3~0.7) |
 | 3 | Believing MMR captures high-order redundancy | Assuming MMR already handles "three similar items" | MMR only uses $\max\text{Sim}$ — it looks at just the single most similar item | Leave high-order redundancy to DPP's determinant |
 | 4 | Confusing similarity requirements | Checking only the range | Entries in [0,1] can still yield a negative eigenvalue | Use a symmetric PSD kernel for DPP and tune the MMR penalty to the score scale |
-| 5 | Forgetting to multiply relevance into the DPP kernel | Using only the similarity matrix $S$ as $L$ | The relevance term is lost; you select "very different but irrelevant" junk | You must use $L=\text{Diag}(r)S\text{Diag}(r)$ |
+| 5 | Forgetting to multiply relevance into the DPP kernel | Using only the similarity matrix $S$ as $L$ | The relevance term is lost; you select "very different but irrelevant" junk | This example uses $L=\text{Diag}(r)S\text{Diag}(r)$ |
 
 ---
 
@@ -334,10 +322,10 @@ Having learned both methods, let's nail down their essential differences in one 
 | List homogenization | Point-wise optimal ranking → a repetitive head, harming experience and ecosystem | The fundamental motivation for re-ranking |
 | MMR | $MR=\lambda\text{Rel}-(1-\lambda)\max\text{Sim}$, greedy selection | The lightest, most interpretable diversity re-ranking |
 | Sliding window | Penalize only the last $w$ selected items | Cuts cost on long lists; common in industry |
-| DPP determinant | $\det=$ volume; larger means more orthogonal, more diverse | Rigorously measures set diversity with geometry |
+| DPP determinant | $\det(S)$ is the squared volume spanned by item vectors | Compare sets of the same size |
 | Kernel matrix | $L=\text{Diag}(r)S\text{Diag}(r)$ fuses relevance + diversity | Unifies both objectives in one matrix |
 | Cholesky acceleration | Pick $j=\arg\max\log(d_i^2)$ | Makes DPP feasible in real time |
-| MMR vs. DPP | Pairwise approximation vs. set-level precision | Determines method selection |
+| MMR and DPP | Nearest selected item or the full set | Identify different kinds of overlap |
 
 ### Common questions
 
@@ -348,7 +336,7 @@ Having learned both methods, let's nail down their essential differences in one 
 > A: Not necessarily. The optimal $\lambda$ depends on the business: content communities may lean toward diversity (lower $\lambda$), while e-commerce search and recommendation may lean toward relevance (higher $\lambda$). Tune it against online metrics (diversity metrics + retention/duration).
 
 **Q3: Is DPP's determinant always better than MMR's result?**
-> A: When you need precise set-level diversity, DPP wins; but MMR is lighter, more interpretable, and easier to tune. For small candidate sets and fast launches, MMR often delivers better cost-effectiveness. There is no absolute winner — it depends on the constraints.
+> Generate both lists from the same candidates and compare relevance, repetition and latency. If the vectors mostly reflect vocabulary, a DPP can select articles with different wording that tell the same story.
 
 ### Connections to Later Chapters
 
@@ -455,6 +443,6 @@ A feed product has 200 ranking candidates, requires re-ranking latency < 20ms, a
 <details>
 <summary>Hint</summary>
 
-Weigh latency, controllability, and diversity semantics: with 200 candidates and <20ms, DPP's kernel matrix and Cholesky remain feasible but lean heavy; "no 3 consecutive items from the same author" is a **hard business constraint** — MMR accommodates rules easily (inject a strong author-dimension penalty into the similarity or penalty term), while encoding the constraint into DPP's kernel matrix is cumbersome. The conclusion usually leans toward MMR + business rules, or DPP with post-hoc constraint enforcement. Argument pivots: interpretability, latency, expressibility of constraints.
+Try MMR one pick at a time. When the last two posts have the same author, skip that author for this round. A fixed penalty can still let a third post through. If no eligible item remains, draw from a reserve pool or stop early. A DPP scores sets, so it still needs an ordering step and an author check. Measure latency with real pools of 200 candidates against the 20 ms target.
 
 </details>

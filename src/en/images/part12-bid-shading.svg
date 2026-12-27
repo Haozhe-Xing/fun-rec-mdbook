@@ -1,73 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="800" font-family="Arial, sans-serif">
-  <defs>
-    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1e293b" flood-opacity="0.12"/>
-    </filter>
-  </defs>
-
-  <text x="400" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">Bid shading balances win probability and surplus</text>
-  <text x="400" y="52" text-anchor="middle" font-size="12" fill="#64748b">Value v = 6. The winning threshold is lognormal with μ = ln 3 and σ = 0.6. Higher bids win more often but leave less surplus.</text>
-
-  <!-- plot frame -->
-  <rect x="90" y="90" width="620" height="270" fill="#f8f9fc" stroke="#e8ecff" stroke-width="1"/>
-
-  <!-- grid -->
-  <g stroke="#e2e8f0" stroke-width="1">
-    <line x1="90" y1="293" x2="710" y2="293"/>
-    <line x1="90" y1="225" x2="710" y2="225"/>
-    <line x1="90" y1="158" x2="710" y2="158"/>
-    <line x1="245" y1="90" x2="245" y2="360"/>
-    <line x1="400" y1="90" x2="400" y2="360"/>
-    <line x1="555" y1="90" x2="555" y2="360"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" width="800" role="img" aria-labelledby="title desc" font-family="Arial, PingFang SC, sans-serif">
+  <title id="title">Choosing a bid in a first-price auction</title>
+  <desc id="desc">Value v = ¥6. The winning threshold is lognormal with μ = ln 3 and σ = 0.6. · b* ≈ 3.257 · Win probability 55.46%   ·   ¥2.743 per win   ·   ¥1.521 per auction</desc>
+  <rect width="800" height="470" rx="14" fill="#f8fafc"/>
+  <text x="36" y="34" font-size="22" font-weight="700" fill="#172b43">Choosing a bid in a first-price auction</text>
+  <text x="36" y="60" font-size="16" fill="#475569">Value v = ¥6. The winning threshold is lognormal with μ = ln 3 and σ = 0.6.</text>
+  <g font-size="15" font-weight="600">
+    <path d="M40 88h26" stroke="#2858bd" stroke-width="3"/>
+    <text x="74" y="93" fill="#2858bd">Win probability F(b)</text>
+    <path d="M248 88h26" stroke="#a25208" stroke-width="3" stroke-dasharray="6 3"/>
+    <text x="282" y="93" fill="#914208">Margin share (v − b) / v</text>
+    <path d="M520 88h26" stroke="#007763" stroke-width="4"/>
+    <text x="554" y="93" fill="#006856">E[S] / peak E[S]</text>
   </g>
-  <g font-size="11" fill="#64748b" text-anchor="end">
-    <text x="84" y="364">0</text>
-    <text x="84" y="297">0.25</text>
-    <text x="84" y="229">0.5</text>
-    <text x="84" y="162">0.75</text>
-    <text x="84" y="95">1.0</text>
+  <g fill="#475569" font-size="14" text-anchor="middle">
+    <line x1="70" y1="130" x2="730" y2="130" stroke="#dbe3ed"/><text x="58" y="135" text-anchor="end">1</text>
+    <line x1="70" y1="191" x2="730" y2="191" stroke="#dbe3ed"/><text x="58" y="196" text-anchor="end">0.75</text>
+    <line x1="70" y1="252" x2="730" y2="252" stroke="#dbe3ed"/><text x="58" y="257" text-anchor="end">0.5</text>
+    <line x1="70" y1="313" x2="730" y2="313" stroke="#dbe3ed"/><text x="58" y="318" text-anchor="end">0.25</text>
+    <line x1="70" y1="374" x2="730" y2="374" stroke="#dbe3ed"/><text x="58" y="379" text-anchor="end">0</text>
+    <line x1="70.00" y1="130" x2="70.00" y2="374" stroke="#dbe3ed"/><text x="70.00" y="397">0</text>
+    <line x1="180.00" y1="130" x2="180.00" y2="374" stroke="#dbe3ed"/><text x="180.00" y="397">1</text>
+    <line x1="290.00" y1="130" x2="290.00" y2="374" stroke="#dbe3ed"/><text x="290.00" y="397">2</text>
+    <line x1="400.00" y1="130" x2="400.00" y2="374" stroke="#dbe3ed"/><text x="400.00" y="397">3</text>
+    <line x1="510.00" y1="130" x2="510.00" y2="374" stroke="#dbe3ed"/><text x="510.00" y="397">4</text>
+    <line x1="620.00" y1="130" x2="620.00" y2="374" stroke="#dbe3ed"/><text x="620.00" y="397">5</text>
+    <line x1="730.00" y1="130" x2="730.00" y2="374" stroke="#dbe3ed"/><text x="730.00" y="397">6</text>
   </g>
-  <g font-size="11" fill="#64748b" text-anchor="middle">
-    <text x="90" y="376">0</text><text x="245" y="376">2</text><text x="400" y="376">4</text>
-    <text x="555" y="376">6</text><text x="710" y="376">8</text>
-  </g>
-
-  <!-- axes -->
-  <line x1="90" y1="90" x2="90" y2="360" stroke="#64748b" stroke-width="2"/>
-  <line x1="90" y1="360" x2="710" y2="360" stroke="#64748b" stroke-width="2"/>
-  <text x="400" y="396" text-anchor="middle" font-size="12" fill="#64748b">Bid b (¥)</text>
-  <text x="46" y="225" text-anchor="middle" font-size="12" fill="#64748b" transform="rotate(-90 46 225)">Scaled value</text>
-
-  <!-- P(win|b) blue curve -->
-  <polyline fill="none" stroke="#4A6CF7" stroke-width="2.5" stroke-linejoin="round"
-    points="90,360 109,360 129,359.7 148,357.3 168,350.8 187,340.6 206,326.5 226,310.1 245,292.5 264,274.7 284,257.1 303,240.7 322,225 342,210.7 361,197.5 381,185.9 400,175.3 439,157.2 478,143.2 516,132.1 555,123.5 632,111.3 710,103.5"/>
-  <text x="700" y="90" text-anchor="end" font-size="12" fill="#4A6CF7" font-weight="700">Win chance F(b)</text>
-
-  <!-- unit profit yellow line: (v-b)/v from (0,1) to (v,0) -->
-  <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="8 4"
-    points="90,90 555,360 710,360"/>
-  <text x="200" y="150" font-size="12" fill="#f59e0b" font-weight="700">Margin (v − b)/v</text>
-
-  <!-- E[S] green curve -->
-  <polyline fill="none" stroke="#10b981" stroke-width="3" stroke-linejoin="round"
-    points="90,360 129,359 148,350.3 168,330.3 187,299.3 206,261.2 226,221 245,183.2 264,150 284,124 303,105.1 322,94.1 342,90.3 350,90 361,92.8 381,102.9 400,117.5 439,160.5 478,217.7 516,285.2 555,360"/>
-  <text x="470" y="200" font-size="12" fill="#10b981" font-weight="700">E[S] = (v − b) · P(win | b)</text>
-
-  <!-- optimal point b* -->
-  <line x1="350" y1="90" x2="350" y2="360" stroke="#10b981" stroke-width="1.5" stroke-dasharray="5 4"/>
-  <circle cx="350" cy="90" r="6" fill="#10b981" stroke="#ffffff" stroke-width="2"/>
-  <text x="350" y="74" text-anchor="middle" font-size="12.5" fill="#10b981" font-weight="700">b* ≈ 3.4 maximizes surplus</text>
-
-  <!-- b = v point -->
-  <circle cx="555" cy="360" r="6" fill="#ef4444" stroke="#ffffff" stroke-width="2"/>
-  <text x="555" y="440" text-anchor="middle" font-size="12.5" fill="#ef4444" font-weight="700">b = v leaves no surplus</text>
-  <line x1="555" y1="360" x2="555" y2="425" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 3"/>
-
-  <!-- low bid region -->
-  <circle cx="112" cy="360" r="5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="150" y="330" font-size="12.5" fill="#f59e0b" font-weight="700">Near zero, wins are rare</text>
-
-  <!-- legend box -->
-  <rect x="60" y="440" width="680" height="24" rx="8" fill="#f8f9fc" stroke="#e8ecff" stroke-width="1"/>
-  <text x="400" y="456" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">The best bid depends on the full distribution of winning thresholds. Low bids rarely win and high bids cost more.</text>
+  <path d="M70 130V374H730" stroke="#74859e" fill="none" stroke-width="1.5"/>
+  <text x="730" y="419" text-anchor="end" font-size="15" fill="#475569">Bid b (¥)</text>
+  <!-- F(b) = Φ(ln(b/3) / 0.6), sampled on [0, 6] with the optimum included. -->
+  <polyline fill="none" stroke="#2858bd" stroke-width="3" stroke-linejoin="round"
+    points="70.00,374.0000 75.50,374.0000 81.00,374.0000 86.50,373.9999 92.00,373.9992 97.50,373.9958 103.00,373.9848 108.50,373.9582 114.00,373.9043 119.50,373.8088 125.00,373.6555 130.50,373.4275 136.00,373.1082 141.50,372.6820 147.00,372.1348 152.50,371.4550 158.00,370.6328 163.50,369.6613 169.00,368.5356 174.50,367.2534 180.00,365.8141 185.50,364.2193 191.00,362.4721 196.50,360.5770 202.00,358.5397 207.50,356.3669 213.00,354.0659 218.50,351.6448 224.00,349.1118 229.50,346.4757 235.00,343.7452 240.50,340.9291 246.00,338.0362 251.50,335.0749 257.00,332.0537 262.50,328.9807 268.00,325.8636 273.50,322.7100 279.00,319.5271 284.50,316.3215 290.00,313.0996 295.50,309.8676 301.00,306.6309 306.50,303.3949 312.00,300.1646 317.50,296.9443 323.00,293.7383 328.50,290.5506 334.00,287.3845 339.50,284.2434 345.00,281.1302 350.50,278.0476 356.00,274.9979 361.50,271.9834 367.00,269.0059 372.50,266.0671 378.00,263.1685 383.50,260.3115 389.00,257.4971 394.50,254.7264 400.00,252.0000 405.50,249.3187 411.00,246.6829 416.50,244.0932 422.00,241.5497 427.50,239.0526 428.32,238.6856 433.00,236.6020 438.50,234.1979 444.00,231.8403 449.50,229.5289 455.00,227.2636 460.50,225.0440 466.00,222.8698 471.50,220.7406 477.00,218.6560 482.50,216.6155 488.00,214.6186 493.50,212.6647 499.00,210.7534 504.50,208.8839 510.00,207.0557 515.50,205.2682 521.00,203.5207 526.50,201.8125 532.00,200.1430 537.50,198.5115 543.00,196.9174 548.50,195.3599 554.00,193.8383 559.50,192.3521 565.00,190.9004 570.50,189.4826 576.00,188.0980 581.50,186.7459 587.00,185.4257 592.50,184.1367 598.00,182.8782 603.50,181.6496 609.00,180.4501 614.50,179.2793 620.00,178.1364 625.50,177.0208 631.00,175.9319 636.50,174.8691 642.00,173.8318 647.50,172.8194 653.00,171.8313 658.50,170.8670 664.00,169.9259 669.50,169.0075 675.00,168.1112 680.50,167.2365 686.00,166.3829 691.50,165.5499 697.00,164.7369 702.50,163.9436 708.00,163.1694 713.50,162.4139 719.00,161.6765 724.50,160.9570 730.00,160.2548"/>
+  <path fill="none" stroke="#a25208" stroke-width="2.8" stroke-dasharray="7 4" d="M70 130L730 374"/>
+  <!-- E[S] / max E[S], where E[S] = (6 - b) F(b). -->
+  <polyline fill="none" stroke="#007763" stroke-width="4" stroke-linejoin="round"
+    points="70.00,374.0000 75.50,374.0000 81.00,374.0000 86.50,373.9997 92.00,373.9970 97.50,373.9841 103.00,373.9432 108.50,373.8447 114.00,373.6476 119.50,373.3021 125.00,372.7541 130.50,371.9486 136.00,370.8338 141.50,369.3638 147.00,367.5005 152.50,365.2150 158.00,362.4878 163.50,359.3088 169.00,355.6769 174.50,351.5991 180.00,347.0894 185.50,342.1682 191.00,336.8608 196.50,331.1966 202.00,325.2083 207.50,318.9307 213.00,312.3999 218.50,305.6529 224.00,298.7271 229.50,291.6592 235.00,284.4853 240.50,277.2406 246.00,269.9586 251.50,262.6714 257.00,255.4095 262.50,248.2014 268.00,241.0739 273.50,234.0516 279.00,227.1573 284.50,220.4121 290.00,213.8350 295.50,207.4431 301.00,201.2520 306.50,195.2754 312.00,189.5256 317.50,184.0130 323.00,178.7471 328.50,173.7355 334.00,168.9850 339.50,164.5009 345.00,160.2875 350.50,156.3481 356.00,152.6850 361.50,149.2999 367.00,146.1933 372.50,143.3652 378.00,140.8150 383.50,138.5413 389.00,136.5425 394.50,134.8161 400.00,133.3595 405.50,132.1695 411.00,131.2427 416.50,130.5754 422.00,130.1635 427.50,130.0027 428.32,130.0000 433.00,130.0887 438.50,130.4169 444.00,130.9825 449.50,131.7807 455.00,132.8065 460.50,134.0549 466.00,135.5209 471.50,137.1994 477.00,139.0854 482.50,141.1736 488.00,143.4591 493.50,145.9367 499.00,148.6014 504.50,151.4483 510.00,154.4724 515.50,157.6688 521.00,161.0327 526.50,164.5593 532.00,168.2441 537.50,172.0824 543.00,176.0696 548.50,180.2014 554.00,184.4735 559.50,188.8815 565.00,193.4214 570.50,198.0890 576.00,202.8804 581.50,207.7917 587.00,212.8191 592.50,217.9590 598.00,223.2077 603.50,228.5617 609.00,234.0177 614.50,239.5722 620.00,245.2221 625.50,250.9642 631.00,256.7954 636.50,262.7128 642.00,268.7135 647.50,274.7947 653.00,280.9536 658.50,287.1877 664.00,293.4943 669.50,299.8710 675.00,306.3153 680.50,312.8250 686.00,319.3977 691.50,326.0313 697.00,332.7236 702.50,339.4726 708.00,346.2763 713.50,353.1327 719.00,360.0400 724.50,366.9963 730.00,374.0000"/>
+  <path d="M428.32 130V374" fill="none" stroke="#007763" stroke-dasharray="5 5" stroke-width="1.8"/>
+  <circle cx="428.32" cy="130" r="6" fill="#007763" stroke="#fff" stroke-width="2"/>
+  <text x="428.32" y="118" text-anchor="middle" font-size="17" font-weight="700" fill="#006856">b* ≈ 3.257</text>
+  <text x="400" y="449" text-anchor="middle" font-weight="600" font-size="17" fill="#172b43">Win probability 55.46%   ·   ¥2.743 per win   ·   ¥1.521 per auction</text>
 </svg>

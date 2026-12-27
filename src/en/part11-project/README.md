@@ -1,49 +1,36 @@
 <div class="part-banner">
-<h2 style="color: white; margin: 0 0 8px 0;">Part 11 · Building a Movie Recommender</h2>
-<p style="color: rgba(255,255,255,0.85); margin: 0;">You just rated a film. What can change on your next visit, and what has to wait for the next training run?</p>
-<p style="color: rgba(255,255,255,0.7); font-size: 0.9em; margin: 8px 0 0 0;">6 lessons · Trace retrieval, ranking and deployment with a tiny dataset</p>
+<h1>Part 11 · Building a movie recommender</h1>
 </div>
 
-Film 20 has code 2 in the vocabulary. Export films `[10, 20]` in that order and their row indices are 0 and 1. Looking up row 2 would go out of bounds. In a larger matrix the same mistake could silently return another film. Start with two films, trace the lookup by hand, then check what happens when a service loads a new version.
-
----
+Use a small catalogue to export item vectors, load an index, serve a request and return a watchlist. Trace which records can change as soon as a viewer rates a film and which results depend on the next training run.
 
 ## Chapters
 
-| Chapter | Topic | The Big Idea |
-|---------|-------|--------------|
-| **11.1** | Project Introduction and Goals | Clarify the gap between offline evaluation and online deployment; settle the technology choices and the learning path |
-| **11.2** | System Architecture Design | Decouple offline from online; the classic funnel of retrieval → ranking → re-ranking |
-| **11.3** | Offline Pipeline | Feature engineering, YoutubeDNN/DeepFM training, embedding generation, feature ingestion, and model deployment |
-| **11.4** | Online Pipeline | Cold start (UCB), multi-route retrieval (Snake Merge), DeepFM ranking, diversity re-ranking |
-| **11.5** | Frontend and Interaction | Five Vue 3 pages, Pinia state, search debouncing, a rating-driven data feedback loop |
-| **11.6** | Deployment and Operations | Orchestrate five services with one Docker Compose command; health checks and troubleshooting |
-
----
+| Section | What to try |
+| --- | --- |
+| [11.1 Project Introduction & Goals](./project-intro.md) | List the inputs and outputs for a first working service. |
+| [11.2 System Architecture Design](./project-architecture.md) | Trace a request through the components and identify the data prepared offline. |
+| [11.3 Offline Pipeline](./offline-pipeline.md) | Encode films and export a matrix together with its row mapping. |
+| [11.4 Online Pipeline](./online-pipeline.md) | Merge candidates from several sources and handle new viewers and duplicate films. |
+| [11.5 Frontend](./frontend.md) | Check which results appear when two search responses arrive out of order. |
+| [11.6 Deployment](./deployment.md) | Check service health in dependency order and confirm that data versions agree. |
 
 ## What You Will Be Able to Do After This Part
 
-- 🟢 **Describe** the responsibility boundary between the offline and online systems, and how the storage layer decouples them
-- 🟢 **Explain** why the funnel architecture is necessary: light models filter candidates in retrieval, heavy models score precisely in ranking
-- 🟡 **Implement** the training loop for YoutubeDNN retrieval and DeepFM ranking, and understand why item embeddings are precomputed
-- 🟡 **Design** a cold-start strategy (UCB exploration + preferred genres + popular fallback) and multi-route retrieval fusion (Snake Merge)
-- 🔴 **Deploy** a multi-container system with PostgreSQL/Redis/Elasticsearch/backend/frontend, and troubleshoot common problems
-- 🟢 **Complete** the tiered practice problems in each section to consolidate the engineering essentials
+Film 20 has vocabulary code 2. A two-row matrix is exported in film order `[10, 20]`. Which row should you read? What changes after an export in order `[20, 10]`?
 
----
+<details>
+<summary>Check your reasoning</summary>
+
+With zero-based indexing, read row 1 first and row 0 after reordering. Code 2 is a vocabulary index. Using it directly would exceed the bounds of this matrix. With a larger matrix the same error could silently return the wrong film. Version the row map together with the matrix and check the lookup against the original film ID.
+
+</details>
 
 ## Key Concepts
 
-| Concept | Section | Relevance |
-|----------|---------|-----------|
-| Offline vs. online | 11.2 | The fundamental boundary of recommender engineering; the quality-vs-latency trade-off |
-| Funnel architecture (retrieval → ranking → re-ranking) | 11.2 | The backbone of industrial recommendation |
-| Item embedding precomputation | 11.3 | The prerequisite for millisecond-level online vector search |
-| Cold start / UCB | 11.4 | The exploration-exploitation balance for new users with no behavior |
-| Multi-route retrieval + Snake Merge | 11.4 | Fusion compensates for the coverage gaps of any single strategy |
-| Data feedback loop | 11.5 | Frontend behavior feedback drives feature updates and recommendation improvements |
+**Offline and online components** exchange model artefacts, features and indexes. In the project YouTubeDNN retrieves candidates and DeepFM ranks them. An immediately recorded rating and a periodically trained model can have different update times.
 
----
+**Candidate merging** has to handle duplicates and short lists. Follow one film from the popularity list and one retrieved by vector similarity. Watch the order in Snake Merge and check how the final reranker changes the display.
 
 ## Where to start
 

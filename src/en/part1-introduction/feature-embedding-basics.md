@@ -5,11 +5,11 @@
 
 # Feature and Embedding Basics
 
-> Please first read the user—item—context triple in [1.1](./recommender-system-basics.md) and the technology map in [1.2](./book-overview.md). You need to be able to read basic C++ and know that a hash function can map a string to an integer deterministically; no machine learning background is required.
+> [Section 1.1](./recommender-system-basics.md) introduced users, items and context. [Section 1.2](./book-overview.md) placed them in the pipeline. Here we start with one record. Follow the tables and examples first, then read the implementation if you know C++.
 
-What a recommender system ultimately processes is not an abstract "user interest," but a set of concrete fields: `gender=male`, `city=Beijing`, `ad_id=10001`, `estimated_ctr=0.073`. Business code understands these fields, but a neural network only accepts numeric tensors. A bridge is missing between the two.
+A record contains `ad_id=10001` and `predicted_ctr=0.073`. Both are numbers, but neighboring IDs 10001 and 10002 can point to unrelated ads. A rise in click probability from 0.073 to 0.083, on the other hand, has a measurable size.
 
-That bridge is **feature processing**. It turns raw business fields into `slot_id + feature_sign + value`, and the model service then looks up the meaningless IDs to obtain learnable **Embedding vectors**. This pipeline looks like nothing more than a data-format conversion, yet it determines what the model can see, how it generalizes, and whether training and online serving stay consistent.
+Here we store a feature as `slot_id + feature_sign + value`. A categorical value like an ad ID can serve as a key to look up a learned vector, or **embedding**. A continuous value like predicted click probability can retain its magnitude. Finally, we check that training and serving encode the same field consistently.
 
 ---
 
@@ -157,7 +157,7 @@ Once strings are compressed into a 32-bit space, collisions are unavoidable. The
 | `AD_ID` | $10^5 \sim 10^6$ | A few collisions appear |
 | `GUID` | $10^8 \sim 10^9$ | Massive collisions are unavoidable |
 
-After two distinct values collide, they share one Embedding, and the model can no longer tell them apart. So why do industrial systems still commonly use this **Feature Hashing**? Because it buys stateless, scalable feature generation: no giant string vocabulary needs to be maintained, and new values get a key immediately.
+If two values map to the same row of an embedding table, that field returns the same vector for both. Other fields may still distinguish the records. Feature hashing avoids maintaining a full string vocabulary and can assign keys to new values immediately. The number of buckets trades off collisions against storage.
 
 > **Analysis:**
 > - **Benefit:** No central vocabulary needed; new values are handled naturally; online services scale horizontally.

@@ -11,7 +11,7 @@ Draw a table with one row per reader and one column per book. Compare rows to fi
 
 ## 2.1.0 Two Perspectives on Collaborative Filtering
 
-Collaborative filtering can be split along two directions: **item-based (ItemCF)** asks "what else is similar to the items you liked"; **user-based (UserCF)** asks "what else do people similar to you like". The former fits industrial scenarios better (item sets are stable and can be precomputed offline), while the latter feels more natural in scenarios with strong social flavor.
+**ItemCF** starts with a book and looks for other books its readers saved. **UserCF** starts with a reader, finds people with similar reading lists and checks which other books they saved. Both can precompute neighbors. Before choosing, count readers, books, saves per reader and readers per book.
 
 ![Two perspectives of collaborative filtering: the item view and the user view](../images/part2-cf-itemcf.svg)
 
@@ -56,17 +56,17 @@ Brute-force computation of all item-pair similarities is $O(|\mathcal{I}|^2 \cdo
 
 ### Similarity for Rating Data (Pearson Correlation)
 
-When the system has explicit ratings (e.g., 5 stars), the **Pearson correlation coefficient** is more robust than cosine, because centering removes differences in rating distributions across items:
+With star ratings, **Pearson correlation** compares how ratings for two books vary together. Let $\mathcal{U}_{ij}$ contain readers who rated both books. In the next equation, $\bar r_i$ and $\bar r_j$ are the mean ratings of each book among these readers. Center each column on its own mean and compute the cosine.
 
 $$w_{ij} = \frac{\sum_{u \in \mathcal{U}_{ij}}(r_{ui} - \bar{r}_i)(r_{uj} - \bar{r}_j)}{\sqrt{\sum_{u \in \mathcal{U}_{ij}}(r_{ui} - \bar{r}_i)^2}\sqrt{\sum_{u \in \mathcal{U}_{ij}}(r_{uj} - \bar{r}_j)^2}}$$
 
-Based on this, one can predict a user's rating for an unseen item:
+If either book received identical ratings from every shared reader, the denominator is zero and correlation is undefined. A small overlap also makes the estimate unstable. To predict reader $u$’s rating for book $j$, use neighbors $\mathcal{S}_j$ that $u$ rated and that have positive correlation with $j$. In the prediction formula, the means use each book’s full training ratings.
 
 $$\hat{r}_{u,j} = \bar{r}_{j} + \frac{\sum_{k \in \mathcal{S}_j} w_{jk}\,\left( r_{u,k} - \bar{r}_{k} \right)}{\sum_{k \in \mathcal{S}_j} w_{jk}}$$
 
-In large-scale systems, for computational and sparsity reasons, most still use cosine similarity supplemented with weighted normalization.
+When no eligible neighbors remain, use a baseline such as the book’s mean rating. To retain negative correlations, one option is to sum absolute weights in the denominator so opposing signs cannot cancel.
 
-> ItemCF can precompute the full item similarity matrix offline; online it only needs to fetch the Top-N similar items of the seed items, with very low latency and strong explainability. But it is powerless against **item cold start** (new items have no co-occurrence), and its similarity is fixed, hard to fuse with contextual features. It suits scenarios with stable item sets and dense interactions.
+> For online lookup, storing each book’s top $N$ neighbors often suffices. Co-occurrence cannot surface a new book with no saves yet. Topic similarity or a new-release list can help.
 
 ---
 
@@ -125,7 +125,7 @@ $$w_{uv} = \frac{|N(u) \cap N(v)|}{|N(u) \cup N(v)|}$$
 
 $$w_{uv} = \frac{|N(u) \cap N(v)|}{\sqrt{|N(u)|\cdot|N(v)|}}$$
 
-- **Pearson correlation** (with ratings; centering removes rating-habit differences):
+- **Pearson correlation.** Here $I$ contains books both readers rated, and both means use those books. Skip pairs where either reader gave the same score to every book in $I$.
 
 $$w_{uv} = \frac{\sum_{i \in I}(r_{ui} - \bar{r}_u)(r_{vi} - \bar{r}_v)}{\sqrt{\sum_{i \in I}(r_{ui} - \bar{r}_u)^2}\sqrt{\sum_{i \in I}(r_{vi} - \bar{r}_v)^2}}$$
 
@@ -133,11 +133,11 @@ $$w_{uv} = \frac{\sum_{i \in I}(r_{ui} - \bar{r}_u)(r_{vi} - \bar{r}_v)}{\sqrt{\
 
 ### Recommending Candidate Items
 
-Select the $K$ users with the highest similarity as the neighbor set $\mathcal{S}_u$. A simple weighted average predicts ratings:
+For book $p$, take up to $K$ of the most similar readers who rated it and have positive similarity to $u$. Call this set $S_u$. If it is empty, use a baseline. Otherwise, estimate the rating with a weighted average.
 
 $$\hat{r}_{u,p} = \frac{\sum_{v \in S_u} w_{uv} \, r_{v,p}}{\sum_{v \in S_u} w_{uv}}$$
 
-The bias-aware version further removes personal habits:
+Another option is to measure how far each neighbor’s rating deviates from their usual rating and add the average deviation to the target reader’s mean. Each mean here uses that reader’s full training ratings.
 
 $$\hat{r}_{u,p} = \bar{r}_{u} + \frac{\sum_{v \in S_u} w_{uv} \, (r_{v,p} - \bar{r}_{v})}{\sum_{v \in S_u} w_{uv}}$$
 
@@ -223,7 +223,7 @@ $$b_u \leftarrow b_u + \eta(e_{ui} - \lambda b_u), \quad b_i \leftarrow b_i + \e
 > One seed lets ItemCF retrieve related items and explain a match in a stable catalog. With more history, combine neighbors across seeds or use UserCF to find similar users, such as readers following breaking news.
 
 **Q2: What exactly is the difference between cosine similarity and Pearson correlation?**
-> A: Cosine only looks at the angle between interaction vectors and is affected by absolute item popularity; Pearson first centers (subtracts respective means), removing rating-habit differences between "pushovers vs. strict graders" and focusing on relative trends. Prefer Pearson with rating data; use cosine for implicit feedback.
+> Cosine compares vector directions. Pearson centers each vector first, which helps compare changes in ratings. For saves alone, use cosine on binary vectors. If two readers rated only one book in common, Pearson’s denominator is zero.
 
 **Q3: Why does matrix factorization handle sparse data better than ItemCF?**
 > A: ItemCF needs two items to share interacting users before similarity can be computed; matrix factorization, through a shared latent-factor space, lets two users with no common ratings recommend for each other via close latent vectors, generalizing to unseen combinations.

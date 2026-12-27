@@ -3,28 +3,21 @@
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">进阶</span>
 </div>
 
-# HSTU：Scaling Law 的首次探索
+# HSTU 与推荐模型的规模规律 {#hstuscaling-law-的首次探索}
 
-> 请先建立 [3.1 Wide & Deep](./../part3-ranking/wide-and-deep.md) 的判别式排序认知。本章会反复对比「传统 DLRM 逐候选打分」与「生成式序列建模」的差异——理解前者的瓶颈，才能体会 HSTU 的动机。也建议先读 [6.1 生成式推荐范式](./../part6-gr-basic/) 了解语义 ID 与生成式检索的背景。
+> 对照 [3.1 Wide & Deep](./../part3-ranking/wide-and-deep.md) 和 [6.1 生成式推荐范式](./../part6-gr-basic/gr-paradigm.md)，留意训练样本里有几条行为，每次预测能看到其中哪些。
 
 扩大模型、增加数据或投入更多算力后，指标会怎样变化？Scaling Law 用实验数据拟合这种关系。不同任务适用的函数可能不同，先要读清坐标和单位。
 
-但推荐系统长期是这个规律的反例。工业界投入巨资精心设计数千个特征、搭建复杂的 DLRM 架构、每天处理数十亿用户数据，性能却很快触顶。增加参数、扩大数据，往往只换来微小甚至为零的收益。问题出在哪？本章将带你从传统 DLRM 的三大瓶颈出发，走到 Meta 用 HSTU 首次验证「推荐也能 Scaling」的完整故事。
+[2022 年的一项研究](https://arxiv.org/abs/2208.08489)已在推荐模型上测量数据量、模型大小和计算量与损失之间的关系。[2024 年的 HSTU 论文](https://proceedings.mlr.press/v235/zhai24a.html)进一步考察了基于用户行为序列的模型。比较两篇论文的曲线时，要先确认训练任务、数据分布和横轴代表的计算预算是否相同。
 
-读完本章，你将能够：
-
-- 说出传统 **DLRM（Deep Learning Recommendation Model）** 难以 Scaling 的三个根本性限制
-- 解释 **Generative Recommender（GR）** 如何把行为历史当作「语言」来建模，并实现 `user-level` 的序列训练
-- 描述 **HSTU** 针对推荐场景的三大架构创新（Pointwise Aggregation、相对时间偏置、门控前馈）
-- 说明 **Stochastic Length** 与 **M-FALCON** 如何分别解决超长序列训练与多候选推理的工程难题
-- 复述推荐界 Scaling Law 的实验结论 $L = L_0 + \beta\ln C$，并理解其对推荐基础模型的启示
-- 完成 4 道分层练习题，巩固从范式到工程的完整链条
+假设同一位用户有 1,000 条历史行为，要给 100 个候选打分。把历史复制 100 次，输入里就有 10 万条重复使用的历史记录。下面先看怎样按用户组织训练样本，再看推理时如何让不同候选共用历史计算。
 
 ---
 
 ## 7.1.0 传统 DLRM 的三个根本性限制
 
-要理解 HSTU 为什么是突破，先要看清它突破的是什么。传统 DLRM 在推荐效果上已极其成熟，却有三个让 Scale 失效的硬伤：
+以每个候选单独构造一条训练样本为例。增加参数前，先检查哪些信息进入了模型、同一段历史处理了几次，以及训练目标如何定义。
 
 首先是 **特征瓶颈**。DLRM 依赖手工设计的数值型特征（点击率、平均观看时长等统计特征）来压缩历史信息。当模型容量增加时，这些预聚合的特征成为信息瓶颈——模型能力上去了，输入信息的丰富度却没上去。
 
@@ -161,7 +154,7 @@ $$\text{HSTU-Block}(X) = \text{LayerNorm}(X + \text{Gate}(X) \odot \text{Attenti
 
 推理延迟同样关键。排序要对成百上千候选逐一评分，朴素做法需 $m$ 次前向传播，总计算量 $O(mn^2d + mnd^2)$，累积延迟不可接受。HSTU 的 **M-FALCON（Microbatched-Fast Attention Leveraging Cacheable OperatioNs）** 用三层递进优化解决：
 
-**第一层：Batched Inference**——把 $b_m$ 个候选拼在一起，修改 attention mask 使候选间不能互看（候选 $i$ 只能 attend 用户历史），于是 $b_m$ 个候选评分可在一次前向并行完成。设 $b_m = m$（全部 batch），复杂度降为 $O((n+m)^2d + (n+m)d^2)$，消除对 $m$ 的线性依赖。
+**第一步，合并候选（Batched Inference）。** 把 $b_m$ 个候选放在一起，用注意力掩码阻止不同候选互相读取。候选可以共用长度为 $n$ 的用户历史。若 $b_m=m$，按稠密计算估计，一次前向传播需要 $O((n+m)^2d + (n+m)d^2)$。节省的是重复处理历史的开销。候选越多，计算量仍会增长。
 
 **第二层：Microbatching**——当 $m$ 很大时，$b_m=m$ 会让 $(n+m)^2$ 过大。把 $m$ 个候选分成 $\lceil m/b_m\rceil$ 个 microbatch（如 $b_m$ 与 $n$ 同量级），在「全并行」与「全串行」间找甜点。
 

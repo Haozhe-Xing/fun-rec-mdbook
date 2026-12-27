@@ -3,28 +3,21 @@
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
-# HSTU: The First Exploration of the Scaling Law
+# HSTU and scaling laws for recommendation {#hstu-the-first-exploration-of-the-scaling-law}
 
-> Make sure you first have the discriminative ranking background from [3.1 Wide & Deep](./../part3-ranking/wide-and-deep.md). This chapter repeatedly contrasts "traditional DLRM scoring each candidate independently" with "generative sequence modeling" — understanding the bottlenecks of the former is what makes HSTU's motivation click. We also recommend reading [6.1 Generative Recommendation Paradigm](./../part6-gr-basic/) first for background on semantic IDs and generative retrieval.
+> Compare [3.1 Wide & Deep](./../part3-ranking/wide-and-deep.md) and [6.1 Generative recommendation](./../part6-gr-basic/gr-paradigm.md). Count the events in each training example and mark which events are visible at prediction time.
 
 How do metrics change as we increase model size, data or compute? Scaling laws fit these trends to measurements. Check the axes and units before interpreting a fit.
 
-Recommendation systems, however, have long been the counterexample. Industry invested heavily in carefully designing thousands of features, building sophisticated DLRM architectures, and processing billions of users' data every day — yet performance hit a ceiling quickly. More parameters and bigger data often bought marginal or even zero gains. Where does the problem come from? This chapter walks you from the three bottlenecks of traditional DLRMs to the full story of Meta validating, with HSTU, that "recommendation can scale too".
+[A 2022 study](https://arxiv.org/abs/2208.08489) measured how loss varied with data, model size and computation in recommender systems. [The 2024 HSTU paper](https://proceedings.mlr.press/v235/zhai24a.html) studied models built around sequences of user actions. Before comparing curves, check the tasks, data distributions and units of compute on the horizontal axes.
 
-After reading this chapter, you will be able to:
-
-- Name the three fundamental limitations that keep traditional **DLRMs (Deep Learning Recommendation Models)** from scaling
-- Explain how **Generative Recommenders (GR)** model behavior history as a "language" and achieve `user-level` sequence training
-- Describe HSTU's three architectural innovations for recommendation (Pointwise Aggregation, relative time bias, gated feed-forward)
-- Explain how **Stochastic Length** and **M-FALCON** solve the engineering challenges of ultra-long-sequence training and multi-candidate inference respectively
-- Recount the experimental conclusion of the recommendation Scaling Law, $L = L_0 + \beta\ln C$, and understand its implications for recommendation foundation models
-- Work through 4 tiered practice problems that consolidate the full chain from paradigm to engineering
+Suppose one user has 1,000 past events and 100 candidates to score. Copying the history for each candidate produces 100,000 event entries. We’ll see how to organize training examples by user and how candidates can share computations over history at inference time.
 
 ---
 
 ## 7.1.0 Three Fundamental Limitations of Traditional DLRMs
 
-To understand why HSTU is a breakthrough, you first need to see clearly what it broke through. Traditional DLRMs are extremely mature in recommendation performance, yet they carry three structural flaws that defeat scaling:
+Consider a system that builds one training example per candidate. Before adding parameters, check which information reaches the model, how often it processes the same history and what the training objective measures.
 
 First, the **feature bottleneck**. DLRMs rely on hand-crafted numerical features (CTR, average watch time, and other statistical features) to compress historical information. As model capacity grows, these pre-aggregated features become an information bottleneck — model capability rises, but the richness of the input information does not.
 
@@ -161,7 +154,7 @@ This brings a double benefit: (1) self-attention complexity drops from $O(n^2)$ 
 
 Inference latency is equally critical. Ranking must score hundreds or thousands of candidates one by one; the naive approach needs $m$ forward passes with total compute $O(mn^2d + mnd^2)$, and the accumulated latency is unacceptable. HSTU's **M-FALCON (Microbatched-Fast Attention Leveraging Cacheable OperatioNs)** solves it with three escalating optimizations:
 
-**Layer 1: Batched Inference** — concatenate $b_m$ candidates together and modify the attention mask so candidates cannot see each other (candidate $i$ can only attend to the user's history). Now the scores for $b_m$ candidates are computed in parallel in a single forward pass. Setting $b_m = m$ (full batch), complexity drops to $O((n+m)^2d + (n+m)d^2)$, eliminating the linear dependence on $m$.
+**Step 1. Batch candidates.** Group $b_m$ candidates and mask attention between different candidates. They can share the same history of length $n$. With $b_m=m$, a dense forward pass costs $O((n+m)^2d + (n+m)d^2)$. This saves repeated work on the history. Computation still grows with the number of candidates.
 
 **Layer 2: Microbatching** — when $m$ is very large, $b_m=m$ makes $(n+m)^2$ too big. Split the $m$ candidates into $\lceil m/b_m\rceil$ microbatches (e.g., with $b_m$ on the same order as $n$) to find the sweet spot between "fully parallel" and "fully serial".
 

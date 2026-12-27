@@ -103,15 +103,17 @@ Formally, let the value of an impression opportunity to you be $v$ (the value bi
 
 $$\mathbb{E}[S] = (v - b) \cdot P(\text{win} \mid b)$$
 
-$P(\text{win} \mid b)$ is the win rate at bid $b$. The question is: where does this win-rate function come from? Here lies the insight that makes or breaks the method: **estimate the distribution of the win rate, not a point estimate of the win rate**. The win rate is determined by competitors' bids — specifically, by the distribution $F(\cdot)$ of the **minimum winning price** (the price that just barely wins this auction): $P(\text{win} \mid b) = F(b)$. A point estimate (predict a "market price" and then discount it) can deviate severely on any single auction; distributional modeling (estimating the whole CDF) naturally expresses the uncertainty of the competitive landscape and is more robust to across-auction fluctuation.
+Let $F$ be the cumulative distribution function of the minimum winning price. This example uses a lognormal threshold with $\mu=\ln 3$ and $\sigma=0.6$. For a bid $b>0$, the chance of winning is $F(b)=\Phi((\ln b-\ln 3)/0.6)$, where $\Phi$ is the standard normal cumulative distribution function. A bid of ¥3 wins exactly half the time.
 
 ![Bid shading expected surplus curve: win rate increasing, profit decreasing, the product E[S] peaking at b*](../images/part12-bid-shading.svg)
 
-Set the value of a win to 6. At a bid of 6, a win leaves nothing. At a bid of 1.50, a win leaves 4.50, but how often do you win? In the demo, blue shows the win probability and yellow the fraction of value left on a win. Green shows expected surplus divided by its peak. Read the table for the amounts, including any losses.
+With a value of ¥6, a bid of ¥1.50 wins about 12.40% of the time. Each win leaves ¥4.50, or about ¥0.558 per auction on average. Expected surplus peaks near a bid of **¥3.257** at about **¥1.521 per auction**. Raising the bid to ¥6 wins more often but leaves zero surplus per win.
+
+Blue shows win probability, yellow shows the fraction of value left after a win and green shows expected surplus divided by its peak. The static chart ends at the valuation. The demo allows higher bids, clips negative values to zero on the chart and reports losses in the table.
 
 <iframe title="Compare expected surplus under bid shading" src="../viz/part12-bid-shading.html?embed&vizId=part12-bid-shading" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
-Move the bid a little to either side of the green point. Record the change in expected surplus. Now change the value estimate by 20%. The two dashed curves are scaled separately. Compare the bids at their peaks, then check how much you would lose by keeping the original bid.
+In step 5, the dashed green curves represent 80% and 120% of the original value, each divided by its own peak. For values of ¥4.80 and ¥7.20, the optimal bids are about ¥2.829 and ¥3.625. Compare the horizontal positions of the three peaks to see how the best bid changes.
 
 The most complete template of industrial implementation is Verizon Media's **DDN (Deep Distribution Network)** (Zhou et al., KDD 2021). The network directly outputs the distribution parameters of the minimum winning price, with the **log-normal distribution** fitting the long tail of win prices best; training uses maximum likelihood on the complete observations of open auctions, and **survival analysis** on the **censored data** of sealed auctions — you observe only "whether you won" and "the minimum winning price when you won"; in lost auctions the true winning price is never visible, and this is exactly the censoring structure. Based on the distribution's mathematical properties, DDN proves that the surplus function has a unique global optimum, so **Golden Section Search**, a gradient-free extremum search, can find $b^*$ in milliseconds — this optimization must run once for every auction, and speed is everything.
 
@@ -284,7 +286,7 @@ A pacing system uses PI control: $\alpha_t = \sigma\!\big(K_p e_t + K_i \sum_{\t
 
 **🏆 Problem 12.4.5 — Deriving the Optimality Condition for E[S]**
 
-Let the minimum winning price distribution $F$ have density $f$ ($F(0)=0$, strictly increasing on $(0,\infty)$). Prove that:
+Let $v>0$ and let the minimum winning price have CDF $F$ with $F(0)=0$ and a continuous positive density $f$ on $(0,\infty)$. Work through the following steps.
 (a) $\mathbb{E}[S](0) = 0$ and $\mathbb{E}[S](v) = 0$, so the optimal bid, if it exists, must be attained in the interior of $(0, v)$;
 (b) The interior optimum $b^*$ satisfies the first-order condition $(v - b^*)\, f(b^*) = F(b^*)$, i.e., $v = b^* + F(b^*)/f(b^*)$;
 (c) Explain the economic meaning of $F(b)/f(b)$, and why it pushes $b^*$ below the valuation $v$.
@@ -296,10 +298,10 @@ Let the minimum winning price distribution $F$ have density $f$ ($F(0)=0$, stric
 
 - (a) $\mathbb{E}[S](0) = (v-0)F(0) = 0$ (win rate zero); $\mathbb{E}[S](v) = (v-v)F(v) = 0$ (profit zero). Both ends are zero, the function is non-negative, and it takes positive values inside $(0,v)$ (e.g., take $b$ with $0 < F(b) < 1$ and $b < v$, then $\mathbb{E}[S] > 0$); hence the maximum is attained at some interior point $b^*$ — "the optimal bid is strictly below the valuation" is thereby proved.
 - (b) Differentiate: $\frac{d}{db}\big[(v-b)F(b)\big] = -F(b) + (v-b)f(b)$. Setting it to zero gives $(v-b^*)f(b^*) = F(b^*)$, which rearranges to $v = b^* + \dfrac{F(b^*)}{f(b^*)}$.
-- (c) $F(b)/f(b)$ is the **inverse hazard rate** (a term in an inverse relation to the Mills ratio): it measures the inverse of "the marginal win rate that one more unit of bid buys." The first-order condition reads: at the optimum, valuation = bid + "competition-pressure compensation" — the harder the market is to win (large $F/f$, meaning the win rate is already high and the marginal win rate $f$ is decreasing), the larger the compensation, but you **never need to bid up to $v$**, because $F(b^*)/f(b^*) > 0$ (guaranteed by $F$ being strictly increasing), so $b^* = v - F(b^*)/f(b^*) < v$. This agrees with DDN's conclusion: on common distribution families such as log-normal, the surplus function has a unique global optimum, and Golden Section Search finds exactly it.
+- (c) The relative rate of change of the win probability is $f(b)/F(b)=\frac{d}{db}\ln F(b)$. At the optimum, its reciprocal $F(b)/f(b)$ equals the margin per win, $v-b^*$. Both $F(b^*)$ and $f(b^*)$ are positive, so $b^*<v$. In the lognormal example, the margin is about $6-3.257=2.743$ yuan.
 
 **Key points:**
 - Proof skeleton: zero boundaries + positive interior ⇒ interior optimum; the simplest formal argument that "shading must happen."
-- The first-order condition $v = b + F(b)/f(b)$ is the echo of 12.3's second-price idea under first-price: the "second price" that the second-price mechanism automatically paid on your behalf must, under first-price, be computed by distribution estimation yourself.
+- The first-order condition identifies interior candidates. Uniqueness requires additional assumptions. [Zhou et al.](https://arxiv.org/abs/2107.06650) prove it for several distributions, including the lognormal used here.
 
 </details>
