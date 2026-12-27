@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>DIN 注意力激活 · 交互演示</title>
+<title>DIN local activation · Interactive demo</title>
 <style>
   :root{
     --c-bg:#0f172a; --c-panel:#1e293b; --c-primary:#4A6CF7; --c-success:#10b981;
@@ -15,7 +15,7 @@
   header h1{font-size:16px;margin:0;font-weight:700;}
   .controls{display:flex;gap:8px;flex-wrap:wrap;}
 
-  /* ── embed 模式：隐藏独立页面的 header/footer，紧凑布局 ── */
+  /* ── Compact layout for embedding ── */
   body.embed header,
   body.embed footer{ display:none !important; }
   body.embed .stage{
@@ -25,14 +25,14 @@
   }
   body.embed .panel{ min-height:200px; }
 
-  /* 控制栏（embed 时浮在内容区顶部） */
+  /* Embedded controls */
   .inline-controls{
     display:none;
     gap:8px;
     flex-wrap:wrap;
     margin-bottom:10px;
   }
-  body.embed .inline-controls{ display:flex; }
+  body.embed .inline-controls{ display:flex; grid-column:1/-1; align-items:center; }
 
   button{background:var(--c-primary);color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;}
   button.sec{background:#334155;}
@@ -44,49 +44,64 @@
   .cand{display:inline-block;background:var(--c-primary);color:#fff;font-size:14px;font-weight:700;padding:6px 14px;border-radius:8px;margin-bottom:14px;}
   .hist{display:flex;flex-direction:column;gap:8px;}
   .item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:#0f172a;border:1px solid #334155;transition:all .35s;}
-  .item .name{font-size:13px;min-width:90px;}
+  .item .name{font-size:13px;flex:0 0 42%;}
   .item .bar{height:10px;border-radius:5px;background:#334155;flex:1;overflow:hidden;}
   .item .bar > span{display:block;height:100%;background:var(--c-cell);transition:width .4s, background .4s;}
   .item .w{font-size:11px;color:var(--c-light);width:42px;text-align:right;font-family:"Courier New",monospace;}
   .item.on{border-color:var(--c-success);box-shadow:0 0 0 2px rgba(16,185,129,.3);}
   .item.on .bar > span{background:var(--c-success);}
-  .item.dim{opacity:.45;}
+  .item.dim{opacity:.78;}
   #state p{margin:6px 0;font-size:14px;line-height:1.6;}
   #state .k{color:var(--c-primary);font-weight:600;}
   #code pre{background:#0f172a;border-radius:8px;padding:12px;font-family:"Courier New",monospace;font-size:12.5px;color:#e2e8f0;line-height:1.7;margin:0;white-space:pre-wrap;}
   #code .hl{background:rgba(74,108,247,.25);display:block;border-left:3px solid var(--c-primary);padding-left:8px;}
   footer{padding:8px 20px;font-size:12px;color:var(--c-light);border-top:1px solid #334155;}
+  .stage { grid-auto-rows: auto; min-height: 420px; }
+  .stage > * { min-width: 0; }
+  #state .k { color: #a6c7ff; }
+  #state p:first-of-type { font-weight: 700; }
+  #code pre, .panel { overflow-wrap: anywhere; }
+  .inline-controls { grid-column: 1 / -1; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  @media(max-width: 520px) {
+    .stage, body.embed .stage { padding: 10px; gap: 10px; }
+    .panel { padding: 12px; }
+    header { padding: 12px; }
+    button { font-size: 12px; padding: 7px 9px; }
+    body.embed .panel { min-height: 0; }
+  }
+  button:focus-visible, input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px;}
 </style>
 </head>
 <body>
 <header>
-  <h1>💡 DIN 局部激活：同一用户、不同候选，聚光灯打在不同历史上</h1>
+  <h1>How a different ad changes the weight of each past click</h1>
   <div class="controls">
-    <button id="prev" class="sec">◀ 上一步</button>
-    <button id="next">下一步 ▶</button>
-    <button id="auto" class="sec">⏯ 自动播放</button>
-    <button id="reset" class="sec">↺ 重置</button>
+    <button id="prev" class="sec">◀ Back</button>
+    <button id="next">Next ▶</button>
+    <button id="auto" class="sec">⏯ Play</button>
+    <button id="reset" class="sec">↺ Reset</button>
   </div>
 </header>
 
 <div class="stage">
    <div class="inline-controls" id="inlineCtrl">
-      <button id="prev2" class="sec">◀ 上一步</button>
-      <button id="next2">下一步 ▶</button>
-      <button id="auto2" class="sec">⏯ 自动播放</button>
-      <button id="reset2" class="sec">↺ 重置</button>
+      <button id="prev2" class="sec">◀ Back</button>
+      <button id="next2">Next ▶</button>
+      <button id="auto2" class="sec">⏯ Play</button>
+      <button id="reset2" class="sec">↺ Reset</button>
     </div>
   
  <div class="panel">
-    <h3>用户历史 & 候选广告</h3>
-    <div class="cand" id="cand">候选：机械键盘</div>
+    <h3>Past activity and candidate ad</h3>
+    <div class="cand" id="cand">Candidate · Mechanical keyboard</div>
     <div class="hist" id="hist"></div>
   </div>
-  <div class="panel" id="state">
-    <h3>当前阶段状态</h3>
+  <div class="panel" id="state" aria-live="polite" aria-atomic="true">
+    <h3>Walkthrough</h3>
   </div>
   <div class="panel" id="code">
-    <h3>伪代码</h3>
+    <h3>Pseudocode</h3>
     <pre id="codepre"></pre>
   </div>
 </div>
@@ -94,32 +109,32 @@
 
 <script>
 
-// ── embed 模式检测 ──
+// ── Detect the embedded view ──
 if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
 
 const HIST = [
-  {name:"显卡", rel:0.95},
-  {name:"游戏鼠标", rel:0.90},
-  {name:"跑鞋", rel:0.15},
-  {name:"小说", rel:0.10},
-  {name:"机械键盘", rel:0.80}
+  {name:"Graphics card", rel:0.95},
+  {name:"Gaming mouse", rel:0.90},
+  {name:"Running shoes", rel:0.15},
+  {name:"Novel", rel:0.10},
+  {name:"Mechanical keyboard", rel:0.80}
 ];
 const stages = [
-  { cand:"机械键盘", weights:[0.95,0.90,0.15,0.10,0.80],
-    desc:"候选是「机械键盘」。激活单元给数码类历史（显卡、游戏鼠标、键盘本身）打高分，运动/小说类被打低分。兴趣向量聚焦在数码兴趣上。",
-    code:["# 候选 = 机械键盘","v_A = embed(机械键盘)","for e_j in history:","  w_j = ffn(e_j, v_A)   # 不 Softmax","v_U = Σ w_j · e_j   # 聚焦数码"],
+  { cand:"Mechanical keyboard", weights:[0.95,0.90,0.15,0.10,0.80],
+    desc:"A graphics card, a gaming mouse and a keyboard all receive high scores for this ad. The weighted sum emphasizes electronics. These activation scores need not sum to one.",
+    code:["# Candidate A is a keyboard","v_A = embed(keyboard)","for e_j in history:","    w_j = ffn(e_j, v_A)","v_U = Σ w_j · e_j"],
     hl:1 },
-  { cand:"跑步袜", weights:[0.10,0.12,0.92,0.08,0.10],
-    desc:"候选换成「跑步袜」。聚光灯立刻转移——跑鞋历史被高亮（权重 0.92），数码类全暗下去。同一用户，兴趣表示因候选而彻底改变。",
-    code:["# 候选 = 跑步袜","v_A = embed(跑步袜)","for e_j in history:","  w_j = ffn(e_j, v_A)","v_U = Σ w_j · e_j   # 聚焦运动"],
+  { cand:"Running socks", weights:[0.10,0.12,0.92,0.08,0.10],
+    desc:"Keep the history fixed and change the ad to socks. Running shoes now receive 0.92. The electronics scores fall to 0.12 or less.",
+    code:["# Candidate A is running socks","v_A = embed(running_socks)","for e_j in history:","    w_j = ffn(e_j, v_A)","v_U = Σ w_j · e_j"],
     hl:1 },
-  { cand:"悬疑小说", weights:[0.08,0.10,0.10,0.93,0.05],
-    desc:"候选是「悬疑小说」。小说历史被激活（权重 0.93），其余压低。三次切换清晰展示：兴趣向量不是固定的，而是随候选动态生成。",
-    code:["# 候选 = 悬疑小说","v_A = embed(悬疑小说)","for e_j in history:","  w_j = ffn(e_j, v_A)","v_U = Σ w_j · e_j   # 聚焦阅读"],
+  { cand:"Mystery novel", weights:[0.08,0.10,0.10,0.93,0.05],
+    desc:"The novel in the history now receives the highest score, 0.93. The same five events yield a different interest vector for each candidate.",
+    code:["# Candidate A is a mystery novel","v_A = embed(mystery_novel)","for e_j in history:","    w_j = ffn(e_j, v_A)","v_U = Σ w_j · e_j"],
     hl:1 },
-  { cand:"（对比）基准池化", weights:[0.20,0.20,0.20,0.20,0.20],
-    desc:"对比基准模型：所有历史平均池化，权重恒为 1/5，与候选无关。无论推什么，用户向量都不变——这正是 DIN 要解决的瓶颈。",
-    code:["# 基准：固定平均池化","v_U = mean(e_1..e_H)  # 与候选无关","# DIN 改进：","# v_U 随候选 A 动态变化"],
+  { cand:"Mean pooling", weights:[0.20,0.20,0.20,0.20,0.20],
+    desc:"Compare with a model that assigns 1/5 to each past event. Its average stays the same for every ad. DIN recomputes the weights for each new candidate.",
+    code:["# Fixed mean pooling","v_U = mean(history)","# DIN conditions each weight on A.","v_U(A) = Σ w_j(A) · e_j"],
     hl:3 }
 ];
 
@@ -135,7 +150,7 @@ function getParam(k){const p=new URLSearchParams(location.search);return p.get(k
 
 function render(){
   const s = stages[cur];
-  candEl.textContent = "候选：" + s.cand;
+  candEl.textContent = "Candidate · " + s.cand;
   histEl.innerHTML = "";
   HIST.forEach((h, i)=>{
     const w = s.weights[i];
@@ -147,30 +162,43 @@ function render(){
                   "<span class='w'>"+w.toFixed(2)+"</span>";
     histEl.appendChild(d);
   });
-  stateEl.innerHTML = "<h3>当前阶段状态</h3><p><span class='k'>候选：</span>"+s.cand+"</p><p>"+s.desc+"</p>";
+  stateEl.innerHTML = "<h3>Walkthrough</h3><p><span class='k'>Candidate · </span>"+s.cand+"</p><p>"+s.desc+"</p>";
   codePre.innerHTML = s.code.map((l,i)=> i===s.hl ? "<span class='hl'>"+escapeHtml(l)+"</span>" : escapeHtml(l)).join("\n");
-  foot.textContent = "步骤 "+(cur+1)+" / "+stages.length+" — 候选："+s.cand;
+  foot.textContent = "Step "+(cur+1)+" / "+stages.length+" — Candidate · "+s.cand;
   parent.postMessage({type:"viz-step", step:cur, id:getParam("vizId")}, "*");
 }
 
 function next(){ if(cur<stages.length-1){cur++;render();} else stopAuto(); }
 function prev(){ if(cur>0){cur--;render();} }
-function reset(){ cur=0; render(); }
-function startAuto(){ if(timer) return; timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },2000); }
-function stopAuto(){ if(timer){clearInterval(timer);timer=null;} }
+function reset(){ stopAuto(); cur=0; render(); }
+function setPlayLabel(active){
+  for(const id of ["auto","auto2"]){
+    const button = document.getElementById(id);
+    if(button) button.textContent = active ? "⏸ Pause" : "⏯ Play";
+  }
+}
+function startAuto(){ if(timer) return; setPlayLabel(true); timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },2000); }
+function stopAuto(){ if(timer){clearInterval(timer);timer=null;} setPlayLabel(false); }
 
-document.getElementById("next").onclick=next;
-document.getElementById("prev").onclick=prev;
+document.getElementById("next").onclick=()=>{ stopAuto(); next(); };
+document.getElementById("prev").onclick=()=>{ stopAuto(); prev(); };
 document.getElementById("reset").onclick=reset;
 document.getElementById("auto").onclick=()=>{ timer?stopAuto():startAuto(); };
 
-// embed 内联按钮复用同一组函数
-document.getElementById("next2")?.addEventListener("click",next);
-document.getElementById("prev2")?.addEventListener("click",prev);
+// The embedded controls use the same handlers.
+document.getElementById("next2")?.addEventListener("click",()=>{ stopAuto(); next(); });
+document.getElementById("prev2")?.addEventListener("click",()=>{ stopAuto(); prev(); });
 document.getElementById("reset2")?.addEventListener("click",reset);
 document.getElementById("auto2")?.addEventListener("click",()=>{ timer?stopAuto():startAuto(); });
 
-document.addEventListener("keydown",e=>{ if(e.key==="ArrowRight")next(); if(e.key==="ArrowLeft")prev(); });
+document.addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target instanceof Element && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.preventDefault();
+  stopAuto();
+  if (e.key === "ArrowRight") next(); else prev();
+});
 render();
 </script>
 </body>

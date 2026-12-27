@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="500" viewBox="0 0 680 500" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-open-loop-mmp-title svga-open-loop-mmp-desc" font-family="Segoe UI, PingFang SC, Noto Sans SC, Microsoft YaHei, system-ui, sans-serif">
+  <title id="svga-open-loop-mmp-title">开环广告回传与 MMP 仲裁</title>
+  <desc id="svga-open-loop-mmp-desc">媒体为广告触点生成 clickid，广告主在转化发生后把事件回传给 MMP。MMP 将转化事件与多渠道点击日志按归因窗口匹配，输出唯一归因渠道或自然量，避免各渠道重复记功。</desc>
+  <defs>
+    <marker id="svga-open-loop-mmp-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#2563EB"/>
+    </marker>
+    <marker id="svga-open-loop-mmp-green-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#059669"/>
+    </marker>
+    <filter id="svga-open-loop-mmp-card-shadow" x="-10%" y="-20%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="680" height="500" fill="#F8FAFC"/>
+
+  <text x="24" y="40" font-size="18" font-weight="700" fill="#1E293B">开环广告：回传事件由 MMP 统一仲裁</text>
+  <text x="24" y="60" font-size="12" fill="#475569">媒体记录触点，广告主回传转化；第三方按统一窗口只把一次转化记给一个渠道。</text>
+
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0" filter="url(#svga-open-loop-mmp-card-shadow)"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">关键结论：MMP 汇总多路触点与同一转化，仲裁出唯一归因，避免各媒体各自“抢功”。</text>
+
+  <rect x="24" y="136" width="632" height="142" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="160" font-size="13" font-weight="600" fill="#1E3A8A">触点与转化：用户离开媒体域后，转化发生在广告主侧</text>
+
+  <rect x="48" y="182" width="170" height="70" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-open-loop-mmp-card-shadow)"/>
+  <text x="133" y="208" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">媒体渠道 A / B / C</text>
+  <text x="133" y="231" text-anchor="middle" font-size="12" fill="#475569">曝光、点击与 clickid</text>
+
+  <line x1="218" y1="217" x2="462" y2="217" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-open-loop-mmp-arrow)"/>
+  <text x="340" y="205" text-anchor="middle" font-size="12" fill="#475569">跳转到落地页 / App</text>
+
+  <rect x="462" y="182" width="170" height="70" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-open-loop-mmp-card-shadow)"/>
+  <text x="547" y="208" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">广告主 App / 网站</text>
+  <text x="547" y="231" text-anchor="middle" font-size="12" fill="#475569">激活、注册、付费</text>
+
+  <rect x="24" y="298" width="632" height="138" rx="12" fill="#EDE9FE" stroke="#DDD6FE"/>
+  <text x="40" y="322" font-size="13" font-weight="600" fill="#5B21B6">MMP 仲裁：汇总两类事件并按统一规则匹配</text>
+
+  <line x1="133" y1="252" x2="133" y2="348" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-open-loop-mmp-arrow)"/>
+  <text x="145" y="286" font-size="12" fill="#475569">点击日志</text>
+
+  <line x1="547" y1="252" x2="547" y2="348" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-open-loop-mmp-arrow)"/>
+  <text x="535" y="286" text-anchor="end" font-size="12" fill="#475569">SDK / API 回传</text>
+
+  <rect x="214" y="340" width="252" height="72" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" filter="url(#svga-open-loop-mmp-card-shadow)"/>
+  <text x="340" y="367" text-anchor="middle" font-size="14" font-weight="600" fill="#5B21B6">MMP 多路匹配与仲裁</text>
+  <text x="340" y="389" text-anchor="middle" font-size="12" fill="#475569">设备 ID / clickid + 归因窗口</text>
+
+  <line x1="340" y1="412" x2="340" y2="450" stroke="#059669" stroke-width="1.8" marker-end="url(#svga-open-loop-mmp-green-arrow)"/>
+
+  <rect x="144" y="458" width="392" height="30" rx="8" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="340" y="478" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">仲裁结果：唯一归因给某渠道，或判为自然量</text>
+</svg>

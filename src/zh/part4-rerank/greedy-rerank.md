@@ -1,48 +1,19 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~32 min read</span>
-  <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
+  <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">约 32 分钟</span>
+  <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">中级</span>
 </div>
 
 # 基于贪心的重排
 
-> 📝 **Before You Continue:** 请先读完 [Part 3 排序](../part3-ranking/README.md) 的打分函数 $f$，理解精排如何为每个候选输出一个相关性分数（如 CTR 预估分）。本章正是站在精排之后，对那份「按分数排序」的列表做最后一里路的优化。
+精排把五个候选排成 A、B、C、D、E。现在只能展示三个。A 和 B 已经放好，分数最低的 E 却拿到了第三个位置。阅读下面的例子时，留意选入 B 之后，**谁的分数掉得最多**。
 
-想象一下：精排模型自信地交出一份列表，头部十位是十部高度雷同的「科幻动作片」。单看每个位置，分数都很高、都很相关；但连成一张列表，用户立刻感到审美疲劳。这就是重排要解决的真实痛点——**排序输出同质化**。
+## 4.1.0 一篇文章的分数和整张列表的效果
 
-重排（Re-ranking）处在「召回→排序→重排」漏斗的最末端，它的职责不是再算一遍精度，而是回答一个更刁钻的问题： **在保持相关性的前提下，如何让整张列表的体验最好？** 贪心算法因其思路直观、计算高效、易于实现，成为重排阶段解决多样性、新颖性等问题的首选策略之一。它们通常 **不依赖复杂模型训练** ，而是基于预先定义的规则或目标函数，通过逐步选择当前最优解（贪心选择）来构建最终列表。
+一篇讲树遍历的视频对你很有用。换个封面再放一次，还有那么有用吗？如果模型只给单条视频打分，就很难从分数中看出这种重复。
 
-本章深入剖析两种经典的贪心重排算法： **最大边际相关（Maximal Marginal Relevance, MMR）** 与 **行列式点过程（Determinantal Point Process, DPP）**。
+![左边的列表主题集中，右边的列表混入了其他主题。](../images/part4-homogenization.svg)
 
-读完本章，你将能够：
-
-- **解释** 排序输出的「同质化」现象，以及它造成的用户体验与生态效率两类代价
-- **写出** MMR 的边际收益公式，并用贪心过程在给定相似度矩阵上手算出 top-k 列表
-- **描述** DPP 如何用「行列式 = 体积」的几何直觉度量集合级多样性
-- **推导** DPP 核矩阵 $L = \text{Diag}(r)\cdot S \cdot \text{Diag}(r)$，并说清相关性项与多样性项如何融合
-- **辨析** MMR（启发式线性组合）与 DPP（行列式框架精确控制）的本质区别与适用场景
-- 完成 4 道分层练习题，巩固两种算法的手算与代码实现
-
----
-
-## 4.1.0 重排动机：排序输出的同质化
-
-精排模型的目标通常是最大化单点精度（如预测 CTR）。当它的输出按分数降序排列时，头部物品往往具有高度相似性——连续推荐同品类商品、同风格视频、同作者内容。这种 **同质化** 并非偶然，而是「逐点最优化」的必然副产物。它直接带来两大类问题：
-
-1. **用户体验恶化** ：用户浏览时产生审美疲劳，兴趣衰减速度加快，原本可能点击的内容因为「看得太多同类」而被跳过。
-2. **系统效率损失** ：长尾优质内容曝光不足，平台生态多样性下降，创作者积极性受挫，长期损害供给端健康。
-
-![精排列表的同质化：头部高度相似，长尾被压制](../images/part4-homogenization.svg)
-
-上图左侧是精排直接吐出的列表——十格内容高度相似（同色块扎堆）；右侧是重排期望达成的列表——在保住高相关性的同时，让品类、风格、作者更错落有致。重排的核心使命，就是打破这种「相关但雷同」的僵局。
-
-> 💡 **Key Insight:** 重排要实现的不是「相关性的帕累托最优」，而是**「相关性与多样性的帕累托最优」**——在可接受的精度损失内，换取整张列表体验的跃升。
-
-### 🧠 Mental Model: 自助餐的摆盘
-
-> 把推荐列表想成一场自助餐的摆盘。精排像一位「每道菜都挑最抢手」的厨师：结果全是红烧肉，虽然每盘都受欢迎，但没人吃得下十盘肉。重排像一位懂得搭配的厨师：在保留几道硬菜（高相关）的同时，插入凉菜、汤品、甜点（多样性），让整桌菜既好吃又不腻。
-
----
+重排可以把“和前面的内容有多像”也算进去。下面用 MMR 每次挑一个候选，再用 DPP 看整组向量之间的关系。如果你的目标是连续看完一套课，先后顺序可能比主题差异更重要。
 
 ## 4.1.1 最大边际相关性重排（MMR）
 
@@ -61,14 +32,14 @@ $$MR(i) = \lambda \cdot \underbrace{\text{Rel}(i)}_{\text{相关性}} - (1-\lamb
 - $\text{Sim}(i,j)$：物品 $i$ 与 $j$ 的相似度（0~1）
 - $\lambda$：权衡参数（$0 \leq \lambda \leq 1$）
 
-$\lambda$ 是 MMR 的「灵魂旋钮」：
+$\lambda$ 决定两项目标各占多少权重。
 
 - $\lambda \to 1$：退化为纯精排序（只管相关性，不要多样性）
 - $\lambda \to 0$：强制多样性优先（可能牺牲相关性）
 
 ![MMR 贪心挑选：每一步在「相关性」与「对已有列表的相似度惩罚」间取平衡](../images/part4-mmr-greedy.svg)
 
-> 💡 **Key Insight:** MMR 的巧妙之处在于——它把「多样性」定义成了**对已经选过的东西的相似度惩罚**。物品越像已选项，边际收益越低。于是贪心过程天然地「避开了和它选过的东西撞车」的内容。
+> MMR 的巧妙之处在于——它把「多样性」定义成了**对已经选过的东西的相似度惩罚**。物品越像已选项，边际收益越低。于是贪心过程天然地「避开了和它选过的东西撞车」的内容。
 
 ### 滑动窗口优化
 
@@ -105,9 +76,11 @@ $$MR_{\text{win}}(i) = \lambda \cdot \text{Rel}(i) - (1-\lambda) \cdot \underbra
    - E: $0.7\times 0.75 - 0.3\times\max(0.3,\ 0.4) = 0.525 - 0.12 = 0.405$
    - 选 **E**（score=0.405），令 $S=\{A,B,E\}$。
 
-最终序列为 **[A, B, E]** ，对比纯精排序 [A, B, C]，三件物品分属更错落的相似关系，多样性显著提升（源文献称提升约 37%）。
+![B 加入之前，D 在剩余三项里领先。B 加入之后，D 的惩罚增大，E 升到第一。](../images/mmr-third-pick.svg)
 
-> **Analysis:** MMR 的优势是**直观、可解释、零训练成本**，旋钮 $\lambda$ 让业务方直接调控「相关 vs 多样」的天平。但代价也明显：(1) 它是**贪心局部最优**，不保证全局最优；(2) 多样性惩罚只用「与最相似已选物品的相似度」($\,$max$)$，是**两两近似**，无法捕捉三个相似物品叠加产生的冗余效应——这正是下一节 DPP 要解决的根本局限。
+**为什么第二轮领先 E 的 D 会落选？** D 与 A 的相似度只有 0.1，与刚入选的 B 却有 0.7。惩罚多了 `0.3 × (0.7 − 0.1) = 0.18`。E 的惩罚只多了 0.03。两者的相关性分数都没变，改变的是它们要搭配的那张列表。
+
+最后得到 **[A, B, E]**。按表中三对相似度的平均值算，原来 [A, B, C] 是 `(0.2 + 0.8 + 0.1) / 3 ≈ 0.367`，现在是 `(0.2 + 0.3 + 0.4) / 3 = 0.300`。列表里重复的内容少了些，代价是用 0.75 分的 E 换下了 0.85 分的 C。
 
 ### 代码实现
 
@@ -118,9 +91,11 @@ def MMR_Reranking(
     """基于 MMR 的贪心重排，支持滑动窗口优化。"""
     candidates = list(item_pool)
     S = []
-    if not candidates:
+    if k <= 0 or not candidates:
         return S
     # 第一步：选取精排最高分物品
+    if not 0 <= lambda_param <= 1 or (window_size is not None and window_size <= 0):
+        raise ValueError("Invalid weight or window")
     first = max(candidates, key=lambda x: x.rel)   # ← KEY LINE: 首物品必选最相关
     S.append(first)
     candidates.remove(first)
@@ -134,7 +109,7 @@ def MMR_Reranking(
             score = lambda_param * item.rel - (1 - lambda_param) * max_sim  # ← KEY LINE
             if score > best_score:
                 best_score, best_item = score, item
-        if best_item:
+        if best_item is not None:
             S.append(best_item)
             candidates.remove(best_item)
         else:
@@ -154,7 +129,7 @@ def MMR_Reranking(
 
 矩阵行列式的几何意义是：矩阵列向量张成的超立体的「有向体积」。在矩阵 $S$ 中，如果列向量 **线性相关** （在 2D 中两向量共线、在 3D 中三向量共面），向量「塌缩」到更低维空间，此时 $\det(S)=0$。反之，若线性 **不相关** ，向量张成的高维空间没有冗余。
 
-> 💡 **Key Insight:** **行列式越大 ↔ 列向量越「正交」↔ 物品间越不相似 ↔ 多样性越高**；行列式越小 ↔ 向量越共线 ↔ 多样性越低。这正是用行列式度量多样性的几何直觉。
+> **行列式越大 ↔ 列向量越「正交」↔ 物品间越不相似 ↔ 多样性越高**；行列式越小 ↔ 向量越共线 ↔ 多样性越低。这正是用行列式度量多样性的几何直觉。
 
 ![行列式 = 张成的体积：向量越正交，体积越大，集合多样性越高](../images/part4-dpp-determinant.svg)
 
@@ -169,9 +144,9 @@ $$S_{a,b} = \begin{pmatrix} 1 & 0.9 \\ 0.9 & 1 \end{pmatrix}, \quad S_{b,d} = \b
 它们的行列式分别为：
 
 - $|S_{a,b}| = 1\times1 - 0.9\times0.9 = 0.19$
-- $|S_{b,d}| = 1\times1 - 0.1\times0.1 = 0.81$
+- $|S_{b,d}| = 1\times1 - 0.1\times0.1 = 0.99$
 
-结果印证直觉：$\{b,d\}$ 跨类型、几乎正交，行列式大（0.81），多样性高；$\{a,b\}$ 同类型、高度共线，行列式小（0.19），多样性低。
+结果印证直觉：$\{b,d\}$ 跨类型、几乎正交，行列式大（0.99），多样性高；$\{a,b\}$ 同类型、高度共线，行列式小（0.19），多样性低。
 
 ### 相关性与多样性的融合：核矩阵
 
@@ -215,7 +190,7 @@ $$\log |L_{R_u}| = \sum_{i \in R_u} \log r_{u,i}^2 + \log |S|$$
 
 $$\log |L_{R_u}| = \theta \sum_{i \in R_u} \log r_{u,i}^2 + (1-\theta) \log |S|$$
 
-> **Analysis:** 表面上看，DPP 的优化目标与 MMR 一样是「相关性 + 多样性的线性组合」。但**关键差异**在于：MMR 的多样性惩罚只看「与最相似已选项的两两相似度」（max 项），是**逐对的近似**；而 DPP 的 $\det(L)$ 通过行列式的体积语义，**一次性、联合地**刻画了整个子集内所有物品间的相互排斥关系，能精确表达三个甚至更多相似物品的叠加冗余。
+> 表面上看，DPP 的优化目标与 MMR 一样是「相关性 + 多样性的线性组合」。但**关键差异**在于：MMR 的多样性惩罚只看「与最相似已选项的两两相似度」（max 项），是**逐对的近似**；而 DPP 的 $\det(L)$ 通过行列式的体积语义，**一次性、联合地**刻画了整个子集内所有物品间的相互排斥关系，能精确表达三个甚至更多相似物品的叠加冗余。
 
 ### 贪心求解：Cholesky 加速
 
@@ -235,7 +210,7 @@ $$\det(\boldsymbol{L}_{Y_g \cup \{i\}}) = \det(\boldsymbol{L}_{Y_g}) \cdot d_i^2
 
 $$j = \arg\max_{i \in Z \setminus Y_g} \log(d_i^2)$$
 
-这意味着：每轮只需维护并更新每个候选的 $c_i$ 与 $d_i^2$，即可 $O(1)$ 选出最优，避免重复计算整块行列式——这是 DPP 能在工业级候选上实时运行的关键。
+缓存每个候选的剩余增益，就能直接读取单个分数。要从 n 个分数中找最大值，仍得扫描一遍。
 
 **算法流程：**
 1. **初始化** ：$c_i = []$，$d_i^2 = L_{ii}$，$j = \arg\max_{i\in Z}\log(d_i^2)$，$Y_g = \{j\}$。
@@ -248,16 +223,25 @@ $$j = \arg\max_{i \in Z \setminus Y_g} \log(d_i^2)$$
 **代码实现：**
 
 ```python
+import math
+import numpy as np
+
 def DPP_Reranking(item_pool, k, kernel_matrix, epsilon=1e-10):
     """基于 DPP 的贪心重排（Cholesky 加速）。"""
     n = len(item_pool)
     if n == 0 or k <= 0:
         return []
+    k = min(n, k)
+    kernel_matrix = np.asarray(kernel_matrix, dtype=float)
+    if kernel_matrix.shape != (n, n) or epsilon <= 0:
+        raise ValueError("Check kernel dimensions and epsilon")
     cis = np.zeros((k, n))          # 存储 c_i 向量
     di2s = np.copy(np.diag(kernel_matrix))  # 存储 d_i^2
     selected = []
     # 第一步：选 d_i^2 最大的物品（相关性最高者优先）
     j = int(np.argmax(di2s))        # ← KEY LINE: 初始选核矩阵对角最大者
+    if di2s[j] < epsilon:
+        return []
     selected.append(j)
     while len(selected) < k and len(selected) < n:
         k_cur = len(selected) - 1
@@ -268,6 +252,7 @@ def DPP_Reranking(item_pool, k, kernel_matrix, epsilon=1e-10):
         eis = (elements - np.dot(ci_opt, cis[:k_cur, :])) / di_opt  # ← KEY LINE
         cis[k_cur, :] = eis
         di2s -= np.square(eis)      # 更新 d_i^2 = d_i^2 - e_i^2
+        di2s[selected] = -np.inf
         j = int(np.argmax(di2s))    # 下一步选 log(d_i^2) 最大者
         if di2s[j] < epsilon:
             break
@@ -283,14 +268,23 @@ def create_kernel_matrix(item_pool, sim_func):
         for j in range(n):
             if i != j:
                 S[i, j] = sim_func(item_pool[i], item_pool[j])
+    if not np.isfinite(S).all() or not np.allclose(S, S.T, rtol=0, atol=1e-10):
+        raise ValueError("Expected finite symmetric similarities")
+    S = (S + S.T) / 2
+    if n and np.linalg.eigvalsh(S)[0] < -1e-10:
+        raise ValueError("Similarity matrix is not positive semidefinite")
     return r.reshape((n, 1)) * S * r.reshape((1, n))  # ← KEY LINE: 融合相关性与多样性
 ```
 
-> **Analysis:** DPP 的复杂度优于「暴力枚举子集」，Cholesky 加速把每轮选择降到近似 $O(n)$ 更新。它**精确控制集合级多样性**，适合对多样性质量要求高、候选规模中等的场景（如前 50~200 个精排候选做最终重排）。代价是：需要构造并维护核矩阵，对相似度质量敏感；且仍属**贪心局部最优**，不保证全局行列式最大。
+核矩阵应当对称、半正定，并与候选顺序一致。第 t 轮要对 n 个候选各做一个长度约为 t 的内积，取 k 项共需 $O(nk^2)$ 时间，另计建核的开销。若所有剩余方向都与已选项重合，程序会提前停止，返回不足 k 项。
+
+这里对小矩阵做特征值检查，代价为 $O(n^3)$。大规模时可直接用特征向量的 Gram 矩阵。试判断两个单位对角的对称矩阵。二阶矩阵的非对角元为 −0.5，特征值为 0.5 和 1.5，可以用。三阶矩阵的上三角非对角元依次为 0.9、0.9、0，行列式为 $1-2(0.9)^2=-0.62$，不能用。
 
 下面这个交互演示让你亲手观察：给定候选与相似度，MMR 与 DPP 如何一步步挑出列表，以及 $\lambda / \theta$ 如何影响结果。
 
-<iframe src="../viz/part4-dpp.html?embed&vizId=part4-dpp" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+两个单位向量组成的 Gram 矩阵，行列式为 $1-s^2$。若内积从 0 变为 0.9，行列式从 1 降为 0.19。试预测等质量时哪一对更多样。
+
+<iframe title="用行列式比较候选组合的多样性" src="../viz/part4-dpp.html?embed&vizId=part4-dpp" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 拖动「权衡参数」滑块，点击「下一步」逐步观察贪心挑选过程，对比 MMR 的线性惩罚与 DPP 的行列式体积视角在最终列表上的差异。
 
@@ -311,31 +305,31 @@ def create_kernel_matrix(item_pool, sim_func):
 | 计算成本 | 极低（两两相似度） | 中（需核矩阵 + Cholesky 加速） |
 | 适用场景 | 候选大、要求轻量可解释、快速上线 | 候选中等、对多样性质量要求高 |
 
-> 💡 **Key Insight:** 两者的**目标形态相同**（相关性 + 多样性的权衡），但**实现哲学不同**：MMR 是「人写规则、贪心执行」的**启发式**；DPP 是「用行列式几何严格定义多样性」的**概率框架**。当你的多样性需求只是「别太重复」时，MMR 足够；当你要**精确控制集合级多样性**（如展览选品、信息流去重）时，DPP 更靠谱。
+> 两者的**目标形态相同**（相关性 + 多样性的权衡），但**实现哲学不同**：MMR 是「人写规则、贪心执行」的**启发式**；DPP 是「用行列式几何严格定义多样性」的**概率框架**。当你的多样性需求只是「别太重复」时，MMR 足够；当你要**精确控制集合级多样性**（如展览选品、信息流去重）时，DPP 更靠谱。
 
-### 🧠 Mental Model: 拼图 vs 装箱
+### 拼图 vs 装箱
 
 > MMR 像「每次挑一块**和已拼部分差异最大**的拼图」——只看新块和现有边界的咬合，是个局部 heuristics。DPP 像「先量好整盒拼图能拼出的**总体积**再决定留哪几块」——它同时考量所有块之间的相互遮挡，是从集合整体出发的全局衡量。
 
 ---
 
-## ⚠️ Common Mistakes in 4.1
+## 4.1 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 把重排当排序的重复 | 「重排再算一遍 CTR 不就行了」 | 排序求单点精度，重排求列表级体验，目标不同 | 重排目标是相关性×多样性的帕累托最优 |
 | 2 | $\lambda$ 设错方向 | 想要多样性却设 $\lambda=0.95$ | $\lambda\to1$ 退化为纯相关性，无多样性 | 要多样性就调低 $\lambda$（如 0.3~0.7） |
 | 3 | 以为 MMR 能捕获高阶冗余 | 认为 MMR 已处理「三相似物品」 | MMR 只用 $\max\text{Sim}$，只看最相似的一个 | 高阶冗余交给 DPP 的行列式 |
-| 4 | 忽略相似度质量 | 直接用未归一化特征算 Sim | 相似度不在 [0,1] 会破坏 DPP 半正定与 MMR 惩罚尺度 | 先归一化/用余弦相似度 |
+| 4 | 混淆相似度要求 | 只检查元素范围 | 数值都在 [0,1] 仍可能有负特征值 | DPP 用对称半正定核，MMR 按相似度尺度调整惩罚权重 |
 | 5 | DPP 核矩阵忘记乘相关性 | 只用相似度矩阵 $S$ 当 $L$ | 丢失相关性项，选出「很不同但不相关」的垃圾 | 必须 $L=\text{Diag}(r)S\text{Diag}(r)$ |
 
 ---
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | 列表同质化 | 排序逐点最优→头部雷同，损害体验与生态 | 重排存在的根本动机 |
 | MMR | $MR=\lambda\text{Rel}-(1-\lambda)\max\text{Sim}$，贪心挑选 | 最轻量、可解释的多样性重排 |
@@ -345,16 +339,16 @@ def create_kernel_matrix(item_pool, sim_func):
 | Cholesky 加速 | 选 $j=\arg\max\log(d_i^2)$ | 让 DPP 实时可行 |
 | MMR vs DPP | 逐对近似 vs 集合级精确 | 决定方法选型 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: 重排必须放在排序之后吗？能不能只做重排？**
-> A: 重排的输入是「已带相关性分数的候选列表」，所以它天然依赖排序（或召回）先产出候选。只做重排而跳过排序，等于在没有质量排序的池子里硬挑，效果有限。
+> 答　重排的输入是「已带相关性分数的候选列表」，所以它天然依赖排序（或召回）先产出候选。只做重排而跳过排序，等于在没有质量排序的池子里硬挑，效果有限。
 
 **Q2: $\lambda=0.5$ 是不是「相关与多样各一半」的最优解？**
-> A: 不一定。最优 $\lambda$ 取决于业务：内容社区可能偏多样性（更低 $\lambda$），电商搜推可能偏相关（更高 $\lambda$）。需用线上指标（多样性指标 + 留存/时长）反搜。
+> 答　不一定。最优 $\lambda$ 取决于业务：内容社区可能偏多样性（更低 $\lambda$），电商搜推可能偏相关（更高 $\lambda$）。需用线上指标（多样性指标 + 留存/时长）反搜。
 
 **Q3: DPP 的行列式一定比 MMR 结果好？**
-> A: 在「需要精确集合级多样性」时 DPP 更优；但 MMR 更轻量、可解释、易调参。小候选、快速上线场景 MMR 往往性价比更高。没有绝对胜负，看约束。
+> 答　在「需要精确集合级多样性」时 DPP 更优；但 MMR 更轻量、可解释、易调参。小候选、快速上线场景 MMR 往往性价比更高。没有绝对胜负，看约束。
 
 ### 前后关联
 
@@ -365,27 +359,23 @@ def create_kernel_matrix(item_pool, sim_func):
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 4.1.1 — 识别重排动机** 🟢 Easy
+**练习 4.1.1 — 识别重排动机** 基础
 
 某短视频 App 的精排输出前 5 条全部是「同一搞笑博主的同类段子」，用户刷完 2 条就划走。请指出这反映了重排环节要解决的哪类问题，并各举一条对应的代价。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 用 4.1.0 的「同质化」框架归因。
+**思路** 用 4.1.0 的「同质化」框架归因。
 
 - 反映的问题： **排序输出同质化**——精排逐点最优化导致头部内容高度相似。
 - 两条代价：
   1. **用户体验恶化** ：审美疲劳、兴趣衰减，用户早早划走（对应题干「刷完 2 条就划走」）。
   2. **系统效率损失** ：长尾/其他博主内容曝光不足，生态多样性下降。
 
-**Key points:**
+**要点**
 - 重排存在的根本动机就是打破这种「相关但雷同」。
 - 诊断时先分清是「精度不够」还是「体验单一」，后者才归重排管。
 
@@ -393,7 +383,7 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 4.1.2 — 手算 MMR** 🟡 Medium
+**练习 4.1.2 — 手算 MMR** 进阶
 
 给定 4 个候选物品及其 Rel 与相似度矩阵（仅上三角需关注，对称）：
 
@@ -407,9 +397,9 @@ Work through all problems in order — they get progressively harder. Each has a
 取 $\lambda=0.6$，用 MMR 贪心选出 top-3 列表（列出每轮各候选的 $MR$ 值与所选物品）。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 套公式 $MR(i)=\lambda\text{Rel}(i)-(1-\lambda)\max_{j\in S}\text{Sim}(i,j)$，$1-\lambda=0.4$。
+**思路** 套公式 $MR(i)=\lambda\text{Rel}(i)-(1-\lambda)\max_{j\in S}\text{Sim}(i,j)$，$1-\lambda=0.4$。
 
 - **轮 1（S=∅，惩罚项=0）：** A: $0.6\times0.9=0.54$；B: $0.48$；C: $0.42$；D: $0.36$。选 **A**（0.54），S={A}。
 - **轮 2（S={A}）：** B: $0.48-0.4\times0.1=0.44$；C: $0.42-0.4\times0.8=0.42-0.32=0.10$；D: $0.36-0.4\times0.2=0.28$。选 **B**（0.44），S={A,B}。
@@ -417,7 +407,7 @@ Work through all problems in order — they get progressively harder. Each has a
 
 最终 top-3： **[A, B, D]**。注意 C 因与 A 高度相似（0.8）被大幅惩罚，体现了 MMR 的多样性避撞。
 
-**Key points:**
+**要点**
 - 每轮只需与「已选集合」算 max 相似度。
 - 高相关但撞车的物品（C）会被压低，这正是多样性生效的标志。
 
@@ -425,14 +415,14 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 4.1.3 — 核矩阵构建** 🟡 Medium
+**练习 4.1.3 — 核矩阵构建** 进阶
 
 3 个物品相关性 $r=[0.9, 0.7, 0.5]^T$，相似度矩阵 $S=\begin{bmatrix}1&0.8&0.2\\0.8&1&0.6\\0.2&0.6&1\end{bmatrix}$。请写出 DPP 核矩阵 $L=\text{Diag}(r)S\text{Diag}(r)$ 的结果，并指出 $L_{2,3}$ 的值与含义。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 逐元素 $L_{ij}=r_i r_j S_{ij}$。
+**思路** 逐元素 $L_{ij}=r_i r_j S_{ij}$。
 
 $$
 L = \begin{bmatrix}
@@ -450,7 +440,7 @@ $$
 - $L_{2,3}=r_2 r_3 S_{23}=0.7\times0.5\times0.6=0.21$。
 - 含义：物品 2 与物品 3 之间的「联合影响力」= 二者相关性之积 × 相似度，融合了相关性与多样性信息。
 
-**Key points:**
+**要点**
 - 对角 $L_{ii}=r_i^2$ 纯由相关性决定（初始选种依据）。
 - 非对角同时编码「像不像」和「各自有多相关」。
 
@@ -458,12 +448,12 @@ $$
 
 ---
 
-**🏆 Challenge: 设计一个选型论证** 🔴 Hard
+**挑战题 · 设计一个选型论证** 挑战
 
 某信息流产品有 200 个精排候选，要求重排延迟 < 20ms，业务方强调「绝不能出现连续 3 条同作者」。请写一段论证：应优先采用 MMR（可加「同作者惩罚」规则）还是 DPP？说明你的取舍与必要的工程改造。
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
 从延迟、可控性、多样性语义三方面权衡：200 候选 + <20ms 下 DPP 核矩阵与 Cholesky 仍可行但偏重；「禁连续 3 条同作者」是 **硬业务约束** ，MMR 易加规则（在相似度或惩罚项里注入作者维度的强惩罚），DPP 需把约束编码进核矩阵较麻烦。结论通常倾向 MMR + 业务规则，或 DPP 配合后处理约束。论证要点：可解释性、延迟、约束可表达性。
 

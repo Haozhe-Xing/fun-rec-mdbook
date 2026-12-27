@@ -1,12 +1,11 @@
 <div style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fdf2f8; color: #be185d; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(190,24,93,0.2);">⏱️ ~50 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Experiment Framework and Anti-Fraud: The Two Bottom Lines of an Ad System
 
-> 📝 **Before You Continue:** This chapter closes out Part 12 and assumes you have read 12.1 (The Advertising Panorama and Ecosystem) — the product-selection practice in this chapter loops back to that ecosystem map as a whole; as well as 12.5 (Bias and Calibration) and 12.6 (Open-Loop and Closed-Loop Advertising) — the conclusions of both chapters rest on "experiments you can trust," and this chapter explains why. 12.2 (Billing Models and Core Metrics) helps you see what anti-fraud is actually protecting: the billing metrics themselves.
+> This chapter closes out Part 12 and assumes you have read 12.1 (The Advertising Panorama and Ecosystem) — the product-selection practice in this chapter loops back to that ecosystem map as a whole; as well as 12.5 (Bias and Calibration) and 12.6 (Open-Loop and Closed-Loop Advertising) — the conclusions of both chapters rest on "experiments you can trust," and this chapter explains why. 12.2 (Billing Models and Core Metrics) helps you see what anti-fraud is actually protecting: the billing metrics themselves.
 
 From 12.1 to 12.7 we assembled the "engine" of the ad system: auction mechanisms, smart bidding, online allocation, calibration, and attribution. But before you dare to press the accelerator on an engine, two more things are needed. The first is **trustworthy measurement**: once you change the ranking model or adjust the bidding strategy, offline evaluation and simulation can never reflect the true interactions among online modules — you must have an experimentation framework that carves out a portion of real traffic for validation, and it must accommodate as many concurrent experiments as possible, or the pace of product evolution gets throttled by the traffic itself. The second is **authentic traffic**: in the advertising market, media, platforms, and advertisers' rivals all have motives to manufacture fake traffic or hijack attribution, and every form of billing (12.2) and optimization (12.4, 12.6) built on impressions, clicks, and conversions gets polluted by fraudulent traffic — anti-fraud is the counterfeit-detection module of this money-printing machine.
 
@@ -30,7 +29,7 @@ The first question gives rise to the **experimentation framework**. Changes to s
 
 The second question gives rise to **anti-fraud**. Advertising is a three-way business among advertisers, media, and platforms, and every party (even rivals outside these three) has a motive to manufacture fake traffic or to use technical means to fool ad monitoring and attribution. Because this is a dynamic game of "one foot of defense, ten feet of offense," anti-fraud has no fixed, unchanging techniques or algorithms, but there are principles and foundational methods to follow. Alongside it come **ad monitoring** — the demand side commissions an independent third party to perform verification measurement of impressions and conversions — and the **ad safety** technologies that grew out of it.
 
-### 🧠 Mental Model: The Money Printer, the Quality Inspector, and the Counterfeit Detector
+### The Money Printer, the Quality Inspector, and the Counterfeit Detector
 
 > Think of the ad system as a money printer: the auction and allocation machinery assembled in 12.3–12.7 is the powertrain, and the eCPM and billing metrics defined in 12.2 are the denomination spec of the banknotes. The experimentation framework is the quality inspector — any component upgrade (new model, new strategy) must first be validated on a small batch of "trial banknotes" to confirm nothing was printed crooked before going to full production; the point of layered experiments is that the same sheet of paper can pass several quality gates at once, instead of every gate wasting a whole batch of paper. Anti-fraud is the counterfeit detector — there will always be people in the market printing fake notes (click flooding) and swapping real notes for fakes (hijacking, attribution fraud); no counterfeit detector is ever final, but statistical signatures (frequency distributions, click heatmaps, conversion rates) are the watermarks a counterfeit can never hide.
 
@@ -79,9 +78,9 @@ An easy pitfall: **random assignment per impression is inappropriate**. Multiple
 
 ### AA tests and offline/online metric consistency
 
-A link the book touches on only briefly but that is indispensable in industry is the **AA test**: run two groups of traffic under exactly identical configurations to verify that the framework itself introduces no systematic bias. The core criterion of an AA test is "the difference between the two groups should fall within statistical noise" — if even an AA test yields a significant difference, the splitting is uneven, the log definitions are inconsistent, or position/time-related confounders exist, and every subsequent A/B conclusion is untrustworthy. This continues the thread of 12.5's calibration: calibration ensures "the absolute values the model outputs are trustworthy," while the AA test ensures "the measurement system itself is trustworthy"; together they make the absolute values of online metrics meaningful. In step with this, experiment metrics must maintain **offline/online consistency**: the objective used in offline training (e.g. calibrated pCTR) and the metrics observed in online experiments (actual CTR, eCPM, conversions) must be aligned in definition, otherwise experiments produce uninterpretable results like "up offline, down online."
+An **AA test** runs the same policy in both groups to check assignment and measurement. With a true null and a valid test, a single test at the 5% level can flag a difference by chance about 5% of the time. Investigate position, timing, allocation and logging. Check impression, click and conversion definitions even when the test finds no discrepancy. Calibrated pCTR in Section 12.5 and online CTR need the same exposure definition.
 
-> **Analysis:** The layered experimentation framework is not deep technology, yet it is notoriously the module whose engineering effort is most easily underestimated: it is tightly coupled with the delivery engine and every part of data processing, brings no direct revenue, and is the first thing cut when a product launches. But the two most important things when any product starts development are, first, defining a measurable objective function, and second, building a flexible and efficient experimentation framework — with these two in place, product iteration accelerates enormously. Looking back at Part 12: the mechanism design of 12.3, the bidding strategies of 12.4, the calibration schemes of 12.5 — every launch decision consumes experiment capacity; the capacity of the experimentation framework is the ceiling of the ad system's "evolution bandwidth."
+> The layered experimentation framework is not deep technology, yet it is notoriously the module whose engineering effort is most easily underestimated: it is tightly coupled with the delivery engine and every part of data processing, brings no direct revenue, and is the first thing cut when a product launches. But the two most important things when any product starts development are, first, defining a measurable objective function, and second, building a flexible and efficient experimentation framework — with these two in place, product iteration accelerates enormously. Looking back at Part 12: the mechanism design of 12.3, the bidding strategies of 12.4, the calibration schemes of 12.5 — every launch decision consumes experiment capacity; the capacity of the experimentation framework is the ceiling of the ad system's "evolution bandwidth."
 
 ---
 
@@ -145,7 +144,7 @@ The figure above condenses the book's 17.4 list of tactics; here we expand on th
 Organizing the tactics above into a methodology, an anti-fraud system has three tiers:
 
 1. **Anomaly detection**: set thresholds and models over statistical features such as frequency distributions, click-position distributions (heatmaps), CVR, and click-to-conversion time distributions to identify deviations from natural traffic. This is the highest-ROI tier.
-2. **Device fingerprinting and identity graphs**: track the same fraud source across IPs and cookies, and build device-level blacklists and reputation scores for bots, rooted phones, and device farms.
+2. **Limits on linking events.** Deduplicate and cluster anomalies within permitted first-party data. Apple prohibits deriving a unique identifier from device data. Do not reconstruct identities by fingerprinting.
 3. **Graph analysis**: connect devices, IPs, accounts, and payment accounts into a graph; fraud rings show highly clustered structures on the graph (batches of devices sharing IP ranges, batches of accounts sharing payout paths), and the disguise of any single record fails in the face of the association network.
 
 In engineering form, the anti-fraud decision model needs **two versions**: an online real-time version that filters for billing and other real-time feedback modules; and an offline fine-grained version that processes the full ad logs daily and produces the final confirmed financial-settlement data. Anti-fraud features and models are among the most closely guarded modules of an ad system — the secrecy itself is part of the contest (mirrored by the fraudsters' countermeasure of **IP masking**: blocking the IP ranges of oversight personnel so violation scenarios are hard to reproduce and review).
@@ -185,14 +184,14 @@ This three-party checklist is the "operations manual" that the 12.1 ecosystem ma
 
 ---
 
-## ⚠️ Common Mistakes in 12.11
+## Common mistakes in 12.11
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
 | 1 | Splitting experiment traffic randomly per impression | Each ad request independently and randomly decides treatment vs control | The same user's impressions are highly correlated; per-impression randomization splits "people" across two groups, and the long-term, higher-order effects of a strategy cannot show up | Hash by user ID into a fixed domain: all of one user's requests forever belong to the same domain |
-| 2 | Expecting one experiment framework to hold unlimited experiments, or running A/B without AA first | All experiments crammed into one layer with mutually exclusive splits, exhausting traffic early; never validating the framework itself before launching a new strategy | Single-layer mutually exclusive capacity = number of traffic pieces, which cannot scale; a significant AA difference means the splitting or metric definitions are biased, and every subsequent A/B conclusion is untrustworthy | Layer by module (orthogonal across layers) + reserve a non-overlapping domain + gray release via the publishing layer; run AA tests regularly to validate the framework |
+| 2 | Expecting one experiment framework to hold unlimited experiments, or running A/B without AA first | All experiments crammed into one layer with mutually exclusive splits, exhausting traffic early; never validating the framework itself before launching a new strategy | Single-layer mutually exclusive capacity = number of traffic pieces, which cannot scale; an AA alert warrants investigation and can also be a false positive | Layer by module (orthogonal across layers) + reserve a non-overlapping domain + gray release via the publishing layer; run AA tests regularly to validate the framework |
 | 3 | Conflating the effect of creative optimization with that of audience targeting | Swapping a brand creative for a form creative makes CTR soar, credited to "targeting tuned well" | A changed creative means a changed appeal, so click behavior is no longer comparable; the CTR rise may be nothing but the appeal switch | Keep the basic appeal stable when evaluating creative optimization, or explicitly separate the objectives of brand vs response appeals |
-| 4 | Doing anti-fraud only offline, or relying on a single rule blacklist | Running rule-based IP-blacklist filtering once a day offline, with no online billing filter | Fake traffic flows into billing and optimization data in real time; by the time the offline batch finishes the loss has happened; a single rule fails against identity rotation, bots, and so on | Dual models — online real-time (billing filtering) + offline fine-grained (financial settlement) — stacked with statistical anomaly detection, device fingerprinting, and graph analysis |
+| 4 | Doing anti-fraud only offline, or relying on a single rule blacklist | Running rule-based IP-blacklist filtering once a day offline, with no online billing filter | Fake traffic flows into billing and optimization data in real time; by the time the offline batch finishes the loss has happened; a single rule fails against identity rotation, bots, and so on | Dual models — online real-time (billing filtering) + offline fine-grained (financial settlement) — stacked with statistical anomaly detection, event deduplication, and graph analysis |
 | 5 | Metering without removing fraud, or ignoring that attribution rules can be exploited in reverse | A third party reconciles directly against raw tracking counts; setting the attribution window as long as possible | All impression/click metering must rest on fraud-filtered data, otherwise the reconciliation itself is wrong; a loose attribution window is a bonus paid to click flooding | Pass anti-fraud filtering before metering; set attribution windows per the industry's conversion cycle, and monitor CVR and click-to-conversion time distributions for anomalies |
 | 6 | Treating traffic hijacking as ordinary click flooding, or confusing whom it harms | Handling channel pop-ups and landing-page source hijacking as the same problem | Channel pop-ups, creative replacement, and search redirection harm the media (the traffic itself is real); landing-page source hijacking harms the advertiser — the responsible parties and countermeasures differ completely | First classify by "who is harmed": media side relies on iframe penetration and pre-bid blocking; advertiser side relies on source-parameter validation and channel reconciliation |
 
@@ -200,7 +199,7 @@ This three-party checklist is the "operations manual" that the 12.1 ecosystem ma
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -208,10 +207,10 @@ This three-party checklist is the "operations manual" that the 12.1 ecosystem ma
 | Layered experimentation framework | Mutual exclusion within layers, orthogonal layers sharing traffic, a non-overlapping domain for joint tuning, gray release via the publishing layer; split by user; AA tests calibrate the framework | Experiment capacity = the ceiling of the system's evolution bandwidth; every strategy launch in 12.3–12.7 consumes it |
 | Ad monitoring | A third party meters via the monitoring URL "who saw which ad on which media when"; targeted delivery verified via sampling + bias correction | The factual basis for CPM/CPT contract settlement, serving brand advertisers (about 1% of budgets) |
 | Ad safety | Advertising verification (iframe penetration, pre-bid) protects brand safety; viewability verification (render checks) protects exposure quality | Prevents harmful impressions from happening, rather than merely metering them afterward |
-| Fraud and anti-fraud | Three actor categories × two principles (fake traffic / attribution fraud); countermeasures = statistical anomaly detection + device fingerprinting + graph analysis, with online/offline dual models | Protects the billing metrics of 12.2 and the attribution metrics of 12.6 from pollution; a dynamic game with no final answer |
+| Fraud and anti-fraud | Three actor categories × two principles (fake traffic / attribution fraud); countermeasures = statistical anomaly detection + event deduplication + graph analysis, with online/offline dual models | Protects the billing metrics of 12.2 and the attribution metrics of 12.6 from pollution; a dynamic game with no final answer |
 | Selection practice | Decision checklists for three assets (data / traffic / brand attributes) × three roles (media / advertiser / data provider) | The landing point of all of Part 12: the operations manual the ecosystem map puts in each role's hands |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: The experimentation framework brings no direct revenue — is it worth investing in for small and mid-sized teams?**
 > A minimal viable version is not expensive: one layer of random domains + user-ID-hash splitting + one AA validation flow — about an engineer-week of work. The truly expensive engineering lies in multi-module layering and parameter-conflict management, which can be added as the business grows. Look at the cost from the other side: without an experimentation framework, tuning one multiplier for the bidding strategies of 12.4 or swapping in a new calibration scheme from 12.5 leaves success entirely to guesswork — the price of one wrong decision often exceeds the cost of building the framework.
@@ -222,24 +221,20 @@ This three-party checklist is the "operations manual" that the 12.1 ecosystem ma
 **Q3: The click heatmap serves both creative optimization and anti-fraud — how can one tool serve both ends?**
 > In essence it is two readings of the same data (the click-position distribution). Creative optimization asks "where do clicks concentrate, do they land on the key information areas" — a **local** diagnosis; anti-fraud asks "does the distribution shape look like natural clicks" — a **fleet-wide** statistical test — because machine-generated distributions are either too uniform or too concentrated and thus distinguishable from natural shapes. In engineering, anti-fraud uses distribution tests over full traffic, while creative optimization uses the aggregated heatmap of a single creative — different granularity, same underlying principle.
 
-### 🔗 Connections to Other Chapters
+### Connections to Other Chapters
 
 This chapter closes Part 12, so the connections become a look back at the whole part:
 
 - **12.1** (Panorama and Ecosystem): the three-party selection checklist of 12.11.5 is the operations manual the ecosystem map puts in each role's hands (media / advertiser / data provider) — the three monetizable assets (data / traffic / brand attributes) map exactly to the three roles' resource endowments
 - **12.2** (Billing Models and Core Metrics): what anti-fraud protects is the billing metrics themselves — CPM's impression count, CPC's click count, CPA's conversion count; every metering point corresponds to a fraud category (impression / click / conversion fraud)
 - **12.3 and 12.4** (Auction Mechanisms, Smart Bidding): every iteration of mechanisms and bidding consumes experiment capacity; the capacity of the layered experimentation framework is the evolution bandwidth of both directions
-- **12.5** (Bias and Calibration): calibration keeps the model's output values trustworthy, AA tests keep the measurement system itself trustworthy — only together do online metrics mean anything
+- **12.5** Calibration compares predictions with observed rates. AA checks the measurement process.
 - **12.6** (Open-Loop and Closed-Loop Advertising): attribution rules are the attack surface of attribution fraud (click flooding / click injection / cookie stuffing); ATT/SKAN tightening attribution also changed the shape of fraud
 - **12.7** (Online Allocation): completion-rate monitoring for volume-guarantee contracts and traffic-forecast-bias diagnosis likewise rely on this chapter's experiment and monitoring loop
 
 ---
 
 ## Practice Problems
-
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
 
 **Problem 12.11.1 — Exposing client-side click flooding from the frequency distribution** 🟢 Easy
 
@@ -248,7 +243,7 @@ A website runs a display campaign. Third-party monitoring shows: 10,000 unique u
 **Sample Input:** Unique users $10{,}000$; monitored impressions $80{,}000$; 1 genuine page view per user; 7 extra requests per view
 **Sample Output:** Genuine impressions $10{,}000$; fraudulent impressions $70{,}000$; fraud share $87.5\%$
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Every genuine page view produces $1 + 7 = 8$ monitoring requests, so observed frequencies are multiples of 8 — exactly why frequencies cluster at 8/16/24/32.
 
 - Genuine impressions = unique users × genuine views = $10{,}000 \times 1 = 10{,}000$.
@@ -267,10 +262,12 @@ How to use the Fourier transform: treat the "frequency → number of users" dist
 
 An experiment platform splits traffic by user-ID hash into two domains for an AA test: domain 1 and domain 2 each see 100,000 impressions; domain 1 produces 200 clicks (CTR = 0.200%) and domain 2 produces 212 clicks (CTR = 0.212%). Using a two-proportion z-test, determine whether the difference between the two groups is significant at $\alpha = 0.05$ (two-tailed, critical value $|z| > 1.96$). Does this result mean the framework can be safely used for A/B tests?
 
+Assume one impression per user first. Then consider repeated impressions.
+
 **Sample Input:** $n_1 = n_2 = 100{,}000$; $c_1 = 200$, $c_2 = 212$
-**Sample Output:** $z \approx 0.59 < 1.96$, difference not significant, AA passes
+**Sample output** z ≈ 0.592. We fail to reject equal CTRs.
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Two-proportion z-test with the pooled proportion estimating the variance.
 
 ```python
@@ -287,10 +284,9 @@ print(z)   # 0.592
 - Standard error $SE = \sqrt{0.00206 \times 0.99794 \times (2/100{,}000)} \approx 0.000203$.
 - $z = (0.00212 - 0.00200) / 0.000203 \approx 0.59$.
 
-$|z| = 0.59 < 1.96$: the difference between the two groups falls within statistical noise, so the AA test passes — the split is even and log definitions agree, and the framework can be safely used for A/B tests. Note the use of the counterexample: if an AA test does produce a significant difference, first check whether the splitting hash is skewed, whether metric definitions agree, and whether time-of-day confounders exist — **do not launch any A/B before fixing the framework**.
+The difference is 0.012 percentage points. Using separate group proportions for the variance gives an approximate 95% interval of [−0.028, 0.052] percentage points, which includes zero. Check user counts against the planned split, cross-group users, missing logs and duplicates.
 **Key points:**
-- The AA test is the framework's "self-check": it should detect nothing; if it does, the problem is the framework
-- At a sample size of 100,000, a CTR difference of about ±0.028 percentage points is within noise — do not mistake noise for signal
+- For repeated impressions, analyze users as the randomization units or use user-clustered standard errors. The four totals alone cannot supply those errors.
 </details>
 
 ---
@@ -302,7 +298,7 @@ An ad system plans a layered experimentation framework with three layers — ret
 **Sample Input:** Three layers; non-overlapping domain reserves 10%; each experiment domain ≥ 5%
 **Sample Output:** 18 experiments single-layer; 54 layered; 3× growth; the joint-tuning experiment goes to the non-overlapping test domain
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Usable traffic budget = $100\% - 10\% = 90\%$; each experiment needs at least 5%.
 
 - Single-layer scheme (all experiments split the same traffic exclusively): $\lfloor 90 / 5 \rfloor = 18$ experiments.
@@ -331,7 +327,7 @@ Compute the click-to-activation CVR of both channels; combining the industry exp
 **Sample Input:** See table above
 **Sample Output:** Channel X CVR = 0.05% (about 60× below normal), time distribution near-uniform → verdict: click flooding
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Click flooding fabricates clicks for a large number of users and waits for their organic downloads to be attributed to itself, so its statistical signature must be "huge clicks, scarce conversions, uniform time distribution."
 
 - Channel X: $\mathrm{CVR} = 500 / 1{,}000{,}000 = 0.05\%$, about $3\% / 0.05\% = 60$ times below a normal channel (close to two orders of magnitude).
@@ -352,7 +348,7 @@ You are the technical lead of a vertical media in the automotive industry (800K 
 **Sample Input:** Media profile (vertical industry, high-value audience, 800K daily UV)
 **Sample Output:** Monetization checklist + fraud-defense priorities + experiment plan
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Walk the media column of the three-party selection checklist, then screen the fraud surface with the actor × tactic matrix, and finally apply the layered-experiment template.
 
 **(1) Monetization path:**
@@ -367,10 +363,10 @@ You are the technical lead of a vertical media in the automotive industry (800K 
 
 **(3) Experiment plan:**
 - The new strategy is "lead-form optimization," acting on the **display stage** → place it in the **display layer**; hash by user ID to route 5% of traffic into the experiment domain, with the rest as control.
-- Process: run AA for 1–2 days first to confirm the framework is unbiased → A/B on core metrics (lead submission rate, form completion rate) and guardrail metrics (page bounce rate, downstream store-visit rate, guarding against simpler forms degrading lead quality) → once significant and guardrails intact, gray release via the publishing layer (1% → 5% → 50% → 100%).
+- Process: run AA for 1–2 days first to screen for anomalies → A/B on core metrics (lead submission rate, form completion rate) and guardrail metrics (page bounce rate, downstream store-visit rate, guarding against simpler forms degrading lead quality) → once significant and guardrails intact, gray release via the publishing layer (1% → 5% → 50% → 100%).
 - Key point: lead quality is this industry's "performance metric"; the experiment metrics must include quality guardrails, or you will optimize a fake win of "easy forms full of watery leads."
 **Key points:**
 - The selection through-line for a vertical media: high-value traffic → sell in controlled volume at a premium (contracts + private trading), not by bulk
 - Deploy fraud defenses around "the metering point that is most valuable to you": for a vertical media, leads are the most valuable, so human-operated fraud and attribution fraud come first
-- Before launching any strategy, a passing AA test is the precondition for a valid A/B conclusion
+- Review AA results alongside assignment and logging checks before launch.
 </details>

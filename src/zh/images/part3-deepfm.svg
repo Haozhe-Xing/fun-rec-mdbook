@@ -1,50 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" font-family="Arial, sans-serif">
-  <defs>
-    <filter id="s7" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1e293b" flood-opacity="0.15"/>
-    </filter>
-    <marker id="a7" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-      <path d="M0,0 L8,3 L0,6 Z" fill="#64748b"/>
-    </marker>
-  </defs>
-
-  <rect x="0" y="0" width="800" height="420" fill="#f8f9fc"/>
-  <text x="400" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">DeepFM：FM 与 DNN 共享 Embedding 的端到端结构</text>
-
-  <!-- shared embedding -->
-  <rect x="310" y="56" width="180" height="50" rx="8" fill="#1e293b" filter="url(#s7)"/>
-  <text x="400" y="86" text-anchor="middle" font-size="14" fill="#ffffff" font-weight="700">共享 Embedding 层</text>
-
-  <line x1="350" y1="106" x2="280" y2="150" stroke="#64748b" stroke-width="2" marker-end="url(#a7)"/>
-  <line x1="450" y1="106" x2="520" y2="150" stroke="#64748b" stroke-width="2" marker-end="url(#a7)"/>
-
-  <!-- FM component -->
-  <rect x="150" y="156" width="260" height="120" rx="8" fill="#ffffff" stroke="#4A6CF7" stroke-width="2" filter="url(#s7)"/>
-  <rect x="150" y="156" width="260" height="34" rx="8" fill="#4A6CF7"/>
-  <text x="280" y="179" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">FM 组件（低阶）</text>
-  <text x="280" y="222" text-anchor="middle" font-size="12.5" fill="#1e293b">一阶 wᵢxᵢ + 二阶 &lt;Vᵢ,Vⱼ&gt;xᵢxⱼ</text>
-  <text x="280" y="246" text-anchor="middle" font-size="12.5" fill="#1e293b">y_FM = w₀ + ∑ + ∑ᵢ&lt;ⱼ</text>
-  <text x="280" y="268" text-anchor="middle" font-size="11" fill="#64748b">显式建模一阶 + 二阶</text>
-
-  <!-- DNN component -->
-  <rect x="390" y="156" width="260" height="120" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="2" filter="url(#s7)"/>
-  <rect x="390" y="156" width="260" height="34" rx="8" fill="#10b981"/>
-  <text x="520" y="179" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Deep 组件（高阶）</text>
-  <text x="520" y="222" text-anchor="middle" font-size="12.5" fill="#1e293b">concat(e₁…eₘ) → DNN</text>
-  <text x="520" y="246" text-anchor="middle" font-size="12.5" fill="#1e293b">a⁽ˡ⁺¹⁾=σ(Wa⁽ˡ⁾+b)</text>
-  <text x="520" y="268" text-anchor="middle" font-size="11" fill="#64748b">隐式学高阶非线性</text>
-
-  <line x1="280" y1="276" x2="370" y2="330" stroke="#64748b" stroke-width="2" marker-end="url(#a7)"/>
-  <line x1="520" y1="276" x2="430" y2="330" stroke="#64748b" stroke-width="2" marker-end="url(#a7)"/>
-
-  <rect x="350" y="334" width="100" height="42" rx="8" fill="#e8ecff" stroke="#4A6CF7" stroke-width="2"/>
-  <text x="400" y="360" text-anchor="middle" font-size="13" fill="#1e293b" font-weight="700">y_FM + y_Deep</text>
-
-  <line x1="450" y1="355" x2="540" y2="355" stroke="#64748b" stroke-width="2" marker-end="url(#a7)"/>
-
-  <rect x="550" y="331" width="170" height="50" rx="8" fill="#1e293b"/>
-  <text x="635" y="353" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="600">σ → 点击率</text>
-  <text x="635" y="371" text-anchor="middle" font-size="11" fill="#cbd5e1">端到端·免人工 Wide</text>
-
-  <text x="400" y="410" text-anchor="middle" font-size="12" fill="#64748b">相比 Wide&amp;Deep：用自动 FM 替代手工交叉特征，Embedding 共享提升效率</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="450" viewBox="0 0 640 450" role="img" aria-labelledby="title">
+<title id="title">DeepFM · 两条支路分别打分</title>
+<defs>
+<marker id="a0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7Z" fill="#4a6cf7"/></marker>
+<marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7Z" fill="#059669"/></marker>
+<marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7Z" fill="#d97706"/></marker>
+<marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7Z" fill="#64748b"/></marker>
+<marker id="a4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 1L7 4L0 7Z" fill="#dc2626"/></marker>
+</defs>
+<rect width="640" height="450" fill="#f8f9fc" rx="12"/>
+<g font-family="Arial, PingFang SC, sans-serif" text-anchor="middle">
+<text x="320.0" y="34" font-size="21" font-weight="700" fill="#243449">DeepFM · 两条支路分别打分</text>
+<rect x="90" y="58" width="460" height="61" rx="10" fill="#e8edff" stroke="#4a6cf7" stroke-width="1.6"/>
+<text x="320.0" y="94.62" font-size="18" font-weight="650" fill="#3047ae">特征 x 和共享的嵌入向量 V</text>
+<path d="M165 119V158" fill="none" stroke="#4a6cf7" stroke-width="2" marker-end="url(#a0)"/>
+<path d="M165 268V294H290" fill="none" stroke="#4a6cf7" stroke-width="2" marker-end="url(#a0)"/>
+<path d="M475 119V158" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#a1)"/>
+<path d="M475 268V294H350" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#a1)"/>
+<rect x="20" y="158" width="290" height="110" rx="10" fill="#e8edff" stroke="#4a6cf7" stroke-width="1.6"/>
+<text x="165.0" y="193.46" font-size="19" font-weight="650" fill="#3047ae">FM 分数</text>
+<text x="165.0" y="219.46" font-size="19" font-weight="500" fill="#3047ae">偏置 + 一阶项</text>
+<text x="165.0" y="245.46" font-size="19" font-weight="500" fill="#3047ae">+ 两两交叉项</text>
+<rect x="330" y="158" width="290" height="110" rx="10" fill="#d1fae5" stroke="#059669" stroke-width="1.6"/>
+<text x="475.0" y="193.46" font-size="19" font-weight="650" fill="#065f46">DNN 分数</text>
+<text x="475.0" y="219.46" font-size="19" font-weight="500" fill="#065f46">拼接嵌入向量</text>
+<text x="475.0" y="245.46" font-size="19" font-weight="500" fill="#065f46">经隐藏层输出分数</text>
+<rect x="290" y="272" width="60" height="44" rx="10" fill="#fff1d6" stroke="#d97706" stroke-width="1.6"/>
+<text x="320.0" y="302.84" font-size="26" font-weight="650" fill="#92400e">+</text>
+<path d="M320 316V350" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#a2)"/>
+<rect x="110" y="350" width="420" height="68" rx="10" fill="#fff1d6" stroke="#d97706" stroke-width="1.6"/>
+<text x="320.0" y="391.48" font-size="22" font-weight="650" fill="#92400e">ŷ = sigmoid(y_FM + y_Deep)</text>
+</g>
 </svg>

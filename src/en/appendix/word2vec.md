@@ -1,5 +1,4 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~25 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Methodology</span>
 </div>
@@ -66,19 +65,19 @@ $$
 
 ### 3.2 CBOW: Predict the Center Word from the Context
 
-CBOW (Continuous Bag of Words) goes the other way: it **averages** the context words and predicts the center word.
+CBOW (Continuous Bag of Words) predicts the center word from all its neighbors. Let $C_t$ contain the positions in the window other than the center. Average their input vectors, then score each candidate using its output vector $\mathbf u$.
 
 $$
-P(w_t\mid w_{t+j})=\frac{e^{\mathbf{v}_{w_t}^\top \mathbf{v}_{w_{t+j}}}}{\sum_{k=1}^{V}e^{\mathbf{v}_{w_k}^\top \mathbf{v}_{w_{t+j}}}}
+\mathbf h_t=\frac{1}{|C_t|}\sum_{i\in C_t}\mathbf v_{w_i},\qquad P(w_t\mid C_t)=\frac{\exp(\mathbf u_{w_t}^{\top}\mathbf h_t)}{\sum_{k=1}^{V}\exp(\mathbf u_k^{\top}\mathbf h_t)}
 $$
 
-> 💡 **Which one should you use?** Recommendation scenarios almost always use **Skip-gram**, for two reasons: ① it is friendlier to low-frequency/long-tail words (every context pair provides an independent supervision signal); ② it naturally fits variable-length, sparse inputs like user behavior sequences and can be used for sequence modeling directly. CBOW averages the context and would wipe out sequence-order information in recommendation.
+> In “drink hot coffee,” Skip-gram uses “hot” to predict “drink” and “coffee” separately. CBOW averages the vectors for “drink” and “coffee” to predict “hot.” Skip-gram gives a training signal for each pair. Swapping the two neighbors makes no difference to either basic model.
 
 ---
 
 ## 4. Model Structure and the Two Embedding Tables
 
-The conditional probability formulas above hide a **detail that is very easy to get wrong**: the center-word vector $\mathbf{v}_{w_t}$ and the context-word vector $\mathbf{v}_{w_{t+j}}$ **do not live in the same vector space**.
+In Skip-gram, the same word can appear as a center word or as a context word. The model learns separate parameters for those roles. Each side of the dot product comes from a different table.
 
 ![Model structure: the center-word table W and the context-word table Wᶜ belong to two different spaces](../images/word2vec-structure.svg)
 
@@ -91,17 +90,17 @@ The forward computation proceeds as follows:
 
 1. Input the one-hot representation $\mathbf{x}_t\in\{0,1\}^V$ of the center word;
 2. Look up the center-word vector $\mathbf{v}_{w_t}=\mathbf{x}_t^\top\mathbf{W}$;
-3. Multiply with row $(t+j)$ of the context-word table to get the input to the Softmax;
+3. Compute $\mathbf W^c\mathbf v_{w_t}$ to score all $V$ candidates. The vocabulary ID of $w_{t+j}$ selects the target row. The index $t+j$ gives its position in the sentence.
 4. Apply the Softmax to output context-word probabilities.
 
-> ⚠️ **Common Mistakes in Word2Vec**
-> Treating $\mathbf{v}_{w_t}$ (from $\mathbf{W}$) and $\mathbf{v}_{w_{t+j}}$ (from $\mathbf{W}^c$) as vectors in the same space and directly computing distances. They come from two different tables; only the "final word vectors" obtained by **adding/averaging the two tables after training** are valid for similarity computation.
+> **Which table should you use for retrieval?**
+> A cross-table dot product scores a center–context pair. To find words used in similar contexts, look up both words in $\mathbf W$ after training and compare their vectors by cosine similarity. You can also try averaging the tables and compare retrieval quality on held-out data.
 
 ---
 
-## 5. Negative Sampling: Making Softmax Computable
+## 5. Distinguishing observed pairs from noise with negative sampling
 
-Computing the Softmax denominator from Sections 3/4 directly requires iterating over the entire vocabulary $V$ (millions of entries), which is unaffordable. Word2Vec uses **negative sampling** to decompose the multi-class problem into many binary-class problems.
+**SGNS** uses one positive and $k$ noise terms to distinguish data pairs from noise pairs. Its scores do not give a normalized distribution over the vocabulary. Sampled Softmax uses sampling to approximate the normalized classification objective.
 
 Taking Skip-gram as an example, the original objective is replaced with:
 
@@ -116,10 +115,10 @@ $$
 P_n(w)=\frac{\mathrm{count}(w)^{3/4}}{\sum_{w'}\mathrm{count}(w')^{3/4}}
 $$
 
-> 💡 **Intuition:** The first term pushes the similarity of "true context word pairs" higher (lifting positive samples); the second pushes the similarity of "randomly sampled negative word pairs" lower (suppressing negatives). By the monotonicity of the sigmoid, this is consistent with maximizing the original likelihood $\max P(w_{t+j}\mid w_t)$, yet it **avoids summing over the entire vocabulary** — the complexity drops from $O(V)$ to $O(k)$.
+> Suppose we observe “drink, coffee” and sample “wheel” and “coast” as noise. Write the three dot products as $s_+,s_1,s_2$. We maximize $\log\sigma(s_+)+\log\sigma(-s_1)+\log\sigma(-s_2)$. The first term rewards a high score for the observed pair. The other two reward low noise scores. The three sigmoid outputs need not sum to one. With $k$ draws per observed pair, the dot products cost $O((k+1)D)$ compared with $O(VD)$ for full Softmax.
 
-> ⚠️ **Common Mistakes in Word2Vec**
-> Assuming that negative sampling is just a "speed trick" with no semantic effect. In fact, the 3/4 power in the negative sampling distribution $P_n(w)$ deliberately **lifts the probability of low-frequency words** being drawn as negatives, so that the model learns discriminative vectors for rare words too — which is especially critical for long-tail items in recommendation.
+> **The noise distribution affects training.**
+> Raising counts to the power $3/4$ narrows the odds gap between common and rare words compared with sampling in proportion to counts. Rare words get more chances to serve as noise. Measure long-tail recall to see whether this helps retrieval.
 
 ---
 
@@ -149,22 +148,22 @@ After the substitution:
 
 - Skip-gram + negative sampling → becomes the training prototype of Item2Vec directly;
 - the learned item vectors → enable I2I retrieval through nearest-neighbor search;
-- the two-table structure and the negative sampling distribution from Sections 4–5 intact underpin industrial variants such as EGES and Airbnb.
+- EGES incorporates item attributes, and Airbnb also samples negatives from the same market.
 
-> 💡 **One-sentence takeaway:** The Word2Vec engine (Skip-gram + two embedding tables + negative sampling) is the **methodological cornerstone** of I2I vector retrieval; every improvement in the recommendation domain only plays with "how to construct sequences" and "how to define positive and negative samples".
+> Decide what counts as co-occurrence first. How might a pair of products bought in one basket differ from a pair viewed in consecutive clicks?
 
 ---
 
 ## Chapter Summary
 
 - Word2Vec uses the **distributional hypothesis** to turn "co-occurrence" into "dense semantic vectors", fixing the three flaws of one-hot: high dimensionality, sparsity, and no semantics.
-- Two architectures: **Skip-gram** (center → context) and **CBOW** (context → center); recommendation almost always uses Skip-gram.
-- Structurally there are **two embedding tables**, $\mathbf{W}$ (center) and $\mathbf{W}^c$ (context), belonging to different spaces; the final vectors must be merged before use.
-- **Negative sampling** approximates the full-vocabulary Softmax with $k$ binary classifications and lifts low-frequency words via $P_n(w)\propto\mathrm{count}^{3/4}$ — the key to industrial feasibility.
+- **Skip-gram** predicts individual neighbors from the center word. **CBOW** combines neighbors to predict the center word.
+- Skip-gram learns a center table $\mathbf W$ and a context table $\mathbf W^c$. The center table alone can be used to retrieve similar words.
+- Each positive pair gives $k+1$ binary terms. Sampling with $P_n(w)\propto\mathrm{count}(w)^{3/4}$ increases the relative representation of infrequent words.
 - Word vectors support **analogical arithmetic**, providing the theoretical underpinning for semantic IDs and vector retrieval.
 - Through the isomorphic substitution "word → item, sentence → behavior sequence", Word2Vec becomes the engine of **Item2Vec** and the subsequent I2I methods directly.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **Prerequisite:** Section 2.2.1 of [2.2 Vector Retrieval (I2I)](../part2-retrieval/vector-recall-i2i.md) cites this appendix briefly as the "theoretical basis of sequence modeling"; after reading the appendix, revisiting that section will make it clearer why Item2Vec / EGES / Airbnb are designed the way they are.
 - **What follows:** [2.3 Two-Tower Models (U2I)](../part2-retrieval/two-tower.md) retrieves with dense vectors from a "user tower + item tower", carrying forward the "dense item vectors" idea here; [6.4 Codebook Quantization and Semantic IDs](../part6-gr-basic/codebook-quantization.md) inverts "discrete words → continuous vectors" into "continuous vectors → discrete semantic IDs" — worth reading side by side.
@@ -176,11 +175,11 @@ After the substitution:
 <details>
 <summary><b>Problem A.1 — The two-table misconception</b> 🟢 Easy</summary>
 
-Someone says: "In Word2Vec, the vectors of the center word $w_t$ and the context word $w_{t+j}$ live in the same $D$-dimensional space, so you can just compute the cosine similarity directly." What is wrong with this claim?
+A reader takes the cosine between the center vector of “coffee” and the context vector of “tea” to find similar drinks. Does this give the similarity of the two words in the center table?
 
 **Approach:** Revisit Section 4 — $\mathbf{v}_{w_t}$ comes from $\mathbf{W}$, while $\mathbf{v}_{w_{t+j}}$ comes from $\mathbf{W}^c$.
 
-**Answer:** The mistake is assuming the two share one space. In reality, the center-word table $\mathbf{W}$ and the context-word table $\mathbf{W}^c$ are two independent parameter tables, and their vectors belong to different spaces; comparing distances directly is invalid. After training, the two tables are usually added/averaged into the final word vectors, and only those are valid for similarity computation.
+**Answer** No. Both vectors have the same length, so the cosine exists, but the two tables can learn different vectors for “tea.” Compare two rows of $\mathbf W$ for center-word similarity. To score “tea” as a neighbor of “coffee,” use the dot product of the center vector for “coffee” and the context vector for “tea.”
 
 </details>
 
@@ -196,12 +195,12 @@ The negative sampling distribution uses $P_n(w)\propto \mathrm{count}(w)^{3/4}$ 
 </details>
 
 <details>
-<summary><b>Problem A.3 — Isomorphic transfer</b> 🔴 Hard</summary>
+<summary><b>Problem A.3 — From word pairs to item pairs</b> · Challenge</summary>
 
-When transferring Word2Vec to recommendation as Item2Vec, why is the mapping "user interaction sequence = sentence" a structural isomorphism rather than a loose analogy? Explain from the perspective of the training objective (Skip-gram + negative sampling), and point out one **key simplification** of Item2Vec relative to the original Word2Vec mentioned in [2.2.1](../part2-retrieval/vector-recall-i2i.md).
+A user views A, B and C in order. Which items form positive pairs with A if only immediate neighbors count? What changes under the unordered set in [Section 2.2.1](../part2-retrieval/vector-recall-i2i.md)? Both methods use SGNS with two noise draws per positive pair. Count the binary terms with A as the center.
 
-**Approach:** Isomorphism means a one-to-one correspondence across "input units + co-occurrence structure + training objective"; the key simplification is that Item2Vec treats user history as an **unordered set** rather than a sequence.
+**Approach** List the positive pairs first, then add the noise terms for each pair.
 
-**Answer:** The isomorphism shows up as: word → item, sentence → user behavior sequence, word co-occurrence → same-user interactions, while the Skip-gram $P(w_{t+j}\mid w_t)$ + negative-sampling objective is **unchanged in form** — only the text corpus is swapped for a behavior-sequence corpus. Key simplification: as noted in the book, Item2Vec by default treats each user's interaction history as an **unordered set** (ignoring temporal order), whereas the original Word2Vec strictly depends on ordered context within the sliding window — this is the most essential difference from the text version.
+**Answer** The adjacent window gives only (A, B), for 3 terms. The unordered set also includes (A, C), for 6 terms. Item2Vec replaces words with items and keeps the same binary SGNS objective per positive pair. Changing how we form the pairs changes the training signal.
 
 </details>

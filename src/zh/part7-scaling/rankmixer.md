@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~50 min read</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">约 50 分钟</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">进阶</span>
 </div>
 
 # RankMixer：硬件效率优化
 
-> 📝 **Before You Continue:** 已读 [7.3 MTGR](./mtgr.md)（关注特征兼容性）与 [3.2 特征交叉](./../part3-ranking/feature-crossing.md)（关注交叉表达）。本章换一个角度——不从「能不能建模」而从「GPU 算得值不值」看 Scaling，核心是 hardware-aware 架构设计。
+> 已读 [7.3 MTGR](./mtgr.md)（关注特征兼容性）与 [3.2 特征交叉](./../part3-ranking/feature-crossing.md)（关注交叉表达）。本章换一个角度——不从「能不能建模」而从「GPU 算得值不值」看 Scaling，核心是 hardware-aware 架构设计。
 
 传统 DLRM 在 GPU 上的 **MFU（Model FLOPs Utilization，模型浮点利用率）** 通常只有 4–5%，而大语言模型可达 40–60%。这十倍效率差距，直接导致推荐模型无法享受 Scaling Law 红利——即使加参数量，大部分新增计算也浪费在低效内存访问上。
 
@@ -61,7 +60,7 @@ $$\boldsymbol{X}_1 = f(\boldsymbol{X}_0),\quad \boldsymbol{X}_2 = f(f(\boldsymbo
 
 从硬件看，Token Mixing 核心是数据重排（SplitHead、Concat），可用高效 kernel 实现，设计为连续内存读写（coalesced memory access）充分利用带宽。相比 attention 需算 softmax（全局归一化），Token Mixing 局部、可并行。更重要的是 SplitHead、Concat、FFN 可融合成一个 kernel，减 kernel launch overhead——这是 MFU 提升的关键。
 
-> **Analysis:** Token Mixing 用「特征维混合 + 多层堆叠」替代「token 对相似度 + softmax」，把 $O(T^2D)$ 降到 $O(TD^2)$（整体），且所有操作可融为矩阵乘法 kernel。牺牲的是 attention 的「动态相似度路由」，换来的是 GPU 利用率——在推荐这种特征多、交互模式相对固定的场景，这笔交易很划算。
+> Token Mixing 用「特征维混合 + 多层堆叠」替代「token 对相似度 + softmax」，把 $O(T^2D)$ 降到 $O(TD^2)$（整体），且所有操作可融为矩阵乘法 kernel。牺牲的是 attention 的「动态相似度路由」，换来的是 GPU 利用率——在推荐这种特征多、交互模式相对固定的场景，这笔交易很划算。
 
 ---
 
@@ -109,13 +108,13 @@ $$G_{i,j}^{\text{train}} = \text{ReLU}(h_{\text{train}}(\boldsymbol{s}_i)),\quad
 
 RankMixer 实现高 MFU 的关键： **所有核心操作都是 compute-bound 的大矩阵乘法**。Token Mixing 和 PFFN 占约 85% 计算时间，全是 GEMM，可高效用 Tensor Core（单 GEMM kernel MFU 达 60–80%）。相比之下传统 DLRM 中 embedding lookup（40% 时间，memory-bound）、小 kernel（35% 时间，MFU<10%）、launch 开销（20% 时间）主导，有效 GEMM 仅 5%——这正是 DLRM 的 MFU 只有 4–5%、RankMixer 达 45% 的原因。
 
-> 💡 **Key Insight:** RankMixer 把推荐模型从碎片化设计转为统一架构范式。算法上 Token Mixing 把复杂度从 $O(T^2D)$ 降到 $O(TD^2)$，Per-Token FFN 捕捉特征异质性，Sparse MoE 通过 ReLU Routing 和 DTSI-MoE 实现参数高效扩展。系统上把所有核心操作统一为矩阵乘法，MFU 从 4–5% 升到 45%，让推荐模型成为 GPU 的「第一类公民」，可直接用 Tensor Core 和 LLM 成熟工具链，打开可持续 Scaling 路径。但 RankMixer 聚焦模型内部计算效率，pipeline 仍有其他碎片化——序列建模与特征交互分离、召回排序分离、多任务碎片化。下一节 OneTrans 进一步突破这些壁垒。
+> RankMixer 把推荐模型从碎片化设计转为统一架构范式。算法上 Token Mixing 把复杂度从 $O(T^2D)$ 降到 $O(TD^2)$，Per-Token FFN 捕捉特征异质性，Sparse MoE 通过 ReLU Routing 和 DTSI-MoE 实现参数高效扩展。系统上把所有核心操作统一为矩阵乘法，MFU 从 4–5% 升到 45%，让推荐模型成为 GPU 的「第一类公民」，可直接用 Tensor Core 和 LLM 成熟工具链，打开可持续 Scaling 路径。但 RankMixer 聚焦模型内部计算效率，pipeline 仍有其他碎片化——序列建模与特征交互分离、召回排序分离、多任务碎片化。下一节 OneTrans 进一步突破这些壁垒。
 
 ---
 
-## ⚠️ Common Mistakes in 7.4
+## 7.4 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 以为 MFU 低只是参数少 | 「加 GPU 就能解决利用率」 | 是架构碎片化+访存受限，非算力不足 | 用 hardware-aware 统一为 GEMM |
 | 2 | 以为 Token Mixing 丢交互 | 「不算子对相似度就无交叉」 | 多层堆叠实现 $L$ 阶多项式交互 | 看 $f\circ f\circ\cdots$ 的堆叠 |
@@ -127,9 +126,9 @@ RankMixer 实现高 MFU 的关键： **所有核心操作都是 compute-bound �
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | MFU 瓶颈 | DLRM 仅 4–5%，LLM 40–60% | 推荐难 Scale 的硬件根因 |
 | Token Mixing | 特征维混合替代 $QK^T$，复杂度 $O(TD^2)$ | 去 $T^2$ 项 + 可融 kernel |
@@ -137,18 +136,18 @@ RankMixer 实现高 MFU 的关键： **所有核心操作都是 compute-bound �
 | Sparse MoE | ReLU Routing + DTSI-MoE | 参数高效扩展到十亿级 |
 | 统一为 GEMM | 核心操作全矩阵乘法 | MFU 升到 45%，成 GPU 一类公民 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: Token Mixing 不计算相似度，真能替代 Self-Attention 吗？**
-> A: 能。推荐的高阶交叉本质是「多 token 信息融合成新表示」，单层在特征维 mixing，多层堆叠实现 $L$ 阶多项式交互。代价是不再有动态相似度路由，但推荐特征多、模式相对固定，换来的 GPU 利用率提升更划算。
+> 答　能。推荐的高阶交叉本质是「多 token 信息融合成新表示」，单层在特征维 mixing，多层堆叠实现 $L$ 阶多项式交互。代价是不再有动态相似度路由，但推荐特征多、模式相对固定，换来的 GPU 利用率提升更划算。
 
 **Q2: Per-Token FFN 参数量增 T 倍，为什么 FLOPs 不变？**
-> A: Shared FFN 也要对 T 个 token 分别计算（每 token 一次 FFN），FLOPs 本就是 $2TkD^2$；Per-Token 只是把共享权重换成 T 份独立权重，每 token 仍算一次，FLOPs 相同。增加的是「专门化」参数，学习效率更高。
+> 答　Shared FFN 也要对 T 个 token 分别计算（每 token 一次 FFN），FLOPs 本就是 $2TkD^2$；Per-Token 只是把共享权重换成 T 份独立权重，每 token 仍算一次，FLOPs 相同。增加的是「专门化」参数，学习效率更高。
 
 **Q3: 为什么推荐 MoE 用 ReLU Routing 而非 Top-k？**
-> A: 推荐输入高维稀疏、分布不均，Top-k 固定激活数易使少数 expert overload、其余 underutilization；ReLU 让每 token 按信息量动态激活不同数量 expert，配合正则实现软负载均衡，更适配推荐数据。
+> 答　推荐输入高维稀疏、分布不均，Top-k 固定激活数易使少数 expert overload、其余 underutilization；ReLU 让每 token 按信息量动态激活不同数量 expert，配合正则实现软负载均衡，更适配推荐数据。
 
-### 🔗 前后关联
+### 前后关联
 
 - **7.3（MTGR）** 同样处理异构特征，但用 GLN + Dynamic Masking；可对照 RankMixer 的 Per-Token FFN（异参数）思路。
 - **7.5（OneTrans）** 进一步打破「序列建模与特征交互分离」的碎片化，是 RankMixer 硬件思路在统一架构上的延伸。
@@ -156,26 +155,22 @@ RankMixer 实现高 MFU 的关键： **所有核心操作都是 compute-bound �
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 7.4.1 — MFU 根因** 🟢 Easy
+**练习 7.4.1 — MFU 根因** 基础
 
 传统 DLRM 的 MFU 约 4–5%，LLM 约 40–60%。请指出导致 DLRM 低 MFU 的三个架构层面原因。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 对应正文三个根本问题。
+**思路** 对应正文三个根本问题。
 
 1. 核心操作 memory-bound（embedding lookup、特征交叉访存量 >> 计算量）；
 2. 计算图高度碎片化（多独立模块串联，kernel launch + global memory 传输开销）；
 3. 无法充分利用 Tensor Core（小向量/不规则访存，非 GEMM）。
 
-**Key points:**
+**要点**
 - 不是算力不够，是算得「不值」。
 - RankMixer 统一为 GEMM 把 MFU 拉到 45%。
 
@@ -183,20 +178,20 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 7.4.2 — Token Mixing 复杂度** 🟢 Easy
+**练习 7.4.2 — Token Mixing 复杂度** 基础
 
 Self-Attention 复杂度 $O(T^2D)$，Token Mixing 约 $O(TD)$（重排）。当 $T=1000, D=256$ 时，两者数量级相差约多少倍？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 代入估算（忽略常数）。
+**思路** 代入估算（忽略常数）。
 
 - Self-Attention：$T^2D = 10^6 \times 256 = 2.56\times10^8$。
 - Token Mixing：$TD = 1000 \times 256 = 2.56\times10^5$。
 - 相差 $\approx 1000$ 倍（即 $T$ 倍）。
 
-**Key points:**
+**要点**
 - Token Mixing 去除了 $T^2$ 项，随 token 数线性。
 - 推荐中 $T$ 数百上千，收益显著。
 
@@ -204,19 +199,19 @@ Self-Attention 复杂度 $O(T^2D)$，Token Mixing 约 $O(TD)$（重排）。当 
 
 ---
 
-**Problem 7.4.3 — Per-Token FFN vs MMoE** 🟡 Medium
+**练习 7.4.3 — Per-Token FFN vs MMoE** 进阶
 
 为什么说 Per-Token FFN 与 MMoE「本质不同」？各用一句话概括它们的参数组织方式。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 区分「参数隔离」与「路由加权」。
+**思路** 区分「参数隔离」与「路由加权」。
 
 - MMoE：多个 expert 共享同一输入 $\boldsymbol{x}$，gating 动态加权组合输出 $\boldsymbol{y}=\sum_i g_i(\boldsymbol{x})\text{Expert}_i(\boldsymbol{x})$——所有 expert 看相同输入。
 - Per-Token FFN：每个 token 有独立输入 $\boldsymbol{s}_t$ 与独立 FFN $\boldsymbol{v}_t=\text{FFN}_t(\boldsymbol{s}_t)$——参数隔离，避免高频特征 dominate 低频。
 
-**Key points:**
+**要点**
 - 一个是「同输入、加权选 expert」；一个是「异输入、各自独立 FFN」。
 - 目的都是处理异构特征，机制不同。
 
@@ -224,18 +219,18 @@ Self-Attention 复杂度 $O(T^2D)$，Token Mixing 约 $O(TD)$（重排）。当 
 
 ---
 
-**Problem 7.4.4 — DTSI-MoE 设计** 🔴 Hard
+**练习 7.4.4 — DTSI-MoE 设计** 挑战
 
 解释 DTSI-MoE 为何需要两个 router（$h_{\text{train}}$ 与 $h_{\text{infer}}$），并说明若只用 $h_{\text{infer}}$ 做训练会发生什么。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 从「充分训练 vs 高效推理」矛盾切入。
+**思路** 从「充分训练 vs 高效推理」矛盾切入。
 
 Per-Token FFN 已把参数增 T 倍，再加 MoE 扩 expert 数，若训练时也稀疏激活，很多 expert 收不到足够梯度 → expert under-training。DTSI-MoE 用 $h_{\text{train}}$ 在训练时激活多数 expert（充分训练），仅 $h_{\text{infer}}$ 受稀疏正则约束用于推理。若只用 $h_{\text{infer}}$ 训练，expert 会 under-training，部署后效果差。
 
-**Key points:**
+**要点**
 - 训练 dense 保质量，推理 sparse 保效率。
 - 两 router 同时训练、策略一致。
 
@@ -243,12 +238,12 @@ Per-Token FFN 已把参数增 T 倍，再加 MoE 扩 expert 数，若训练时�
 
 ---
 
-**🏆 Challenge: hardware-aware 重构**
+**挑战题 · hardware-aware 重构**
 
 你要把一个碎片化 DLRM（embedding lookup + 手工交叉 + DIN + MLP）重构成 GPU 友好架构。请写 150 字内，说明你会用 RankMixer 的哪三个组件替代现有模块，并点明重构后 MFU 预期变化与前提。
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
 用 Token Mixing 替代 Self-Attention/手工交叉（去 $T^2$、可融 kernel）、Per-Token FFN 替代共享 FFN（捕捉特征异质性）、Sparse MoE 扩展参数。前提是先把所有特征 token 化、统一为矩阵乘法计算图；预期 MFU 从 ~5% 升到 ~45%。这正对应 RankMixer 的 hardware-aware 重构思路。
 

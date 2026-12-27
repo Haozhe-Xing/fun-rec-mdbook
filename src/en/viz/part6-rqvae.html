@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>RQ-VAE 语义 ID 量化过程 · 交互演示</title>
+<title>Residual quantization with RQ-VAE · Interactive demo</title>
 <style>
   :root{
     --c-bg:#0f172a; --c-panel:#1e293b; --c-primary:#4A6CF7; --c-success:#10b981;
@@ -15,7 +15,7 @@
   header h1{font-size:16px;margin:0;font-weight:700;}
   .controls{display:flex;gap:8px;flex-wrap:wrap;}
 
-  /* ── embed 模式：隐藏独立页面的 header/footer，紧凑布局 ── */
+  /* ── Compact layout for embedding ── */
   body.embed header,
   body.embed footer{ display:none !important; }
   body.embed .stage{
@@ -25,14 +25,14 @@
   }
   body.embed .panel{ min-height:200px; }
 
-  /* 控制栏（embed 时浮在内容区顶部） */
+  /* Embedded controls */
   .inline-controls{
     display:none;
     gap:8px;
     flex-wrap:wrap;
     margin-bottom:10px;
   }
-  body.embed .inline-controls{ display:flex; }
+  body.embed .inline-controls{ display:flex; grid-column:1/-1; align-items:center; }
 
   button{background:var(--c-primary);color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;}
   button.sec{background:#334155;}
@@ -54,36 +54,51 @@
   #code pre{background:#0f172a;border-radius:8px;padding:12px;font-family:"Courier New",monospace;font-size:12.5px;color:#e2e8f0;line-height:1.7;margin:0;white-space:pre-wrap;}
   #code .hl{background:rgba(74,108,247,.25);display:block;border-left:3px solid var(--c-primary);padding-left:8px;}
   footer{padding:8px 20px;font-size:12px;color:var(--c-light);border-top:1px solid #334155;}
+  .stage { grid-auto-rows: auto; min-height: 420px; }
+  .stage > * { min-width: 0; }
+  #state .k { color: #a6c7ff; }
+  #state p:first-of-type { font-weight: 700; }
+  #code pre, .panel { overflow-wrap: anywhere; }
+  .inline-controls { grid-column: 1 / -1; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  @media(max-width: 520px) {
+    .stage, body.embed .stage { padding: 10px; gap: 10px; }
+    .panel { padding: 12px; }
+    header { padding: 12px; }
+    button { font-size: 12px; padding: 7px 9px; }
+    body.embed .panel { min-height: 0; }
+  }
+  button:focus-visible, input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px;}
 </style>
 </head>
 <body>
 <header>
-  <h1>🧩 RQ-VAE 语义 ID 量化过程</h1>
+  <h1>How RQ-VAE builds a semantic item ID</h1>
   <div class="controls">
-    <button id="prev" class="sec">◀ 上一步</button>
-    <button id="next">下一步 ▶</button>
-    <button id="auto" class="sec">⏯ 自动播放</button>
-    <button id="reset" class="sec">↺ 重置</button>
+    <button id="prev" class="sec">◀ Back</button>
+    <button id="next">Next ▶</button>
+    <button id="auto" class="sec">⏯ Play</button>
+    <button id="reset" class="sec">↺ Reset</button>
   </div>
 </header>
 
 <div class="stage">
    <div class="inline-controls" id="inlineCtrl">
-      <button id="prev2" class="sec">◀ 上一步</button>
-      <button id="next2">下一步 ▶</button>
-      <button id="auto2" class="sec">⏯ 自动播放</button>
-      <button id="reset2" class="sec">↺ 重置</button>
+      <button id="prev2" class="sec">◀ Back</button>
+      <button id="next2">Next ▶</button>
+      <button id="auto2" class="sec">⏯ Play</button>
+      <button id="reset2" class="sec">↺ Reset</button>
     </div>
   
  <div class="panel">
-    <h3>量化过程可视化</h3>
+    <h3>Residuals and codebooks</h3>
     <div id="viz"></div>
   </div>
-  <div class="panel" id="state">
-    <h3>当前阶段状态</h3>
+  <div class="panel" id="state" aria-live="polite" aria-atomic="true">
+    <h3>Walkthrough</h3>
   </div>
   <div class="panel" id="code">
-    <h3>伪代码</h3>
+    <h3>Pseudocode</h3>
     <pre id="codepre"></pre>
   </div>
 </div>
@@ -91,34 +106,34 @@
 
 <script>
 
-// ── embed 模式检测 ──
+// ── Detect the embedded view ──
 if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
 
 const stages = [
-  { name:"① 编码：物品 → 连续向量",
+  { name:"① Encode the item",
     r0:100,
-    desc:"物品的视频画面、文本标题等多模态特征，经预训练编码器映射为连续语义向量 z_e（此处以 1 维长度示意）。这是量化的起点。",
-    code:["# 编码器","z_e = f_theta(x)        # 多模态→连续向量","# 例: z_e = 5.5 (1维示意)","r_0 = z_e              # 初始残差"],
+    desc:"An encoder maps video frames and title text to a continuous vector. To make the arithmetic visible, use the scalar 5.5. Start with this full value as the residual.",
+    code:["# Encode the input","z_e = encoder(features)","# One-dimensional example","r_0 = z_e  # 5.5"],
     hl:0 },
-  { name:"② Layer 1：捕获粗粒度语义",
+  { name:"② Find a coarse code",
     r0:100,
-    desc:"第 1 层在码本中找最接近 r₀ 的码字。本例选代表「体育竞技」的 e₁₀，残差 r₁ 保留「是什么体育？」的信息。ID 序列变为 [10]。",
-    code:["# 残差量化 Layer 1","k_1 = argmin ||r_0 - e_j||","e_10 = '体育竞技'","r_1 = r_0 - e_10","ID = [10]"],
+    desc:"Find the nearest entry in the first codebook. Entry 10 contributes 5.0, leaving a residual of 0.5. Think of its broad topic as sports.",
+    code:["# First codebook","k_1 = nearest(r_0, book1)","e_10 = 5.0","r_1 = r_0 - e_10","ID = [10]"],
     hl:1 },
-  { name:"③ Layer 2：细化到中粒度",
+  { name:"③ Refine the residual",
     r0:100,
-    desc:"第 2 层在 r₁ 上继续量化，选代表「篮球项目」的 e₅。残差 r₂ 进一步聚焦「是比赛还是教学？扣篮还是投篮？」。ID 序列更新为 [10, 5]。",
-    code:["# 残差量化 Layer 2","k_2 = argmin ||r_1 - e_j||","e_5 = '篮球项目'","r_2 = r_1 - e_5","ID = [10, 5]"],
+    desc:"The second codebook matches the remaining 0.5 to entry 5, which contributes 0.4. The remaining error is 0.1. In this example, the prefix [10, 5] identifies basketball.",
+    code:["# Second codebook","k_2 = nearest(r_1, book2)","e_5 = 0.4","r_2 = r_1 - e_5","ID = [10, 5]"],
     hl:1 },
-  { name:"④ Layer 3：捕获细粒度细节",
+  { name:"④ Capture the detail",
     r0:100,
-    desc:"第 3 层用「扣篮动作」e₄₂ 捕获最后细节，残差趋零。最终 SID=[10, 5, 42]，如同一台不断对焦的相机，精准描述视频内容。",
-    code:["# 残差量化 Layer 3","k_3 = argmin ||r_2 - e_j||","e_42 = '扣篮动作'","r_3 ≈ 0","ID = [10, 5, 42]"],
+    desc:"The third codebook contributes 0.1 from entry 42. This brings the residual to zero in the toy example. The third token represents a dunk.",
+    code:["# Third codebook","k_3 = nearest(r_2, book3)","e_42 = 0.1","r_3 = r_2 - e_42","ID = [10, 5, 42]"],
     hl:1 },
-  { name:"⑤ 层次化语义 ID 完成",
+  { name:"⑤ Read the semantic ID",
     r0:100,
-    desc:"三层残差叠加 z_q = e₁₀+e₅+e₄₂。相似物品共享前缀 [10,5]，天然支持前缀匹配与泛化。即使只看 [10,5] 也知是篮球视频。",
-    code:["# 最终语义 ID","z_q = e_10 + e_5 + e_42","SID = [10, 5, 42]","# 前缀 [10,5] ⇒ 篮球视频","# 新物品可零样本泛化"],
+    desc:"Add the three code vectors to reconstruct 5.5. Keep the entry indices as the item ID. Related items can share a prefix, but the topic names here are interpretations of the learned codes.",
+    code:["# Semantic item ID","z_q = e_10 + e_5 + e_42","SID = [10, 5, 42]","# Reconstruction = 5.5","# The token order identifies the codebooks."],
     hl:0 }
 ];
 
@@ -132,14 +147,15 @@ function render(){
   const s = stages[cur];
   viz.innerHTML = "";
   // residual bar (shrinks as layers progress)
-  const residPct = [100, 60, 30, 5, 0][cur];
+  const residPct = [5.5, 0.5, 0.1, 0, 0][cur] / 5.5 * 100;
   const v = document.createElement("div");
   v.className="vec";
-  v.style.width = (40 + residPct*1.6)+"px";
-  v.textContent = cur===0 ? "物品向量 z_e" : "残差 r_"+Math.min(cur,3);
+  v.style.width = "100%";
+  v.style.background = "linear-gradient(90deg, #3566ce " + residPct + "%, #263b58 " + residPct + "%)";
+  v.textContent = cur===0 ? "Input zₑ" : "r"+Math.min(cur,3);
   viz.appendChild(v);
 
-  const layers=[["e₁₀","体育竞技",1],["e₅","篮球项目",2],["e₄₂","扣篮动作",3]];
+  const layers=[["e₁₀","Sports",1],["e₅","Basketball",2],["e₄₂","Dunk",3]];
   layers.forEach(([c,n,lv])=>{
     const row=document.createElement("div");
     row.className="layer"+(cur>=lv?" on":"");
@@ -149,7 +165,7 @@ function render(){
 
   const rq=document.createElement("div");
   rq.className="resid";
-  rq.textContent = "当前残差：" + (cur===0?"r₀ = 5.5（完整向量）": cur===1?"r₁ = 0.5（「什么体育？」）": cur===2?"r₂ = 0.1（「扣篮？」）": cur===3?"r₃ ≈ 0（细节已捕获）":"r₃ ≈ 0（趋零）");
+  rq.textContent = "Residual · " + (cur===0?"r₀ = 5.5 (input)": cur===1?"r₁ = 0.5 (5.5 − 5.0)": cur===2?"r₂ = 0.1 (0.5 − 0.4)": cur===3?"r₃ ≈ 0 (0.1 − 0.1)":"r₃ ≈ 0 (reconstructed)");
   viz.appendChild(rq);
 
   const seq=document.createElement("div");
@@ -164,12 +180,12 @@ function render(){
   viz.appendChild(seq);
   const lab=document.createElement("div");
   lab.style.cssText="font-size:11px;color:#94a3b8;margin-top:6px;";
-  lab.textContent="语义 ID（SID）：层次化 token 序列";
+  lab.textContent="Semantic ID · one token per codebook";
   viz.appendChild(lab);
 
-  stateEl.innerHTML = "<h3>当前阶段状态</h3><p><span class='k'>阶段：</span>"+s.name+"</p><p>"+s.desc+"</p>";
+  stateEl.innerHTML = "<h3>Walkthrough</h3><p>"+s.name+"</p><p>"+s.desc+"</p>";
   codePre.innerHTML = s.code.map((l,i)=> i===s.hl ? "<span class='hl'>"+escapeHtml(l)+"</span>" : escapeHtml(l)).join("\n");
-  foot.textContent = "步骤 "+(cur+1)+" / "+stages.length+" — "+s.name;
+  foot.textContent = "Step "+(cur+1)+" / "+stages.length+" — "+s.name;
   parent.postMessage({type:"viz-step", step:cur, id:getParam("vizId")}, "*");
 }
 
@@ -177,22 +193,35 @@ function escapeHtml(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").repla
 function getParam(k){const p=new URLSearchParams(location.search);return p.get(k);}
 function next(){ if(cur<stages.length-1){cur++;render();} else stopAuto(); }
 function prev(){ if(cur>0){cur--;render();} }
-function reset(){ cur=0; render(); }
-function startAuto(){ if(timer) return; timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },1900); }
-function stopAuto(){ if(timer){clearInterval(timer);timer=null;} }
+function reset(){ stopAuto(); cur=0; render(); }
+function setPlayLabel(active){
+  for(const id of ["auto","auto2"]){
+    const button = document.getElementById(id);
+    if(button) button.textContent = active ? "⏸ Pause" : "⏯ Play";
+  }
+}
+function startAuto(){ if(timer) return; setPlayLabel(true); timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },1900); }
+function stopAuto(){ if(timer){clearInterval(timer);timer=null;} setPlayLabel(false); }
 
-document.getElementById("next").onclick=next;
-document.getElementById("prev").onclick=prev;
+document.getElementById("next").onclick=()=>{ stopAuto(); next(); };
+document.getElementById("prev").onclick=()=>{ stopAuto(); prev(); };
 document.getElementById("reset").onclick=reset;
 document.getElementById("auto").onclick=()=>{ timer?stopAuto():startAuto(); };
 
-// embed 内联按钮复用同一组函数
-document.getElementById("next2")?.addEventListener("click",next);
-document.getElementById("prev2")?.addEventListener("click",prev);
+// The embedded controls use the same handlers.
+document.getElementById("next2")?.addEventListener("click",()=>{ stopAuto(); next(); });
+document.getElementById("prev2")?.addEventListener("click",()=>{ stopAuto(); prev(); });
 document.getElementById("reset2")?.addEventListener("click",reset);
 document.getElementById("auto2")?.addEventListener("click",()=>{ timer?stopAuto():startAuto(); });
 
-document.addEventListener("keydown",e=>{ if(e.key==="ArrowRight")next(); if(e.key==="ArrowLeft")prev(); });
+document.addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target instanceof Element && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.preventDefault();
+  stopAuto();
+  if (e.key === "ArrowRight") next(); else prev();
+});
 render();
 </script>
 </body>

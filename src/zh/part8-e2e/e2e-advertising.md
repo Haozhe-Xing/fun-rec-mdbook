@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~50 min read</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">约 50 分钟</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">进阶</span>
 </div>
 
 # 端到端生成式广告
 
-> 📝 **Before You Continue:** 建议先读 [8.1](./e2e-recommendation.md) 的语义 ID / Enc-Dec / 强化学习对齐，以及 [8.2](./e2e-search.md) 的强约束检索——广告场景同时叠加了二者的技术挑战，再额外背负**经济学约束**。
+> 建议先读 [8.1](./e2e-recommendation.md) 的语义 ID / Enc-Dec / 强化学习对齐，以及 [8.2](./e2e-search.md) 的强约束检索——广告场景同时叠加了二者的技术挑战，再额外背负**经济学约束**。
 
 [8.1](./e2e-recommendation.md) 与 [8.2](./e2e-search.md) 通过端到端生成架构解决了级联系统的性能瓶颈。但 **在线广告** 面临更复杂的约束：系统不仅要优化用户体验，还要平衡平台收益与广告主利益，满足竞价机制的经济学约束。传统广告系统「召回→排序→创意选择→竞价→位置分配」的多阶段架构，目标碎片化、难适应快速变化的市场。
 
@@ -36,7 +35,7 @@ $$u_i(v_i; v_i, \boldsymbol{b}_{-i}) \geq u_i(v_i; b_i, \boldsymbol{b}_{-i}), \q
 
 **约束三：分配与支付的解耦设计。** 若直接把竞价当生成概率权重，会导致「赢家诅咒」：高竞价广告按自己竞价支付，广告主倾向压价。EGA 分离 **分配** （竞价引导生成概率）与 **支付** （独立网络学 IC 支付函数）两模块解决矛盾。
 
-> 💡 **Key Insight:** 广告的端到端难点，是生成模型要「顺便」满足一套经济学机制——这不只影响目标函数，更要求架构上把「分配」与「支付」解耦，才可能用数学保证 IC/IR。
+> 广告的端到端难点，是生成模型要「顺便」满足一套经济学机制——这不只影响目标函数，更要求架构上把「分配」与「支付」解耦，才可能用数学保证 IC/IR。
 
 ---
 
@@ -80,7 +79,7 @@ $$\boldsymbol{h}_i = [\text{Embed}(\boldsymbol{a}_i^{\text{poi}}); \text{Embed}(
 
 $$\hat{r}_i = \lambda_1 \hat{r}_i^{\text{pctr-poi}} + \lambda_2 \hat{r}_i^{\text{pctr-img}} + \lambda_3 \hat{r}_i^{\text{pcvr}}$$
 
-> **Analysis:** 排列感知奖励模型是 EGA 相对 OneRec P-Score 的关键差异——它把「序列级位置外部性」建模进奖励，而非 point-wise 预估。代价是 Self-Attention 在序列长度上 $O(K^2)$，且需额外训练三塔奖励模型。
+> 排列感知奖励模型是 EGA 相对 OneRec P-Score 的关键差异——它把「序列级位置外部性」建模进奖励，而非 point-wise 预估。代价是 Self-Attention 在序列长度上 $O(K^2)$，且需额外训练三塔奖励模型。
 
 ### Token 级竞价：最大值聚合
 
@@ -109,7 +108,7 @@ Sigmoid 保证 $\hat{p}_i \in [0,1]$，从而满足 IR $p_i \leq b_i$。
 
 $$\text{rgt}_i = \max_{b'_i} \{u_i(v_i; b'_i, \boldsymbol{b}_{-i}) - u_i(v_i; v_i, \boldsymbol{b}_{-i})\}$$
 
-$\text{rgt}_i=0$ 时如实出价最优。实践中采样候选竞价近似。EGA 用 **Lagrangian 对偶** 求解约束优化（最大化收益、regret 约束近 0）：
+如实申报也在可选范围内，因此最大遗憾非负。要验证 IC，所有允许情形下的最大遗憾都应为零。只试一部分报价得到的是下界。EGA 通过拉格朗日对偶法，在提高收入的同时惩罚采样得到的遗憾。
 
 $$\mathcal{L}_{\text{Pay}} = -\frac{1}{|\mathcal{D}|}\sum_{d} \left( \sum_i p_i \hat{r}_i^{\text{pctr}} - \sum_i \lambda_i \widehat{\text{rgt}}_i - \frac{\rho}{2} \sum_i (\widehat{\text{rgt}}_i)^2 \right)$$
 
@@ -121,7 +120,7 @@ $$\mathcal{L}_{\text{Pay}} = -\frac{1}{|\mathcal{D}|}\sum_{d} \left( \sum_i p_i 
 
 **阶段二 Auction-based Post-training** ：引入竞价、奖励模型、支付网络，三子任务交替：(1) 奖励模型用真实反馈训多任务 BCE，冻结构成评估器；(2) **Policy Gradient** —— 非自回归策略梯度，边际贡献奖励 $r_{y_i} = \sum b_j \hat{r}_j^{\text{pctr}} - \sum_{y_j \in \mathcal{S}^*_{-i}} b_j \hat{r}_j^{\text{pctr}}$，损失 $-\sum r_{y_i} \log z_{y_i}$；(3) 支付网络用 Lagrangian 最小化 ex-post regret。
 
-> **Analysis:** EGA 的核心价值是把「竞价机制」从外部规则变成生成模型内部可微的一部分——Token 级竞价引导分配、POI 级支付网络保证 IC。相对 OneRec 的差异在于引入竞价信号、IC 约束与排列感知。局限：RQ-VAE 与 Enc-Dec 针对单一场景，难统一跨场景；标准 Transformer 输入受限 $O(L^2)$ 难处理数万长序列；Beam Search 生成大量无效候选增延迟。这催生了 GPR。
+> EGA 用竞价引导分配，再单独学习支付。样本上的遗憾很小，仍可能遗漏更有利的申报。跨场景建模、长历史和无效候选带来的计算成本也是下一节要解决的问题。
 
 ---
 
@@ -173,21 +172,19 @@ EGA 标准 Beam Search 生成大量无效候选（预算耗尽、定向不匹配
 
 **Trie 树约束。** 依用户画像与广告投放约束（年龄/定向/预算/地域）过滤出有效广告子集 $\mathcal{X}_{\text{valid}}$，提取各自 3 层语义 ID 构建 Trie 前缀树。解码第 $l$ 层时只从 Trie 当前节点子集合采样，而非全码本（$W=1024$），搜索空间从 $W^3$ 缩到 $|\mathcal{X}_{\text{valid}}|$。
 
-**价值动态调整束宽。** 标准 Beam Search 固定束宽 $B$；GPR 依 HTE 价值动态调整：
+**根据价值分配搜索预算。** GPR 用 HTE 的估值调节束宽。为了手算，下面自拟一条指数规则，先求每个前缀的连续预算。
 
-$$B_{\text{next}}(a^l) = \max\left(B_{\text{min}}, B_{\text{base}} \times \exp\left(\frac{v^l - \bar{v}}{\tau}\right)\right)$$
+$$b(a^l) = \max\left(B_{\text{min}}, B_{\text{base}} \times \exp\left(\frac{v^l - \bar{v}}{\tau}\right)\right)$$
 
-价值远高于均值的分支获更宽束宽探索更多，低价值分支提前收缩。实际效果：推理延迟从 150ms 降至 80ms（降 47%）、有效候选占比从 40% 升至 95%、Top-1 准确率提升 3.2%。
+设合法子节点有 $m$ 个，执行宽度 $B_{\text{next}}=\min(m,B_{\max},\lfloor b\rfloor)$。按估值从高到低保留这么多条，平分时按编号从小到大。若 $m=0$ 就停止。延迟、有效率和命中率需用相同流量与硬件实测。
 
 ![价值引导的 Trie Beam Search：解码中内嵌约束与价值](../images/part8-gpr-beamtrie.svg)
 
-左：Trie 前缀树按用户画像与投放约束过滤出有效广告子集，解码只在合法子节点上展开，搜索空间从 $W^3$ 缩到 $|\mathcal{X}_{\text{valid}}|$；右：每层用 HTE 价值估计动态调整束宽——高价值分支被保留、低价值被剪枝。
+第 6 章的两层例子中，下架的 B 无法入树。这里换成三层广告 ID，每一层都从 1 到 1024。广告 A、B、D 分别为 `[341,567,89]`、`[341,567,102]`、`[812,420,10]`。C 超出投放区域。根节点只留一支，之后每个前缀最多留两支。根的两个子节点得分为 0.82 和 0.40，先写出能到达的叶子。
 
-下面用交互演示感受生成式检索的 Beam Search 解码：从根节点出发，每层在（受 Trie 约束的）候选 Token 间展开分支，HTE 价值高的分支被保留、低价值被剪枝，最终输出有效广告语义 ID 序列。点击「下一步」观察逐层展开。
+<iframe title="在三层广告前缀树中筛选可投放广告" src="../viz/part8-beamsearch.html?embed&vizId=part8-beamsearch" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
-<iframe src="../viz/part8-beamsearch.html?embed&vizId=part8-beamsearch" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
-
-注意每一步的「剪枝」：未通过 Trie 约束（如地域不符）或 HTE 价值过低的候选在生成早期就被丢弃，这正是 GPR 把「合法性」与「价值」做成解码硬约束、把延迟砍掉近一半的关键。
+结果为 A、B。C 从未入树，D 合法，但在根节点的价值比较中被剪去。演示固定了各步预算，练习 8.3.4 再用指数规则求预算。
 
 ### 多阶段训练策略
 
@@ -210,11 +207,11 @@ GPR 全量上线微信视频号广告，相对级联系统：GMV 与 CTCVR 提�
 
 ---
 
-## ⚠️ Common Mistakes in 8.3
+## 8.3 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
-| 1 | 忽略广告的经济学约束 | 「广告也只优化点击率」 | 广告主会博弈出价，需 IC/IR | 用支付网络 + ex-post regret 保 IC |
+| 1 | 只优化点击率 | 忽略策略性出价 | 申报会影响分配与支付 | 检查 IR 并寻找获利谎报 |
 | 2 | POI 与创意拼接生成 | 「6 个 Token 拼一起自回归」 | 易生成 POI-创意不匹配组合 | 概率分解为先 POI 后创意 |
 | 3 | Token 竞价用 avg 聚合 | 「取广告集平均竞价」 | 高竞价信号被低竞价稀释 | 用 max 聚合突出高价值 Token |
 | 4 | 直接按生成概率支付 | 「p_i ∝ z(a_i^j)」 | 不可微且难保 IC | 分配/支付解耦，独立支付网络 |
@@ -225,29 +222,29 @@ GPR 全量上线微信视频号广告，相对级联系统：GMV 与 CTCVR 提�
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | 三重约束 | IC/IR、POI+创意联合、分配支付解耦 | 广告相对推荐/搜索独有的经济学挑战 |
 | EGA | 双解码器 + Token 级 max 竞价 + POI 级支付网络 | 竞价机制与生成模型深度统一 |
-| ex-post regret + Lagrangian | 采样近似 regret，对偶更新 λ | 近似保证 IC、平衡收益 |
+| 事后遗憾 | 采样最大值为下界 | 对偶更新在收益和激励间权衡 |
 | 排列感知奖励 | Self-Attention 建模位置外部性 | 广告非独立，point-wise 预估失效 |
 | GPR | 四类 Token + RQ-Kmeans+ + HHD + 价值引导 Trie Beam Search | 跨场景、超长序列的统一广告生成 |
 | HEPO | token 级 + item 级层次化策略梯度 | 低方差、精细控制、快速收敛 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: 为什么 EGA 的 Token 竞价用 max 而非 avg？**
-> A: 一个语义 Token 可能对应多个广告，其中若有高竞价者，生成该 Token 就有高商业价值，应提升其概率。avg 会把高竞价信号被同组低竞价广告稀释，max 突出价值峰。
+> 答　一个语义 Token 可能对应多个广告，其中若有高竞价者，生成该 Token 就有高商业价值，应提升其概率。avg 会把高竞价信号被同组低竞价广告稀释，max 突出价值峰。
 
 **Q2: 分配与支付为何必须解耦？**
-> A: 若直接按生成概率支付，概率不可微、且「赢家诅咒」使广告主压价。解耦后，分配用竞价引导生成（可微 Softmax），支付用独立网络学 IC 函数（Sigmoid 保 IR），才可能用数学约束近似保证 IC。
+> 支付率经 Sigmoid 限定后，支付不超过出价。如实申报时这有助于满足 IR。要判断是否值得谎报，还要比较不同申报下的效用。
 
 **Q3: GPR 的 Trie Beam Search 相比标准 Beam Search 好在哪？**
-> A: 标准 Beam Search 在完整码本 $W^3$ 上展开，生成大量无效候选（预算耗尽/定向不符/地域限制）需后处理。Trie 依约束预过滤有效广告，解码早期就只走合法分支；再依 HTE 价值动态调束宽，延迟降 47%、有效候选占比升至 95%。
+> Trie 先排除无效前缀，HTE 再把计算预算分给有潜力的合法分支。预算过小也可能错过好广告。
 
-### 🔗 前后关联
+### 前后关联
 
 - **8.1** （端到端生成式推荐）的语义 ID / Enc-Dec / RL 对齐是 EGA、GPR 的方法基础。
 - **8.2** （端到端生成式搜索）的强约束检索（KHQE、约束 Beam Search）与 GPR 的 Trie 约束解码一脉相承。
@@ -256,26 +253,22 @@ GPR 全量上线微信视频号广告，相对级联系统：GMV 与 CTCVR 提�
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 8.3.1 — Token 级竞价聚合** 🟢 Easy
+**练习 8.3.1 — Token 级竞价聚合** 基础
 
 某语义 Token $a^j$ 对应 3 个广告，竞价分别为 $b_1=2.0, b_2=0.5, b_3=3.0$。求 (a) max 聚合下的 Token 竞价 $b(a^j)$；(b) 若改用 avg 聚合结果是多少；(c) 为何 max 更合理？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 直接套聚合公式。
+**思路** 直接套聚合公式。
 
 - (a) $b(a^j) = \max(2.0, 0.5, 3.0) = 3.0$。
 - (b) avg = $(2.0+0.5+3.0)/3 = 5.5/3 \approx 1.83$。
 - (c) 该 Token 含一个高竞价广告（$b=3.0$），生成它商业价值高，max 把概率质量集中到这个价值峰；avg 被 $b=0.5$ 稀释，弱化了高竞价信号——这正是 max 的设计动机。
 
-**Key points:**
+**要点**
 - max 突出价值峰，avg 平滑掉极端值。
 - 生成式广告的竞价聚合本质是「多对多」映射的处理策略。
 
@@ -283,18 +276,18 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 8.3.2 — 支付率与 IR 约束** 🟢 Easy
+**练习 8.3.2 — 支付率与 IR 约束** 基础
 
 某广告主申报竞价 $b_i=5.0$，支付网络输出支付率 $\hat{p}_i=0.6$。求实际支付 $p_i$，并判断是否满足个体理性（IR）约束 $p_i \leq b_i$。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** $p_i = \hat{p}_i \cdot b_i$。
+**思路** $p_i = \hat{p}_i \cdot b_i$。
 
 $p_i = 0.6 \times 5.0 = 3.0$。因 Sigmoid 保证 $\hat{p}_i \in [0,1]$，有 $p_i = 0.6 \times 5.0 \leq 5.0 = b_i$，满足 IR 约束。
 
-**Key points:**
+**要点**
 - 支付率经 Sigmoid 天然落在 [0,1]，故 $p_i \leq b_i$ 自动成立。
 - IR 是广告主参与拍卖的基本前提（不会付超过出价）。
 
@@ -302,61 +295,44 @@ $p_i = 0.6 \times 5.0 = 3.0$。因 Sigmoid 保证 $\hat{p}_i \in [0,1]$，有 $p
 
 ---
 
-**Problem 8.3.3 — ex-post regret 直觉** 🟡 Medium
+**练习 8.3.3 — ex-post regret 直觉** 进阶
 
-广告主 $i$ 真实估值 $v_i=10$，如实出价 $b_i=10$ 时支付 $p_i=4$、pCTR=0.5，效用 $u=(10-4)\times0.5=3$。若谎报 $b'_i=6$，新支付 $p'_i=2$、pCTR 不变，效用 $u'=(10-2)\times0.5=4$。求 ex-post regret $\text{rgt}_i$，并说明该机制是否近似满足 IC。
+估值为 10，出价 10 时支付 4，改报 6 时支付 2。两种情况下点击率均为 0.5。求事后遗憾的下界，判断 IC。若第三种申报效用为 5 呢？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** regret = 谎报最大收益 − 如实收益。
+如实申报的效用为 $(10-4)\times0.5=3$，改报 6 得到 $(10-2)\times0.5=4$。事后遗憾至少为 $4-3=1$，这已反驳 IC。只有这两个选项时，最大值恰为 1。
 
-$\text{rgt}_i = \max_{b'_i}\{u_i(v_i; b'_i, \boldsymbol{b}_{-i}) - u_i(v_i; v_i, \boldsymbol{b}_{-i})\} = 4 - 3 = 1 > 0$。
-
-该机制 **不满足** IC：广告主通过谎报（压低出价）获得了更高效用（4 > 3），存在正 regret。EGA 的目标正是通过 Lagrangian 优化把 $\widehat{\text{rgt}}_i$ 压到接近 0——本例中支付网络需调整，使如实出价成为最优策略。
-
-**Key points:**
-- $\text{rgt}_i=0$ 是 IC 成立的判据。
-- 正 regret 意味着机制可被博弈，需支付网络学习修正。
+增加第三个选项，最大值至少为 $5-3=2$。判断 $\epsilon$-IC 要规定申报范围和容许误差。若 $\epsilon<2$，新例子就足以反驳它。
 
 </details>
 
 ---
 
-**Problem 8.3.4 — 价值引导束宽** 🔴 Hard
+**练习 8.3.4 — 价值引导束宽** 挑战
 
-Beam Search 第 $l$ 层某 Token 价值 $v^l=0.8$，当前所有分支平均价值 $\bar{v}=0.5$，温度 $\tau=0.3$，基础束宽 $B_{\text{base}}=8$，最小束宽 $B_{\text{min}}=2$。求该分支下一层束宽 $B_{\text{next}}$。若另一分支 $v^l=0.45$（低于均值），其束宽又是多少？
+Beam Search 第 $l$ 层某 Token 价值 $v^l=0.8$，当前所有分支平均价值 $\bar{v}=0.5$，温度 $\tau=0.3$，基础束宽 $B_{\text{base}}=8$，最小束宽 $B_{\text{min}}=2$。求该分支下一层束宽 $B_{\text{next}}$。若另一分支 $v^l=0.45$（低于均值），其束宽又是多少？ 设上限为 32，两个分支各有 40 个合法子节点。若只剩一个呢？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 套价值动态调整公式。
+- 价值 0.8 时，$b=\max(2,8e^1)\approx21.746$，向下取整并应用上限后保留 21 条。
+- 价值 0.45 时，$b=\max(2,8e^{-1/6})\approx6.772$，保留 6 条。
 
-分支 1（$v^l=0.8$）：
-$\exp((0.8-0.5)/0.3) = \exp(1.0) \approx 2.718$
-$B_{\text{next}} = \max(2, 8 \times 2.718) = \max(2, 21.7) = 21.7$
-
-分支 2（$v^l=0.45$）：
-$\exp((0.45-0.5)/0.3) = \exp(-0.167) \approx 0.846$
-$B_{\text{next}} = \max(2, 8 \times 0.846) = \max(2, 6.77) = 6.77$
-
-**答：** 高价值分支束宽扩大到约 21.7（探索更多），低价值分支收缩到约 6.77（但仍保 $B_{\text{min}}=2$ 不被完全抛弃）。
-
-**Key points:**
-- 价值越高分支束宽越宽，实现「高价值深探、低价值早收」。
-- $B_{\text{min}}$ 保证即使低价值也保留少量探索，避免过早错过。
+只有一个合法子节点时，两支都只能保留 1 条。最小预算 2 无法创造额外的合法节点。
 
 </details>
 
 ---
 
-**🏆 Challenge: 设计广告端到端落地论证**
+**挑战题 · 设计广告端到端落地论证**
 
 某本地生活平台广告系统当前是「召回→排序→创意→竞价→分配」五级级联，跨视频/信息流/搜索三场景各训一模型。请写约 170 字论证：引入 GPR 类端到端生成式架构时，(1) 四类 Token 如何统一三场景；(2) 相比 EGA，GPR 在超长序列与推理效率上靠哪两个设计突破；(3) 需警惕什么新风险？
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
-(1) 四类 Token（U/O/E/I）把视频、信息流、搜索的内容与广告都用同一套语义体系表示，跨场景行为形成连贯时间线，破数据孤岛与模型碎片化。(2) 超长序列靠 HSD 的 Hybrid Mask + MoR 递归推理与 Q-Former 式压缩；推理效率靠价值引导 Trie Beam Search 在解码早期过滤无效候选，延迟降近半。(3) 新风险：HHD 架构与 Thinking-Refining 范式代码量为 EGA 2 倍以上、训练成本高；端到端黑盒可解释性差，bad case 难定位（需 Thinking Tokens 可视化、HTE 分层价值输出缓解）。
+(1) 四类 Token（U/O/E/I）把视频、信息流、搜索的内容与广告都用同一套语义体系表示，跨场景行为形成连贯时间线，破数据孤岛与模型碎片化。(2) 超长序列靠 HSD 的 Hybrid Mask + MoR 递归推理与 Q-Former 式压缩；推理效率靠价值引导 Trie Beam Search 在解码早期过滤无效候选。(3) 分层解码增加训练和诊断难度，可逐层记录被剪去的前缀和 HTE 分数，定位丢失候选的步骤。
 
 </details>

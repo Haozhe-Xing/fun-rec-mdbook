@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~50 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # OneTrans: Unifying Sequence Modeling and Feature Interaction
 
-> 📝 **Before You Continue:** You have read [7.4 RankMixer](./rankmixer.md) (compute efficiency within the model). This chapter goes further — tearing down the architectural wall between the "sequence modeling module" and the "feature interaction module", doing end-to-end joint optimization with a single Transformer backbone and reusing LLM system optimizations.
+> You have read [7.4 RankMixer](./rankmixer.md) (compute efficiency within the model). This chapter goes further — tearing down the architectural wall between the "sequence modeling module" and the "feature interaction module", doing end-to-end joint optimization with a single Transformer backbone and reusing LLM system optimizations.
 
 RankMixer solved the GPU utilization problem through hardware-aware design, but the overall recommendation system architecture remains fragmented. Mainstream industrial recommenders widely adopt the **encode-then-interaction** paradigm: a sequence modeling module (DIN, LONGER) encodes the behavior sequence into a fixed-length vector, which is then concatenated with non-sequential features and fed into a feature interaction module (such as RankMixer) to learn high-order crossings.
 
@@ -98,11 +97,16 @@ The Pyramid Stack exploits this: **layer by layer, reduce the number of query to
 - **Keys and Values**: still computed from all $L$ tokens, preserving full context
 - **Queries**: computed only from the $L'$ tokens in $\mathcal{Q}$
 
-The attention output keeps only the positions corresponding to $\mathcal{Q}$, shrinking sequence length from $L$ to $L'$. Across layers, use decreasing $L'$ (e.g., 1190 → 595 → 297 → … → 12), forming a pyramid-style hierarchy.
+Keep outputs for the trailing queries. Here each layer halves its current length, rounding down. To end at 12 NS tokens instead, one could use 1190 → 595 → 297 → 148 → 12, changing the last reduction.
 
 ![Pyramid Stack: shrink query tokens layer by layer, distilling information into the tail NS-tokens](../images/part7-onetrans-pyramid.svg)
 
-Each layer's queries take only the tail $L'$ tokens (including NS-tokens); Keys/Values use all tokens; sequence length halves layer by layer, progressively distilling information toward the tail.
+| Layer | Input, K and V lengths | Q and output lengths |
+|---|---|---|
+| 1 | 1190 | 595 |
+| 2 | 595 | 297 |
+| 3 | 297 | 148 |
+| 4 | 148 | 74 |
 
 Two core benefits:
 
@@ -150,11 +154,11 @@ Another key advantage of the unified architecture is **overall scalability**. A 
 
 From RankMixer to OneTrans, recommendation architecture evolution shows two clear directions: hardware-aware computation design solves GPU utilization, and a unified modeling framework breaks the walls of module fragmentation. Together they lay the foundation for recommendation systems to move toward large-scale, scalable intelligence.
 
-> 💡 **Key Insight:** This chapter closes Part 7 — from HSTU validating the Scaling Law, to GenRank probing the essence, MTGR reconciling features, RankMixer optimizing hardware, and OneTrans unifying the architecture. From the five angles of architecture, training, features, hardware, and unification, the five works jointly prove: recommendation systems are no longer the "exception" to deep learning scaling.
+> This chapter closes Part 7 — from HSTU validating the Scaling Law, to GenRank probing the essence, MTGR reconciling features, RankMixer optimizing hardware, and OneTrans unifying the architecture. From the five angles of architecture, training, features, hardware, and unification, the five works jointly prove: recommendation systems are no longer the "exception" to deep learning scaling.
 
 ---
 
-## ⚠️ Common Mistakes in 7.5
+## Common mistakes in 7.5
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -168,7 +172,7 @@ From RankMixer to OneTrans, recommendation architecture evolution shows two clea
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -178,7 +182,7 @@ From RankMixer to OneTrans, recommendation architecture evolution shows two clea
 | Cross-Request KV Cache | S-side KV reused across candidates/requests | Complexity near $O(1)$ (relative to candidates) |
 | Essence of unified modeling | Single Transformer backbone, jointly optimized | Overall scalability, forming a unified Scaling Law |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: What is the biggest difference between OneTrans and RankMixer?**
 > A: RankMixer focuses on compute efficiency within the model (Token Mixing replacing attention, 45% MFU) but still treats sequence and features as separable inputs; OneTrans goes further, unifying sequence events and non-sequential features into a token sequence, jointly modeled inside one Transformer, and reuses LLM system optimizations such as KV Caching.
@@ -189,7 +193,7 @@ From RankMixer to OneTrans, recommendation architecture evolution shows two clea
 **Q3: Why can the Pyramid Stack discard intermediate tokens?**
 > A: Recommendation only needs the final ranking score — unlike LLMs, it does not need per-position predictions. Causal attention makes information converge toward the tail; keeping the tail $L'$ queries (including NS-tokens) with KV using all tokens cuts compute dramatically without losing historical information.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **7.1 (HSTU)** — M-FALCON first proposed using KV caching to decouple history from candidates; OneTrans's Cross-Request KV Caching extends that idea on a unified architecture.
 - **7.4 (RankMixer)** — its hardware efficiency is the base that makes OneTrans's unified architecture scalable; together they point toward "recommendation models as first-class GPU citizens".
@@ -199,10 +203,6 @@ From RankMixer to OneTrans, recommendation architecture evolution shows two clea
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 7.5.1 — Paradigm Identification** 🟢 Easy
 
 Determine whether each description belongs to "encode-then-interaction (separated)" or "OneTrans (unified)":
@@ -210,7 +210,7 @@ Determine whether each description belongs to "encode-then-interaction (separate
 - (b) Behavior events and non-sequential features are all tokens, jointly attending at every layer of the same Transformer
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Grasp "does it keep full sequence tokens, and do both types interact within the same layer".
 
@@ -230,7 +230,7 @@ Determine whether each description belongs to "encode-then-interaction (separate
 How does parameter organization differ between S-tokens and NS-tokens in OneTrans? Why this design instead of sharing everything?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Map directly to Mixed Parameterization.
 
@@ -248,20 +248,17 @@ How does parameter organization differ between S-tokens and NS-tokens in OneTran
 
 **Problem 7.5.3 — Pyramid Complexity** 🟡 Medium
 
-For a sequence of length $L$, a standard Transformer's attention complexity is $O(L^2 d)$. The Pyramid Stack takes the tail $L'$ as queries per layer (let $L'=L/2$), with KV using all $L$. With 4 stacked layers ($L$ halving from 1190 down to about 12), what fraction of the standard Transformer's total attention compute (same 4 layers, full length throughout) does the Pyramid roughly cost?
+Start with $L=1190$ and halve the query count four times. Ignore rounding and count only attention score entries. What fraction of four full layers is needed when K and V use each layer’s input? What if they always have length 1190?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
-**Approach:** Each Pyramid layer's attention is $O(LL'd)$; each standard layer is $O(L^2 d)$.
+The last layer has $1190/16=74.375$ queries before rounding (74 in the table). Multiply queries by keys in each layer. The baseline is $4L^2$.
 
-**Estimate (KV fixed at full length $L$):** the Pyramid layers' query lengths are about $L/2, L/4, L/8, L/16$, so the 4-layer total is $\propto L\cdot(L/2+L/4+L/8+L/16) = \frac{15}{16}L^2 \approx 0.94L^2$. Compared with the standard 4 layers' $4L^2$, this is roughly **1/4**.
+- Shrinking K and V gives $(1/2+1/8+1/32+1/128)/4=16.6015625\%$.
+- Fixed K and V give $(1/2+1/4+1/8+1/16)/4=23.4375\%$.
 
-**In practice even lower:** each layer's KV sequence $L$ also shrinks with depth, so each layer costs $\propto L_{\text{cur}}\cdot L'_{\text{cur}}$, which is smaller than the formula above; the true ratio is slightly below $0.94/4 \approx 0.23$.
-
-**Key points:**
-- The point is not the exact multiple but the square-to-linear order drop from "shrinking queries layer by layer".
-- At inference you can give the order-of-magnitude conclusion: significantly below the standard Transformer.
+For a fixed depth, proportional reductions still cost $O(L^2)$. With a constant query cap independent of input length, the score matrix in that layer grows linearly with key count.
 
 </details>
 
@@ -272,7 +269,7 @@ For a sequence of length $L$, a standard Transformer's attention complexity is $
 A request has $C=500$ candidates, $L_S=1000$ sequence tokens, $L_{NS}=50$. The traditional per-candidate sequence computation is about $O(C\cdot L_S)$; OneTrans with Cross-Candidate KV Caching is about $O(L_S + C\cdot L_{NS})$. By about how many times do the orders of magnitude differ?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Substitute and estimate (ignoring the constant $d$).
 
@@ -293,7 +290,7 @@ A request has $C=500$ candidates, $L_S=1000$ sequence tokens, $L_{NS}=50$. The t
 Within 150 words, drawing on the five works in Part 7, describe the four characteristics your ideal "scalable recommendation ranking engine" should have (one each from paradigm, features, hardware, and architectural unification).
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 The four characteristics: (1) paradigm — user-level autoregressive sequence modeling (the essence of HSTU/GenRank); (2) features — retain cross-feature compatibility (MTGR's hybrid paradigm); (3) hardware — unify into matrix multiplications, 45% MFU (RankMixer hardware-aware); (4) architectural unification — a single Transformer backbone jointly modeling sequence and feature interaction + KV Caching (OneTrans). These correspond exactly to the combined direction of Part 7's five works.
 

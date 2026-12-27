@@ -1,20 +1,19 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~38 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Exploring Autonomous Reasoning
 
-> 📝 **Before You Continue:** Finish [9.2](./reasoning-framework.md) on OneRec-Think first — its reasoning capability depends heavily on hand-designed scaffolding and templates. The question this chapter asks is: can we **do away with these human designs** and let the model learn to think on its own?
+> Read [9.2](./reasoning-framework.md) to distinguish demonstrations from rewards.
 
-OneRec-Think uses a three-stage framework to make the model "think before recommending," but careful readers will notice: its reasoning capability largely **depends on human design**. Whether it's the predefined prompt templates of the reasoning scaffolding ("analyze user → evaluate candidates → generate recommendation") or the multi-task objectives of item alignment, all were carefully constructed by researchers based on their understanding of the recommendation scenario. It's like handing a student a detailed step-by-step solution template — the student can follow it, but can hardly be said to truly "understand," let alone explore autonomously on entirely new problems.
+OneRec-Think uses demonstrations for activation and reinforcement learning for enhancement. Consider a limitation of demonstrations. If teachers always show the same profile, judgment and recommendation sequence, students may seldom try alternatives.
 
 This dependence creates three deep problems: **limited reasoning paths** (templates constrain the thinking space), **knowledge bottlenecks of the teacher model** (human understanding may be biased or incomplete), and **scalability challenges** (designing a template set per scenario is costly). The root cause is that OneRec-Think is essentially **Imitation Learning** — learning from human-designed reasoning examples. Genuine intelligence should have the capacity for **Exploratory Learning**: autonomously discovering strategies through trial and error guided by a goal and feedback. That is the philosophy of **Reinforcement Learning (RL)**.
 
 After reading this chapter, you will be able to:
 
-- **Explain** why OneRec-Think counts as imitation learning, and the three major limitations of relying on hand-crafted templates
+- Explain three limitations of relying on fixed demonstrations
 - **Describe** RecZero's pure reinforcement learning scheme: Think-before-Recommendation template + rule-based reward + GRPO
 - **Recount** RecZero's emergent capabilities: hierarchical reasoning, negative-signal utilization, cross-domain transfer, and more
 - **Compare** the RecOne hybrid paradigm: cold-start SFT (including aligned/misaligned samples) + RL, and how it balances efficiency with performance ceilings
@@ -24,11 +23,11 @@ After reading this chapter, you will be able to:
 
 ## 9.3.0 From Imitation to Autonomy: A Paradigm Shift
 
-**RecZero** marks a significant shift in the reasoning paradigm: **from supervised reasoning dependent on human knowledge, toward autonomous reasoning driven by task objectives**. It poses a bold question: can a model, **without any teacher guidance or reasoning templates**, learn how to think purely by interacting with the recommendation environment?
+RecZero dispenses with step-by-step teacher demonstrations. Designers still specify the response format and reward. Within these constraints the model explores different rationales and receives feedback on prediction error.
 
 Imagine dropping an LLM that has never seen a recommendation task into a live environment: the system shows the user's history and item metadata, and the model outputs recommendations; after each recommendation it receives a reward signal (e.g., the gap between the recommendation and the true rating). The reward is the model's only learning signal — it doesn't know what "good reasoning" looks like, nor does any example tell it to analyze the user before evaluating items; it must discover on its own which ways of thinking yield higher rewards.
 
-### 🧠 Mental Model: The Climber and the Safety Framework
+### The Climber and the Safety Framework
 
 > The Think-before-Recommendation template is like a generic framework given to a mountaineer: "first observe the terrain, then choose a route, then assess risks, finally act" — it prescribes the steps and their order, but **how to observe and which route to choose are entirely up to the climber**. RecZero provides enough structure to guide the direction of exploration while leaving enough freedom for the model to discover scenario-specific optimal strategies.
 
@@ -86,7 +85,7 @@ After extensive interaction, RecZero exhibits a range of capabilities (not acqui
 - **Context-sensitive reasoning adjustment**: with sparse history (cold start), it falls back to popularity-based conservative predictions; with rich history, it performs deep personalized analysis.
 - **Cross-domain transfer of reasoning patterns**: "distinguishing theme from style" learned in books transfers to "distinguishing story theme from cinematographic style" in movies — evidence that it has learned a **general reasoning meta-strategy**.
 
-> **Analysis:** The advantage of pure RL is complete autonomy with no teacher bottleneck; the cost is **inefficient exploration early in training** — discovering effective reasoning patterns from a random state by trial and error is expensive in compute and data. This motivates RecOne's hybrid paradigm.
+> Without teacher examples, early learning may require more trials. RecOne starts with a small set of demonstrations before learning from outcome rewards.
 
 ---
 
@@ -117,21 +116,23 @@ RecOne reveals a deep insight: **supervised learning and reinforcement learning 
 
 ![The evolution of autonomous reasoning paradigms: from imitation to autonomy](../images/part9-autonomous-spectrum.svg)
 
-> 💡 **Key Insight:** True intelligence is not memorization but reasoning; not imitation but understanding; not following rules but creating strategies. When recommendation acquires autonomous reasoning, it is no longer a passive filter but an active intelligent assistant — understanding deep needs, weighing multi-dimensional objectives, explaining decisions, and continuously learning from feedback.
+> Two rationales that predict the same rating earn the same error reward. That reward alone cannot tell us which explanation is more trustworthy.
 
 The interactive demo below recaps the full evolution from "implicit prediction" to "explicit autonomous reasoning":
 
-<iframe src="../viz/part9-think.html?embed&vizId=part9-think" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+For a true rating of 2, what rewards do predictions 4 and 3 earn? Negative absolute error gives −2 and −1, favoring the second.
+
+<iframe title="Compare training signals across reasoning methods" src="../viz/part9-think.html?embed&vizId=part9-think" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 Click "Next Step" or "Autoplay" and watch how the recommender model departs from the semantic gap, passes through "knowing the items" (LC-Rec/PLUM), "learning to think" (OneRec-Think), and "exploring on its own" (RecZero), and arrives at "hybrid refinement" (RecOne).
 
 ---
 
-## ⚠️ Common Mistakes in 9.3
+## Common mistakes in 9.3
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
-| 1 | Assuming OneRec-Think is already autonomous reasoning | "OneRec-Think explores reasoning autonomously" | It relies on hand-crafted templates/teacher knowledge — essentially imitation learning | Distinguish: imitation (9.2) vs autonomy (RecZero) |
+| 1 | Calling the whole method imitation | Missing enhancement | OneRec-Think also uses RL | Identify supervision at each stage |
 | 2 | Treating the RecZero template as supervision | "The template prescribes what to write at each step" | The template only fixes step order; content is entirely explored by the model | Template = structural guidance, not content supervision |
 | 3 | Ignoring the exploration inefficiency of pure RL | Training a large model from scratch with RecZero directly | Massive wasted exploration early on; high cost | Use RecOne cold start + RL for efficiency |
 | 4 | Equating cold start with traditional distillation | "RecOne uses millions of teacher samples" | Only thousands to tens of thousands of high-quality (including misaligned) samples | Small but high-quality, leaving room for RL optimization |
@@ -140,17 +141,17 @@ Click "Next Step" or "Autoplay" and watch how the recommender model departs from
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
 | Limits of imitation learning | Template constraints / teacher bottleneck / hard to scale | Motivates autonomous reasoning |
-| RecZero pure RL | Framework + free exploration, reward r=−\|y−ŷ\|, GRPO | Reasoning evolves autonomously without any human knowledge |
+| RecZero pure RL | Explore within a given format and use GRPO with reward $r=-\lvert y-\hat y\rvert$ | Compare prediction errors across reasoning paths. Ratings of 2 and 4 give −2 in either order. |
 | Emergent capabilities | Hierarchical / negative signals / context sensitivity / cross-domain transfer | Proves RL can learn general reasoning meta-strategies |
 | RecOne hybrid | Cold-start SFT (aligned + misaligned) + RL | 60% efficiency gain, outperforms RecZero, 40–50% cost |
 | Complementary essence | Supervision gives the "language," reinforcement gives the "wisdom" | Framework first, refinement after — the optimal path |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: RecZero has no teacher — how does it know whether reasoning is good?**
 > A: It uses only task feedback $r = -|y_{\text{true}} - y_{\text{pred}}|$. The reward evaluates only the final rating, but gradients backpropagate through the whole reasoning — reasoning that is systematically more accurate gets reinforced. No "good reasoning" examples are needed.
@@ -161,38 +162,34 @@ Click "Next Step" or "Autoplay" and watch how the recommender model departs from
 **Q3: Why are misaligned samples useful?**
 > A: They preserve teacher reasoning that was "right in approach but wrong in the last step," replacing the final rating with the correct value. They teach the model to distill useful information and correct it rather than rejecting the whole line of thought — like a teacher grading homework: "the approach is right, the last step slipped."
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **9.1** (semantic alignment) — all these methods are built on the semantic index representation; autonomous reasoning doesn't change the representation, it changes "how the representation is used to make decisions."
-- **9.2** (OneRec-Think) — this chapter is its evolution toward "removing hand-crafted templates": imitation → pure autonomy → hybrid.
+- **9.2** compares supervision across stages of OneRec-Think.
 - **10.x** (diffusion models) — the next chapter switches to a different technical thread — using diffusion's generation/denoising capability for data augmentation and diversity, complementary to the reasoning paradigm.
 
 ---
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 9.3.1 — Paradigm Classification** 🟢 Easy
 
 Determine which paradigm each statement describes (imitation learning / pure reinforcement learning / hybrid paradigm):
-- (a) Using predefined prompt templates to guide the model through "user profile → candidate evaluation → recommendation"
+- (a) A teacher supplies full reasoning demonstrations and the model learns to reproduce them
 - (b) No teacher at all; the model explores reasoning autonomously guided only by rating-error rewards
 - (c) First SFT on a few high-quality (including misaligned) samples, then autonomous refinement with GRPO
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Match against the definitions of the three paradigms.
 
-- (a) Imitation learning (OneRec-Think, hand-crafted templates)
+- (a) Imitation learning, with teacher demonstrations as targets.
 - (b) Pure reinforcement learning (RecZero)
 - (c) Hybrid paradigm (RecOne)
 
 **Key points:**
-- Imitation = human knowledge; pure RL = autonomous without knowledge; hybrid = framework first, refinement after.
+- Format rules organize the answer, demonstrations show a process and rewards evaluate outcomes.
 
 </details>
 
@@ -203,7 +200,7 @@ Determine which paradigm each statement describes (imitation learning / pure rei
 A rollout predicts rating $y_{\text{pred}}=4$ while the true rating is $y_{\text{true}}=2$. Compute RecZero's reward $r$, and explain how the gradient affects the reasoning.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Apply the rule-based reward formula.
 
@@ -224,7 +221,7 @@ $$r = -|y_{\text{true}} - y_{\text{pred}}| = -|2 - 4| = -2$$
 A teacher model predicts rating 4 for a user-item pair whose true rating is also 4 (aligned sample); for another pair it predicts 5 while the true rating is 3 (misprediction). Write out the form each of these two samples takes in RecOne's cold-start set (using the $\mathcal{D}_{\text{align}}$ / $\mathcal{D}_{\text{misalign}}$ notation, with explanation).
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Classify by the aligned/misaligned definitions.
 
@@ -244,7 +241,7 @@ A teacher model predicts rating 4 for a user-item pair whose true rating is also
 You are designing RecOne-style training for music recommendation. Write out: ① which two types of samples the cold-start stage uses and their approximate scale; ② which algorithm and reward the RL stage uses; ③ what gains you expect over using RecZero directly, in terms of "training cost" and "final performance." Cite concrete numbers.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Apply the RecOne hybrid paradigm.
 
@@ -265,7 +262,7 @@ You are designing RecOne-style training for music recommendation. Write out: ①
 This chapter notes that autonomous reasoning is still confined to "single-step decisions" (predicting a rating given history and a target item), while real recommendation is "sequential decision-making" (each recommendation affects subsequent behavior and long-term value must be considered). In no more than 200 words, argue: if RecZero were extended to sequential decision-making, how would its reward function $r=-|y_{\text{true}}-y_{\text{pred}}|$ need to change? Also identify one "reasoning faithfulness" risk.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Modification: the single-step immediate-error reward must be replaced by a **sequence-level cumulative reward** (e.g., long-term interaction value or total session duration over multiple steps), with a discount factor to balance immediate vs long-term value. Risk: reasoning autonomously formed by RL is the product of black-box optimization and may be "post-hoc rationalization" rather than a true reflection of the decision basis, making faithfulness hard to verify — requiring constraints from evidence such as beam-search consistency or interleaved reasoning. This echoes the faithfulness discussion in 9.2 and the open problem at the end of this chapter.
 </details>

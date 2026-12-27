@@ -1,48 +1,19 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~32 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Greedy-Based Re-ranking
 
-> 📝 **Before You Continue:** Please finish the scoring function $f$ in [Part 3 Ranking](../part3-ranking/README.md) first, and understand how the ranking stage outputs a relevance score (e.g., a predicted CTR) for every candidate. This chapter stands right after that stage, optimizing the "score-sorted" list on its last mile.
+A ranker puts five candidates in order, A through E. There are three places. A and B have been picked, but E, the lowest-ranked item, gets the third place. As you work through the example, watch **whose score falls most when B joins the list**.
 
-Picture this: the ranking model confidently hands over a list whose top ten entries are ten nearly identical "sci-fi action movies." Judged position by position, every score is high and every item is relevant; but stitched into a single list, users immediately feel aesthetic fatigue. This is the real pain point re-ranking addresses — **homogenized ranking output**.
+## 4.1.0 An item score and a list serve different purposes
 
-Re-ranking sits at the very end of the "retrieval → ranking → re-ranking" funnel. Its job is not to recompute accuracy one more time, but to answer a trickier question: **holding relevance steady, how do we make the whole list deliver the best experience?** Greedy algorithms — with their intuitive ideas, efficient computation, and easy implementation — have become a first-choice strategy for diversity, novelty, and similar problems at the re-ranking stage. They usually **do not depend on complex model training**; instead, working from predefined rules or objective functions, they build the final list by repeatedly taking the current best option (greedy selection).
+A video on tree traversal is useful to you. Would a second copy with a different cover be as useful? A score for each video in isolation can miss that repetition.
 
-This chapter takes a deep dive into two classic greedy re-ranking algorithms: **Maximal Marginal Relevance (MMR)** and the **Determinantal Point Process (DPP)**.
+![The first list concentrates on one topic. The second makes room for others.](../images/part4-homogenization.svg)
 
-After reading this chapter, you will be able to:
-
-- **Explain** the "homogenization" phenomenon in ranking output, and the two kinds of cost it inflicts on user experience and ecosystem efficiency
-- **Write out** MMR's marginal gain formula, and hand-compute a top-k list on a given similarity matrix with the greedy procedure
-- **Describe** how DPP measures set-level diversity with the geometric intuition that "determinant = volume"
-- **Derive** the DPP kernel matrix $L = \text{Diag}(r)\cdot S \cdot \text{Diag}(r)$, and articulate how the relevance term and the diversity term are fused
-- **Distinguish** the essential difference and applicable scenarios of MMR (heuristic linear combination) versus DPP (precise control in a determinant framework)
-- Complete 4 leveled practice problems to consolidate hand-computation and code implementation of the two algorithms
-
----
-
-## 4.1.0 Motivation for Re-ranking: Homogenized Ranking Output
-
-The goal of a ranking model is usually to maximize point-wise accuracy (e.g., predicted CTR). When its output is sorted by descending score, the head items tend to be highly similar — back-to-back products from the same category, videos in the same style, content from the same author. This **homogenization** is no accident; it is the inevitable by-product of point-wise optimization. It directly causes two major problems:
-
-1. **Degraded user experience**: users develop aesthetic fatigue while browsing, their interest decays faster, and content they might otherwise click gets skipped because they have "seen too much of the same kind."
-2. **Lost system efficiency**: high-quality long-tail content is under-exposed, platform ecosystem diversity declines, creator motivation suffers, and the supply side is damaged in the long run.
-
-![Homogenization of the ranking output: a highly similar head, a suppressed long tail](../images/part4-homogenization.svg)
-
-The left side of the figure above is the list the ranking stage spits out directly — ten slots of highly similar content (same-colored blocks clumped together). The right side is the list re-ranking aims to deliver — keeping high relevance while making category, style, and author more varied. The core mission of re-ranking is to break this deadlock of "relevant but repetitive."
-
-> 💡 **Key Insight:** What re-ranking pursues is not "Pareto optimality of relevance" but **"Pareto optimality of relevance and diversity"** — trading a tolerable loss in accuracy for a leap in the experience of the whole list.
-
-### 🧠 Mental Model: The Buffet Layout
-
-> Think of the recommendation list as a buffet spread. The ranking stage is a chef who "picks the most crowd-pleasing dish every time": the result is all braised pork — every plate is popular, but nobody can eat ten plates of meat. Re-ranking is a chef who knows how to compose a menu: while keeping a few signature dishes (high relevance), they interleave cold dishes, soups, and desserts (diversity), so the whole table is tasty without being cloying.
-
----
+Reranking can account for how much a candidate resembles earlier picks. We will use MMR to make one choice at a time and DPP to look at a whole set of vectors. For a course you want to finish in order, sequence may matter more than variety.
 
 ## 4.1.1 Maximal Marginal Relevance Re-ranking (MMR)
 
@@ -61,14 +32,14 @@ The symbols mean:
 - $\text{Sim}(i,j)$: the similarity between items $i$ and $j$ (0~1)
 - $\lambda$: the trade-off parameter ($0 \leq \lambda \leq 1$)
 
-$\lambda$ is MMR's "soul knob":
+$\lambda$ sets the relative weight of the two terms.
 
 - $\lambda \to 1$: degenerates into pure ranking order (relevance only, no diversity)
 - $\lambda \to 0$: forces diversity first (possibly at the cost of relevance)
 
 ![MMR greedy selection: each step balances relevance against the similarity penalty with respect to the already-selected list](../images/part4-mmr-greedy.svg)
 
-> 💡 **Key Insight:** MMR's clever move is defining "diversity" as **a similarity penalty against things already selected**. The more an item resembles the selected ones, the lower its marginal gain. The greedy process therefore naturally steers away from content that "collides" with what it has already picked.
+> MMR's clever move is defining "diversity" as **a similarity penalty against things already selected**. The more an item resembles the selected ones, the lower its marginal gain. The greedy process therefore naturally steers away from content that "collides" with what it has already picked.
 
 ### Sliding-Window Optimization
 
@@ -105,9 +76,11 @@ Take $\lambda=0.7$ and walk through the greedy process:
    - E: $0.7\times 0.75 - 0.3\times\max(0.3,\ 0.4) = 0.525 - 0.12 = 0.405$
    - Pick **E** (score=0.405); set $S=\{A,B,E\}$.
 
-The final sequence is **[A, B, E]**. Compared with the pure ranking order [A, B, C], the three items sit in a more varied web of similarity relations, and diversity improves markedly (the source reports a gain of about 37%).
+![B joins the list. D loses its lead over the other two remaining choices, and E moves ahead.](../images/mmr-third-pick.svg)
 
-> **Analysis:** MMR's strengths are that it is **intuitive, interpretable, and free of training cost**, and the knob $\lambda$ lets business owners directly tune the relevance-versus-diversity balance. But the costs are clear too: (1) it is a **greedy local optimum** with no global guarantee; (2) the diversity penalty uses only "the similarity to the single most similar selected item" ($\,$max$)$, a **pairwise approximation** that cannot capture the redundancy when three similar items pile up — exactly the fundamental limitation DPP addresses in the next section.
+**How did E overtake D?** D has similarity 0.1 to A but 0.7 to the newly selected B. Its penalty rises by `0.3 × (0.7 − 0.1) = 0.18`. E loses only 0.03. Their relevance scores stayed fixed. The list they would join changed.
+
+The final list is **[A, B, E]**. Average the three pairwise similarities. The original [A, B, C] gives `(0.2 + 0.8 + 0.1) / 3 ≈ 0.367`. The new list gives `(0.2 + 0.3 + 0.4) / 3 = 0.300`. The price of less overlap was replacing C, with relevance 0.85, by E, with relevance 0.75.
 
 ### Code Implementation
 
@@ -118,9 +91,11 @@ def MMR_Reranking(
     """Greedy MMR-based re-ranking, with sliding-window optimization."""
     candidates = list(item_pool)
     S = []
-    if not candidates:
+    if k <= 0 or not candidates:
         return S
     # Step 1: pick the item with the highest ranking score
+    if not 0 <= lambda_param <= 1 or (window_size is not None and window_size <= 0):
+        raise ValueError("Invalid weight or window")
     first = max(candidates, key=lambda x: x.rel)   # ← KEY LINE: the first item must be the most relevant
     S.append(first)
     candidates.remove(first)
@@ -134,7 +109,7 @@ def MMR_Reranking(
             score = lambda_param * item.rel - (1 - lambda_param) * max_sim  # ← KEY LINE
             if score > best_score:
                 best_score, best_item = score, item
-        if best_item:
+        if best_item is not None:
             S.append(best_item)
             candidates.remove(best_item)
         else:
@@ -154,9 +129,9 @@ Suppose we compute pairwise item similarity via cosine similarity, with each ite
 
 Geometrically, a matrix determinant is the "signed volume" of the hyper-parallelepiped spanned by the matrix's column vectors. In the matrix $S$, if the column vectors are **linearly dependent** (two vectors collinear in 2D, three vectors coplanar in 3D), the vectors "collapse" into a lower-dimensional space and $\det(S)=0$. Conversely, if they are linearly **independent**, the space they span has no redundancy.
 
-> 💡 **Key Insight:** **A larger determinant ↔ more "orthogonal" columns ↔ less similar items ↔ higher diversity**; a smaller determinant ↔ more collinear vectors ↔ lower diversity. This is the geometric intuition behind measuring diversity with a determinant.
+> **A larger determinant ↔ more "orthogonal" columns ↔ less similar items ↔ higher diversity**; a smaller determinant ↔ more collinear vectors ↔ lower diversity. This is the geometric intuition behind measuring diversity with a determinant.
 
-![Determininant = spanned volume: the more orthogonal the vectors, the larger the volume and the higher the set's diversity](../images/part4-dpp-determinant.svg)
+![Determinant = spanned volume: the more orthogonal the vectors, the larger the volume and the higher the set's diversity](../images/part4-dpp-determinant.svg)
 
 Consider a concrete example. Suppose there are 4 items: $a=$ a sci-fi action movie, $b=$ a sci-fi comedy, $c=$ a costume romance, $d=$ a costume mystery, with the similarity matrix:
 
@@ -169,9 +144,9 @@ $$S_{a,b} = \begin{pmatrix} 1 & 0.9 \\ 0.9 & 1 \end{pmatrix}, \quad S_{b,d} = \b
 Their determinants are:
 
 - $|S_{a,b}| = 1\times1 - 0.9\times0.9 = 0.19$
-- $|S_{b,d}| = 1\times1 - 0.1\times0.1 = 0.81$
+- $|S_{b,d}| = 1\times1 - 0.1\times0.1 = 0.99$
 
-The results confirm the intuition: $\{b,d\}$ crosses genres and is nearly orthogonal — a large determinant (0.81) and high diversity; $\{a,b\}$ is same-genre and highly collinear — a small determinant (0.19) and low diversity.
+The results confirm the intuition: $\{b,d\}$ crosses genres and is nearly orthogonal — a large determinant (0.99) and high diversity; $\{a,b\}$ is same-genre and highly collinear — a small determinant (0.19) and low diversity.
 
 ### Fusing Relevance and Diversity: The Kernel Matrix
 
@@ -215,7 +190,7 @@ So the objective DPP ultimately optimizes also reduces to the form of a **releva
 
 $$\log |L_{R_u}| = \theta \sum_{i \in R_u} \log r_{u,i}^2 + (1-\theta) \log |S|$$
 
-> **Analysis:** On the surface, DPP's optimization objective is the same "linear combination of relevance + diversity" as MMR's. But the **key difference** is this: MMR's diversity penalty looks only at "the pairwise similarity to the most similar selected item" (the max term), a **pairwise approximation**; while DPP's $\det(L)$, through the volume semantics of the determinant, characterizes the mutual repulsion among all items in the subset **at once, jointly**, and can precisely express the stacked redundancy of three or more similar items.
+> On the surface, DPP's optimization objective is the same "linear combination of relevance + diversity" as MMR's. But the **key difference** is this: MMR's diversity penalty looks only at "the pairwise similarity to the most similar selected item" (the max term), a **pairwise approximation**; while DPP's $\det(L)$, through the volume semantics of the determinant, characterizes the mutual repulsion among all items in the subset **at once, jointly**, and can precisely express the stacked redundancy of three or more similar items.
 
 ### Greedy Solving: Cholesky Acceleration
 
@@ -235,7 +210,7 @@ So each selection reduces to:
 
 $$j = \arg\max_{i \in Z \setminus Y_g} \log(d_i^2)$$
 
-This means each round only needs to maintain and update each candidate's $c_i$ and $d_i^2$ to pick the best in $O(1)$, avoiding recomputing the whole block determinant — the key to DPP running in real time on industrial-scale candidate sets.
+Caching the residual gain gives constant-time access to one score. Finding the largest of n scores still takes a scan.
 
 **Algorithm flow:**
 1. **Initialize**: $c_i = []$, $d_i^2 = L_{ii}$, $j = \arg\max_{i\in Z}\log(d_i^2)$, $Y_g = \{j\}$.
@@ -248,16 +223,25 @@ This means each round only needs to maintain and update each candidate's $c_i$ a
 **Code implementation:**
 
 ```python
+import math
+import numpy as np
+
 def DPP_Reranking(item_pool, k, kernel_matrix, epsilon=1e-10):
     """Greedy DPP-based re-ranking (Cholesky-accelerated)."""
     n = len(item_pool)
     if n == 0 or k <= 0:
         return []
+    k = min(n, k)
+    kernel_matrix = np.asarray(kernel_matrix, dtype=float)
+    if kernel_matrix.shape != (n, n) or epsilon <= 0:
+        raise ValueError("Check kernel dimensions and epsilon")
     cis = np.zeros((k, n))          # stores the c_i vectors
     di2s = np.copy(np.diag(kernel_matrix))  # stores d_i^2
     selected = []
     # Step 1: pick the item with the largest d_i^2 (highest relevance first)
     j = int(np.argmax(di2s))        # ← KEY LINE: start from the largest kernel diagonal
+    if di2s[j] < epsilon:
+        return []
     selected.append(j)
     while len(selected) < k and len(selected) < n:
         k_cur = len(selected) - 1
@@ -268,6 +252,7 @@ def DPP_Reranking(item_pool, k, kernel_matrix, epsilon=1e-10):
         eis = (elements - np.dot(ci_opt, cis[:k_cur, :])) / di_opt  # ← KEY LINE
         cis[k_cur, :] = eis
         di2s -= np.square(eis)      # update d_i^2 = d_i^2 - e_i^2
+        di2s[selected] = -np.inf
         j = int(np.argmax(di2s))    # next, pick the largest log(d_i^2)
         if di2s[j] < epsilon:
             break
@@ -283,14 +268,23 @@ def create_kernel_matrix(item_pool, sim_func):
         for j in range(n):
             if i != j:
                 S[i, j] = sim_func(item_pool[i], item_pool[j])
+    if not np.isfinite(S).all() or not np.allclose(S, S.T, rtol=0, atol=1e-10):
+        raise ValueError("Expected finite symmetric similarities")
+    S = (S + S.T) / 2
+    if n and np.linalg.eigvalsh(S)[0] < -1e-10:
+        raise ValueError("Similarity matrix is not positive semidefinite")
     return r.reshape((n, 1)) * S * r.reshape((1, n))  # ← KEY LINE: fuse relevance and diversity
 ```
 
-> **Analysis:** DPP's complexity beats "brute-force subset enumeration"; Cholesky acceleration brings each selection down to roughly an $O(n)$ update. It **controls set-level diversity precisely**, and suits scenarios with high diversity-quality requirements and medium candidate sizes (e.g., a final re-ranking over the top 50~200 ranking candidates). The costs: building and maintaining the kernel matrix, sensitivity to similarity quality; and it is still a **greedy local optimum** with no guarantee of a globally maximal determinant.
+Use a symmetric positive semidefinite kernel in candidate order. In round t, updating n candidates requires dot products of length about t. Selecting k items takes $O(nk^2)$ time, excluding kernel construction. If no independent direction remains, the routine may stop before it has k items.
+
+The eigenvalue check costs $O(n^3)$ for this small example. At scale, construct a Gram matrix directly. Compare two symmetric matrices with unit diagonals. A 2×2 matrix with off-diagonal −0.5 has eigenvalues 0.5 and 1.5, so it qualifies. A 3×3 matrix with upper off-diagonals 0.9, 0.9, 0 has determinant $1-2(0.9)^2=-0.62$, so it fails.
 
 The interactive demo below lets you see for yourself: given candidates and similarities, how MMR and DPP pick a list step by step, and how $\lambda / \theta$ shape the result.
 
-<iframe src="../viz/part4-dpp.html?embed&vizId=part4-dpp" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+Two unit vectors with dot product $s$ have Gram determinant $1-s^2$. Increasing the dot product from 0 to 0.9 lowers it from 1 to 0.19. Which pair is more diverse at equal quality?
+
+<iframe title="Compare candidate subsets using DPP determinants" src="../viz/part4-dpp.html?embed&vizId=part4-dpp" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 Drag the "trade-off parameter" slider and click "Next" to watch the greedy selection unfold step by step, and compare how MMR's linear penalty and DPP's determinant-volume view lead to different final lists.
 
@@ -311,29 +305,29 @@ Having learned both methods, let's nail down their essential differences in one 
 | Computational cost | Very low (pairwise similarities) | Medium (kernel matrix + Cholesky acceleration) |
 | Best-fit scenarios | Large candidate sets, lightweight and interpretable requirements, fast launches | Medium candidate sets, high diversity-quality requirements |
 
-> 💡 **Key Insight:** The two share the **same objective shape** (a relevance + diversity trade-off) but differ in **implementation philosophy**: MMR is a **heuristic** where "humans write the rules and greed executes them"; DPP is a **probabilistic framework** that "strictly defines diversity through determinant geometry." When your diversity need is only "don't be too repetitive," MMR suffices; when you need **precise control of set-level diversity** (e.g., exhibition curation, feed deduplication), DPP is the more reliable choice.
+> The two share the **same objective shape** (a relevance + diversity trade-off) but differ in **implementation philosophy**: MMR is a **heuristic** where "humans write the rules and greed executes them"; DPP is a **probabilistic framework** that "strictly defines diversity through determinant geometry." When your diversity need is only "don't be too repetitive," MMR suffices; when you need **precise control of set-level diversity** (e.g., exhibition curation, feed deduplication), DPP is the more reliable choice.
 
-### 🧠 Mental Model: Jigsaw vs. Box-Packing
+### Jigsaw vs. Box-Packing
 
 > MMR is like "each time picking the puzzle piece **most different from what's already assembled**" — it only looks at how the new piece fits the current boundary, a local heuristic. DPP is like "measuring the **total volume** the whole box of pieces could span before deciding which ones to keep" — it weighs the mutual overlap among all pieces at once, a global measure taken from the set as a whole.
 
 ---
 
-## ⚠️ Common Mistakes in 4.1
+## Common mistakes in 4.1
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
 | 1 | Treating re-ranking as a rerun of ranking | "Can't re-ranking just recompute CTR?" | Ranking seeks point-wise accuracy; re-ranking seeks list-level experience — different objectives | The re-ranking goal is Pareto optimality of relevance × diversity |
 | 2 | Setting $\lambda$ in the wrong direction | Wanting diversity but setting $\lambda=0.95$ | $\lambda\to1$ degenerates to pure relevance, no diversity | For diversity, lower $\lambda$ (e.g., 0.3~0.7) |
 | 3 | Believing MMR captures high-order redundancy | Assuming MMR already handles "three similar items" | MMR only uses $\max\text{Sim}$ — it looks at just the single most similar item | Leave high-order redundancy to DPP's determinant |
-| 4 | Ignoring similarity quality | Computing Sim on unnormalized features | Similarities outside [0,1] break DPP's positive semi-definiteness and MMR's penalty scale | Normalize first / use cosine similarity |
+| 4 | Confusing similarity requirements | Checking only the range | Entries in [0,1] can still yield a negative eigenvalue | Use a symmetric PSD kernel for DPP and tune the MMR penalty to the score scale |
 | 5 | Forgetting to multiply relevance into the DPP kernel | Using only the similarity matrix $S$ as $L$ | The relevance term is lost; you select "very different but irrelevant" junk | You must use $L=\text{Diag}(r)S\text{Diag}(r)$ |
 
 ---
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -345,7 +339,7 @@ Having learned both methods, let's nail down their essential differences in one 
 | Cholesky acceleration | Pick $j=\arg\max\log(d_i^2)$ | Makes DPP feasible in real time |
 | MMR vs. DPP | Pairwise approximation vs. set-level precision | Determines method selection |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Must re-ranking come after ranking? Can we do re-ranking alone?**
 > A: Re-ranking's input is "a candidate list that already carries relevance scores," so it inherently depends on ranking (or retrieval) producing candidates first. Doing only re-ranking while skipping ranking amounts to hard-picking from a pool with no quality ordering — the payoff is limited.
@@ -356,7 +350,7 @@ Having learned both methods, let's nail down their essential differences in one 
 **Q3: Is DPP's determinant always better than MMR's result?**
 > A: When you need precise set-level diversity, DPP wins; but MMR is lighter, more interpretable, and easier to tune. For small candidate sets and fast launches, MMR often delivers better cost-effectiveness. There is no absolute winner — it depends on the constraints.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **4.2** (personalized re-ranking) steps beyond "hand-crafted objective functions," letting PRM/PRS learn list optimality end-to-end from data.
 - **3.x** (ranking) supplies the relevance scores $r_i$ and the candidates that MMR/DPP need.
@@ -367,16 +361,12 @@ Having learned both methods, let's nail down their essential differences in one 
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 4.1.1 — Spotting the Re-ranking Motivation** 🟢 Easy
 
 A short-video app's ranking output has its top 5 entries all being "same-genre skits from the same comedy creator," and users swipe away after watching 2. Identify which problem at the re-ranking stage this reflects, and give one corresponding cost of each kind.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Attribute it with the "homogenization" framework from 4.1.0.
 
@@ -407,7 +397,7 @@ Given 4 candidate items with their Rel scores and similarity matrix (only the up
 Take $\lambda=0.6$ and use greedy MMR to select the top-3 list (list each candidate's $MR$ value in every round and the item chosen).
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Apply the formula $MR(i)=\lambda\text{Rel}(i)-(1-\lambda)\max_{j\in S}\text{Sim}(i,j)$, with $1-\lambda=0.4$.
 
@@ -430,7 +420,7 @@ Final top-3: **[A, B, D]**. Note how C is heavily penalized for being highly sim
 Three items have relevance $r=[0.9, 0.7, 0.5]^T$ and similarity matrix $S=\begin{bmatrix}1&0.8&0.2\\0.8&1&0.6\\0.2&0.6&1\end{bmatrix}$. Write out the DPP kernel matrix $L=\text{Diag}(r)S\text{Diag}(r)$, and state the value and meaning of $L_{2,3}$.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Element-wise, $L_{ij}=r_i r_j S_{ij}$.
 
@@ -463,7 +453,7 @@ $$
 A feed product has 200 ranking candidates, requires re-ranking latency < 20ms, and the business insists "there must never be 3 consecutive items from the same author." Write an argument for whether MMR (with an added "same-author penalty" rule) or DPP should be preferred. State your trade-offs and the necessary engineering adaptations.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Weigh latency, controllability, and diversity semantics: with 200 candidates and <20ms, DPP's kernel matrix and Cholesky remain feasible but lean heavy; "no 3 consecutive items from the same author" is a **hard business constraint** — MMR accommodates rules easily (inject a strong author-dimension penalty into the similarity or penalty term), while encoding the constraint into DPP's kernel matrix is cumbersome. The conclusion usually leans toward MMR + business rules, or DPP with post-hoc constraint enforcement. Argument pivots: interpretability, latency, expressibility of constraints.
 

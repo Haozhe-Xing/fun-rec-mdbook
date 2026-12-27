@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="560" viewBox="0 0 680 560" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-incrementality-title svga-incrementality-desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="svga-incrementality-title">Measuring incremental conversions with a holdout</title>
+  <desc id="svga-incrementality-desc">Two randomized groups of equal size record 120 and 80 conversions. Estimated lift is 40. The attribution rule credits 60 conversions, 20 more than the estimated lift.</desc>
+  <defs>
+    <marker id="svga-incrementality-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#2563EB"/>
+    </marker>
+    <filter id="svga-incrementality-shadow" x="-10%" y="-20%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="680" height="560" fill="#F8FAFC"/>
+
+  <text x="24" y="42" font-size="18" font-weight="700" fill="#1E293B">How many extra conversions?</text>
+  <text x="24" y="62" font-size="12" fill="#475569">Split users at random into two equal groups. Keep the observation window fixed.</text>
+
+  <rect x="432" y="30" width="10" height="10" rx="2" fill="#DBEAFE" stroke="#2563EB"/>
+  <text x="448" y="40" font-size="12" fill="#475569">Test</text>
+  <rect x="522" y="30" width="10" height="10" rx="2" fill="#D1FAE5" stroke="#059669"/>
+  <text x="538" y="40" font-size="12" fill="#475569">Lift</text>
+  <rect x="600" y="30" width="10" height="10" rx="2" fill="#EDE9FE" stroke="#7C3AED"/>
+  <text x="616" y="40" font-size="12" fill="#475569">Base</text>
+
+  <rect x="24" y="80" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0" filter="url(#svga-incrementality-shadow)"/>
+  <rect x="36" y="91" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="104" font-size="13" fill="#1E293B">For equal groups, subtract the holdout count from the treatment count to estimate lift.</text>
+
+  <rect x="24" y="140" width="302" height="322" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="166" font-size="14" font-weight="600" fill="#1E3A8A">Treatment group · Ads enabled</text>
+  <rect x="48" y="184" width="254" height="50" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-incrementality-shadow)"/>
+  <text x="175" y="206" font-size="13" font-weight="600" fill="#1E3A8A" text-anchor="middle">Show the ad</text>
+  <text x="175" y="223" font-size="12" fill="#475569" text-anchor="middle">Hold other conditions fixed</text>
+  <line x1="175" y1="234" x2="175" y2="243" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-incrementality-arrow)"/>
+
+  <text x="78" y="284" font-size="12" fill="#475569" text-anchor="middle">Count</text>
+  <rect x="118" y="304" width="114" height="120" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <rect x="118" y="244" width="114" height="60" rx="8" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <text x="175" y="270" font-size="13" font-weight="600" fill="#065F46" text-anchor="middle">Lift 40</text>
+  <text x="175" y="288" font-size="12" fill="#475569" text-anchor="middle">Extra conversions</text>
+  <text x="175" y="356" font-size="13" font-weight="600" fill="#5B21B6" text-anchor="middle">Base 80</text>
+  <text x="175" y="374" font-size="12" fill="#475569" text-anchor="middle">Expected anyway</text>
+  <text x="175" y="448" font-size="13" font-weight="700" fill="#1E293B" text-anchor="middle">120 total</text>
+
+  <rect x="242" y="276" width="66" height="106" rx="8" fill="#FEF3C7" stroke="#F59E0B"/>
+  <text x="275" y="299" font-size="12" font-weight="600" fill="#92400E" text-anchor="middle">Ad gets</text>
+  <text x="275" y="317" font-size="12" font-weight="600" fill="#92400E" text-anchor="middle">60 credits</text>
+  <text x="275" y="341" font-size="12" fill="#92400E" text-anchor="middle">Under the</text>
+  <text x="275" y="359" font-size="12" fill="#92400E" text-anchor="middle">credit rule</text>
+  <path d="M242 350 C236 350 238 274 232 274" fill="none" stroke="#D97706" stroke-width="1.5" stroke-dasharray="5 5"/>
+
+  <rect x="354" y="140" width="302" height="322" rx="12" fill="#EDE9FE" stroke="#DDD6FE"/>
+  <text x="370" y="166" font-size="14" font-weight="600" fill="#5B21B6">Control group · Ads withheld</text>
+  <rect x="378" y="184" width="254" height="50" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" filter="url(#svga-incrementality-shadow)"/>
+  <text x="505" y="206" font-size="13" font-weight="600" fill="#5B21B6" text-anchor="middle">Holdout without the ad</text>
+  <text x="505" y="223" font-size="12" fill="#475569" text-anchor="middle">Estimate the baseline</text>
+  <line x1="505" y1="234" x2="505" y2="243" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-incrementality-arrow)"/>
+
+  <text x="422" y="284" font-size="12" fill="#475569" text-anchor="middle">Count</text>
+  <rect x="448" y="304" width="114" height="120" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="505" y="356" font-size="13" font-weight="600" fill="#5B21B6" text-anchor="middle">Base 80</text>
+  <text x="505" y="374" font-size="12" fill="#475569" text-anchor="middle">Without this ad</text>
+  <text x="505" y="448" font-size="13" font-weight="700" fill="#1E293B" text-anchor="middle">80 total</text>
+
+  <path d="M578 244 L608 244 L608 304 L578 304" fill="none" stroke="#059669" stroke-width="2"/>
+  <text x="618" y="267" font-size="12" font-weight="600" fill="#065F46">Lift</text>
+  <text x="618" y="285" font-size="12" font-weight="600" fill="#065F46">= 40</text>
+
+  <rect x="24" y="480" width="632" height="56" rx="10" fill="#FEF3C7" stroke="#F59E0B"/>
+  <text x="40" y="504" font-size="13" font-weight="600" fill="#92400E">Two estimates</text>
+  <text x="154" y="504" font-size="13" fill="#1E293B">The rule credits 60 conversions to the campaign.</text>
+  <text x="40" y="524" font-size="12" fill="#475569">The test estimates 40 extra conversions, a gap of 20.</text>
+
+  <text x="24" y="554" font-size="12" fill="#64748B">Use consistent definitions, random assignment and enough observations to quantify uncertainty.</text>
+</svg>

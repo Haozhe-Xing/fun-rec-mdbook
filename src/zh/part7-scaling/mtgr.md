@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~50 min read</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">约 50 分钟</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">进阶</span>
 </div>
 
 # MTGR：混合范式建模
 
-> 📝 **Before You Continue:** 已读 [7.2 生成式排序](./generative-ranking.md)。本章承接其末尾的灵魂一问——用户粒度建模的效率优势，是否必然绑定完整生成式 formulation？MTGR 用「混合范式」给出否定答案。
+> 已读 [7.2 生成式排序](./generative-ranking.md)。本章承接其末尾的灵魂一问——用户粒度建模的效率优势，是否必然绑定完整生成式 formulation？MTGR 用「混合范式」给出否定答案。
 
 HSTU 证明推荐可遵循 Scaling Law，GenRank 揭示生成式本质是自回归而非训练范式。两者都朝「纯粹性」演进：用统一序列建模替代碎片化特征工程，用端到端 Transformer 替代异构模块。
 
@@ -67,9 +66,9 @@ $$[\text{User}, \text{Seq}, \text{RealTime}, [\text{Cross}_1, \text{Item}_1], [\
 
 各 token 含义：User tokens（年龄、性别、城市等静态属性）；Sequence tokens（长期行为序列）；RealTime tokens（近期交互）；Candidate tokens（每个候选一个，融合物品+交叉特征）。
 
-这种组织仍保留用户粒度聚合优势：对 $m$ 个候选，历史部分（User+Seq+RealTime）只编码一次，$m$ 个候选 token 并行。复杂度 $O((n+m)^2)$ 而非 $O(m\cdot n^2)$，当 $m\ll n$ 时显著提速。但 MTGR 不再建模完整行为序列，只在候选位置算 loss、预测行为——判别式目标允许候选表示含任意用户—物品交叉信息。
+同一用户的历史只编码一次，$m$ 个候选并行计算。把一个候选简化为一个位置，按稠密注意力矩阵的大小估算，聚合方案为 $O((n+m)^2)$。若基线为每个候选独立重算长为 $n$ 的历史，成本约为 $O(mn^2)$。若已共享历史，节省的工作就会少得多。MTGR 只在候选位置预测行为并计算损失，可直接输入用户与候选的交叉特征。
 
-> 💡 **Key Insight:** MTGR 的哲学是**区分手段和目的**。生成式架构（Transformer+序列建模）是强大的表征手段，但不必服务于生成式目标；用户粒度聚合是高效计算组织，但不必要求完整因果序列。混合范式在保持效率的同时，恢复了判别式建模的灵活性。
+> MTGR 的哲学是**区分手段和目的**。生成式架构（Transformer+序列建模）是强大的表征手段，但不必服务于生成式目标；用户粒度聚合是高效计算组织，但不必要求完整因果序列。混合范式在保持效率的同时，恢复了判别式建模的灵活性。
 
 ---
 
@@ -101,32 +100,26 @@ $$\text{CandidateToken}_i = \text{MLP}(\text{Concat}(\text{Emb}(\text{Item}_i), 
 
 ## 7.3.3 架构创新二：Group Layer Normalization
 
-标准 LayerNorm 在 token 特征维度归一化：$\text{LayerNorm}(x) = (x-\mu)/\sigma \cdot \gamma + \beta$，假设所有 token 共享相同特征分布，用全局参数 $\gamma,\beta$。
+把两行数送进 Transformer。第一行代表用户，特征是 $(1,3)$。第二行代表候选商品，特征是 $(10,30)$。如果把第二行的 30 改成 300，第一行经过 `LayerNorm(2)` 后的结果会变吗？
 
-但 MTGR 下这假设被打破。考虑一个 batch 的 token 序列：
+不会。这里每一行是一个 token，均值和方差都在**这一行的两个特征之间**计算。第一行均值为 2，方差为 1。第二行改动前均值为 20，方差为 100。暂时忽略很小的稳定项，两行在缩放和平移前都得到 $(-1,1)$。
 
-$$[\text{Age}, \text{Gender}, \text{City}, \text{Seq}_1, \ldots, \text{Seq}_{100}, \text{RT}_1, \ldots, \text{RT}_{10}, \text{Cand}_1, \text{Cand}_2, \text{Cand}_3]$$
-
-Age token 激活值可能在 $[-1,1]$（离散人口统计），Sequence token 可能 $[-5,5]$（经更多层累积）。全局 LayerNorm 会算所有 token 均值方差再归一化，导致 Age 被「过度放大」、Sequence 被「过度压缩」。更严重的是 **语义混淆** ：维度 100 在 User token 可能编码「用户活跃度」，在 Candidate token 可能编码「候选热度」，全局归一化把它们混在一起，削弱表达。
-
-MTGR 提出 **Group Layer Normalization（GLN，分组层归一化）** ：按 token 类型分组归一化。
+那它们共享了什么？如果两行通过同一个 LayerNorm 层，用到的是同一组可学习的缩放系数 $\gamma$ 和平移量 $\beta$。MTGR 给不同类型的 token 分别配了一组参数。以四组输入为例：
 
 - Group 1: User tokens
 - Group 2: Sequence tokens
 - Group 3: RealTime tokens
 - Group 4: Candidate tokens
 
-每组内独立算均值方差与归一化参数：
+用 $g(i)$ 表示第 $i$ 个 token 的类型，按组选择参数后，可以把计算写成
 
-$$\text{GLN}(x_i) = \frac{x_i - \mu_{g(i)}}{\sigma_{g(i)}} \cdot \gamma_{g(i)} + \beta_{g(i)}$$
+$$\text{GLN}(x_i) = \frac{x_i-\mu_i}{\sqrt{\sigma_i^2+\epsilon}}\odot \gamma_{g(i)}+\beta_{g(i)}$$
 
-其中 $g(i)$ 是 token $i$ 所属组。
+注意下标。$\mu_i$ 取决于这一行的数据，$\gamma_{g(i)}$ 取决于这一行属于哪一组。比如平移量为零时，给用户组用 $(2,1)$ 做缩放，就会把 $(-1,1)$ 变成 $(-2,1)$。候选组可以仍用 $(1,1)$，结果不变。
 
-![Group LayerNorm：按 token 类型分组独立归一化](../images/part7-mtgr-gln.svg)
+![左侧共用一套缩放和平移参数，右侧按 token 类型分别选取。](../images/part7-mtgr-gln.svg)
 
-左：标准全局 LayerNorm 把所有 token 混在一起，分布与语义相互干扰；右：GLN 按 User/Seq/RT/Cand 四组独立归一化，分布对齐、语义独立。
-
-好处：(1) **分布对齐**——同组 token 语义相近、分布相似，独立归一化稳定训练；(2) **语义独立**——不同组同维度可编码不同信息，参数独立性保证语义独立。GLN 仅在 LayerNorm 上加 group 信息，计算开销可忽略，却承认重要事实： **混合范式中，不同类型信息应在表示空间保持相对独立，而非强行统一**。这原则也体现在 MTGR 其他处（不同组可用不同维度 embedding、不同层处理）——这是统一架构与特征灵活性间的平衡点。
+参见 [MTGR 论文第 4.2 节](https://arxiv.org/html/2505.18654v1#S4.SS2)与[美团技术团队的实现说明](https://tech.meituan.com/2025/05/19/Meituan-Generative-Recommendation.html)。
 
 ---
 
@@ -152,46 +145,46 @@ MTGR 的 **Dynamic Masking（动态掩码）** 用细粒度可见性控制解决
 
 这 mask 不是预固定，而是按每样本 token 实际时间戳 **动态生成**——这就是「Dynamic Masking」名字由来。它避免信息泄露：训练时防模型学虚假因果，推理时允许同请求所有候选并行处理（RealTime 仅含请求前交互、候选相互独立），保持计算效率。Dynamic Masking 是混合范式最后一块拼图，让统一 Transformer 同时处理因果序列（历史）与非因果目标（候选评分），在灵活性与正确性间找到平衡。
 
-> **Analysis:** MTGR 不追求最快训练，而追求**兼容性**——用生成式架构的计算复用（user-level 聚合、$O((n+m)^2)$）换回判别式的交叉特征灵活性。GLN 与 Dynamic Masking 是让异构 token 在同一 Transformer 共存的两个关键技术：前者解决语义空间冲突，后者解决时序/独立性冲突。
+> MTGR 不追求最快训练，而追求**兼容性**——用生成式架构的计算复用（user-level 聚合、$O((n+m)^2)$）换回判别式的交叉特征灵活性。GLN 与 Dynamic Masking 是让异构 token 在同一 Transformer 共存的两个关键技术：前者解决语义空间冲突，后者解决时序/独立性冲突。
 
 ---
 
-## ⚠️ Common Mistakes in 7.3
+## 7.3 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 以为交叉特征可 scale 弥补 | 「去了交叉特征加大模型就补回」 | 美团实验：最大生成式模型仍不如中等 DLRM | 交叉特征是信息缺失，非容量问题 |
 | 2 | 以为 MTGR 仍是纯生成式 | 「MTGR 只是 HSTU 加特征」 | MTGR 只在候选位置算 loss，是判别式目标 | 它是混合范式：生成架构+判别目标 |
 | 3 | 把交叉特征塞进历史序列 | 「把 ctr 当 sequence token」 | 破坏因果性（特征已「看未来」） | 交叉特征属候选 token，非历史 |
-| 4 | 对混合 token 用全局 LayerNorm | 「统一 Transformer 就用标准 LN」 | 不同组分布/语义冲突，互相干扰 | 用 Group LayerNorm 分组归一化 |
+| 4 | 把共享参数理解为共用均值 | 两行用了同一个层 | 误以为改动一行会影响另一行 | 先看归一化的维度，再看参数下标 |
 | 5 | 混合范式沿用 causal mask | 「候选按顺序排，causal 就行」 | 候选间泄露、RealTime 跨曝光泄露 | 用 Dynamic Masking 按时间戳动态生成 |
 
 ---
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | 生成式代价 | 纯生成式禁用候选交叉特征，性能难补 | 引出混合范式必要性 |
 | 判别式本质 | $p(a\|u,i)$，$u$ 可依赖 $i$ | 交叉特征是条件统计，生成式难表达 |
 | 混合范式 | 生成架构 + 判别目标，候选含交叉特征 | 效率与灵活性兼得 |
-| Group LayerNorm | 按 User/Seq/RT/Cand 分组归一化 | 解决异构 token 语义冲突 |
+| Group LayerNorm | 每组学习一套缩放和平移参数 | 不同类型可分别调整同一维特征 |
 | Dynamic Masking | 静态全可见/动态按时间戳因果/候选对角 | 解决信息泄露与独立性 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: MTGR 和 HSTU 最核心的区别是什么？**
-> A: HSTU 是纯生成式（建模完整行为序列联合分布、自回归）；MTGR 是混合范式——用生成式架构做判别式排序，只在候选位置算 loss，候选 token 可含交叉特征。一句话：HSTU 生成行为序列，MTGR 判别候选行为。
+> 答　HSTU 是纯生成式（建模完整行为序列联合分布、自回归）；MTGR 是混合范式——用生成式架构做判别式排序，只在候选位置算 loss，候选 token 可含交叉特征。一句话：HSTU 生成行为序列，MTGR 判别候选行为。
 
 **Q2: 为什么交叉特征不能放进历史序列？**
-> A: 交叉特征（如「用户对该候选类目的历史偏好」）是针对当前候选计算的，放进序列就等于让历史「看到未来」候选，破坏因果性。MTGR 把它作为候选 token 的一部分，与历史解耦。
+> 答　交叉特征（如「用户对该候选类目的历史偏好」）是针对当前候选计算的，放进序列就等于让历史「看到未来」候选，破坏因果性。MTGR 把它作为候选 token 的一部分，与历史解耦。
 
 **Q3: GLN 相比标准 LayerNorm 多花多少算力？**
-> A: 几乎可忽略——只是在 LayerNorm 上增加 group 索引，按组独立算均值方差。代价极小，却避免了异构 token 的分布/语义相互干扰，训练稳定性显著提升。
+> 隐藏层宽度为 $d$ 时，一套缩放和平移参数共 $2d$ 个数，四套就有 $8d$ 个数。每个 token 只用其中一套。对运行时间的影响还取决于实际怎样组织数据。
 
-### 🔗 前后关联
+### 前后关联
 
 - **7.2（生成式排序）** 末尾的灵魂一问由本章直接回答：效率优势不必绑定完整生成式 formulation。
 - **7.4（RankMixer）** 同样处理异构特征，但走 hardware-aware 路线（Token Mixing + Per-Token FFN），可对照 GLN 的思路。
@@ -199,27 +192,23 @@ MTGR 的 **Dynamic Masking（动态掩码）** 用细粒度可见性控制解决
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 7.3.1 — 范式辨析** 🟢 Easy
+**练习 7.3.1 — 范式辨析** 基础
 
 判断以下陈述更贴近 HSTU/GenRank（纯生成式）还是 MTGR（混合范式）：
 - (a) 在候选位置算 loss，候选 token 包含「用户对该类目历史点击率」
 - (b) 建模完整行为序列 $[\Phi_0,a_0,\ldots]$ 的联合分布，自回归预测
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 抓住「是否在候选位置用判别式目标 + 是否含交叉特征」。
+**思路** 抓住「是否在候选位置用判别式目标 + 是否含交叉特征」。
 
 - (a) **MTGR** ：候选含交叉特征、只在候选算 loss，是判别式目标。
 - (b) **HSTU/GenRank** ：纯生成式联合分布建模 + 自回归。
 
-**Key points:**
+**要点**
 - 混合范式 = 生成架构 + 判别目标。
 - 交叉特征的存在是 MTGR 的标志。
 
@@ -227,20 +216,20 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 7.3.2 — 复杂度对比** 🟢 Easy
+**练习 7.3.2 — 复杂度对比** 基础
 
-对 $n=1000$ 历史 token、$m=200$ 候选，HSTU 式逐候选独立评分复杂度约 $O(m\cdot n^2)$，MTGR 聚合后约 $O((n+m)^2)$。两者数量级相差约多少倍？
+历史长 $n=1000$，有 $m=200$ 个候选。若朴素基线逐个重算历史，按 $mn^2$ 估算，聚合方案按 $(n+m)^2$ 估算。两者的估计量之比是多少？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 代入估算。
+**思路** 代入估算。
 
-- HSTU 式：$m\cdot n^2 = 200 \times 10^6 = 2\times10^8$。
+- 独立重算：$m\cdot n^2 = 200 \times 10^6 = 2\times10^8$。
 - MTGR：$(n+m)^2 = 1200^2 = 1.44\times10^6$。
-- 相差 $\approx 2\times10^8 / 1.44\times10^6 \approx 139$ 倍。
+- 相差 $\approx 2\times10^8 / 1.44\times10^6 \approx 139$ 倍。 这个基线为每个候选重算历史。若使用 7.1 节的 M-FALCON、共享缓存或批处理，要重新计算成本。139 是两种估算的比值，不能当作实测加速比。
 
-**Key points:**
+**要点**
 - 用户粒度聚合让历史只编码一次，候选并行。
 - 这是 MTGR 保留效率的来源。
 
@@ -248,37 +237,33 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 7.3.3 — GLN 动机** 🟡 Medium
+**练习 7.3.3 — GLN 动机** 进阶
 
-为什么对 MTGR 的 token 序列用标准全局 LayerNorm 会有问题？举一个「语义混淆」的具体例子。
+两组的缩放系数分别为 $(1,2)$ 和 $(2,1)$，平移量都是零。两行标准化后都是 $(-1,1)$。它们各输出什么？在这一步，改动候选商品的输入会影响用户这一行吗？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 从分布差异 + 同维度异语义两个角度。
-
-全局 LayerNorm 算所有 token 的均值方差归一化。User token（如 Age）激活范围小（如 $[-1,1]$），Sequence token 经多层累积范围大（如 $[-5,5]$），全局方差被 Sequence 拉高 → Age 被过度放大、Sequence 被过度压缩。更糟的是语义混淆：维度 100 在 User token 编码「用户活跃度」，在 Candidate token 编码「候选热度」，全局归一化把两语义混在一起。
-
-**Key points:**
-- 异构 token 需分组归一化（GLN）。
-- GLN 让每组分布对齐、语义独立。
+逐个坐标相乘，得到 $(-1,2)$ 和 $(-2,1)$。这一步中，两行的数据各自归一化。到了后续的注意力层，如果掩码允许，候选商品的信息才可能影响其他行。
 
 </details>
 
 ---
 
-**Problem 7.3.4 — Dynamic Masking 规则** 🔴 Hard
+**练习 7.3.4 — Dynamic Masking 规则** 挑战
 
 设计一条 Dynamic Masking 规则，处理以下场景：用户 12:00 点候选 A（点击）、12:30 看候选 B（未点）、13:00 点候选 C（点击），三者聚合成一个训练样本，RealTime 含 13:00 点击。预测候选 B（12:30 曝光）时，RT（13:00）应可见吗？为什么？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 套用规则2（动态序列按时间戳因果）。
+**思路** 套用规则2（动态序列按时间戳因果）。
 
 不应可见。RT（13:00）时间戳晚于候选 B 曝光时间（12:30），按规则2「RT$_i$ 对 Cand$_k$ 可见当且仅当 $t_i <$ Cand$_k$ 曝光时间」，13:00 > 12:30，故屏蔽。否则模型偷看 B 之后的行为，造成 **信息泄露** ，学到虚假因果。
 
-**Key points:**
+同样的规则也适用于[第 1 章的时间快照](../part1-introduction/feature-embedding-basics.md)。历史、均值、上架片库都要在计算之前截断。遮住未来的行为向量，无法修复已经混入未来数据的均值。
+
+**要点**
 - Dynamic Masking 按实际时间戳动态生成，防泄露。
 - 候选间（A/B/C）相互独立（规则3），互不可见。
 
@@ -286,12 +271,12 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**🏆 Challenge: 混合范式设计**
+**挑战题 · 混合范式设计**
 
 某业务有强交叉特征（如「用户×时段×类目」三维统计），但想借用生成式架构的 user-level 聚合提速。请写 150 字内，说明你如何用 MTGR 思路设计 token 组织与 mask，并指出必须保留哪两个架构创新。
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
 token 组织：历史（User/Seq/RT）+ 多候选（每候选融合三维交叉特征）聚合。mask：静态序列全可见、RealTime 按时间戳因果、候选间对角屏蔽（Dynamic Masking）。必保留：Group LayerNorm（异构 token 不冲突）+ Dynamic Masking（防泄露/保独立）。这正对应 MTGR 的两个核心架构创新。
 

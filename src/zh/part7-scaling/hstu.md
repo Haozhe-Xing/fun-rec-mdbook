@@ -1,14 +1,13 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~55 min read</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">约 55 分钟</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">进阶</span>
 </div>
 
 # HSTU：Scaling Law 的首次探索
 
-> 📝 **Before You Continue:** 请先建立 [3.1 Wide & Deep](./../part3-ranking/wide-and-deep.md) 的判别式排序认知。本章会反复对比「传统 DLRM 逐候选打分」与「生成式序列建模」的差异——理解前者的瓶颈，才能体会 HSTU 的动机。也建议先读 [6.1 生成式推荐范式](./../part6-gr-basic/) 了解语义 ID 与生成式检索的背景。
+> 请先建立 [3.1 Wide & Deep](./../part3-ranking/wide-and-deep.md) 的判别式排序认知。本章会反复对比「传统 DLRM 逐候选打分」与「生成式序列建模」的差异——理解前者的瓶颈，才能体会 HSTU 的动机。也建议先读 [6.1 生成式推荐范式](./../part6-gr-basic/) 了解语义 ID 与生成式检索的背景。
 
-过去十年，深度学习在 CV 与 NLP 领域疯狂 Scaling：ResNet 把网络深度推到上千层，Transformer 参数量突破万亿，并涌现出惊人的智能行为。它们背后有一个共同规律——**只要架构合适，模型性能会随计算量、数据量、参数量的增加而持续提升，且遵循可预测的幂律关系** ，这就是著名的 **Scaling Law（缩放定律）**。
+扩大模型、增加数据或投入更多算力后，指标会怎样变化？Scaling Law 用实验数据拟合这种关系。不同任务适用的函数可能不同，先要读清坐标和单位。
 
 但推荐系统长期是这个规律的反例。工业界投入巨资精心设计数千个特征、搭建复杂的 DLRM 架构、每天处理数十亿用户数据，性能却很快触顶。增加参数、扩大数据，往往只换来微小甚至为零的收益。问题出在哪？本章将带你从传统 DLRM 的三大瓶颈出发，走到 Meta 用 HSTU 首次验证「推荐也能 Scaling」的完整故事。
 
@@ -33,7 +32,7 @@
 
 最后是 **训练范式限制**。传统 DLRM 采用 **item-level（物品级）建模** ：对每个候选项独立计算评分 $\text{score}(u, i_j)$，每个训练样本只对应一个 $(user, item, action)$ 三元组。这意味着模型每次只能从一个交互中学到一个监督信号，且计算成本随候选规模 **线性增长** ，独立评分机制也无法捕捉候选之间的关联。
 
-> 💡 **Key Insight:** 这三个限制共同作用，让传统 DLRM 的「算力增长曲线」几乎停滞。要突破，需要的不是工程修补，而是**范式的转变**。
+> 这三个限制共同作用，让传统 DLRM 的「算力增长曲线」几乎停滞。要突破，需要的不是工程修补，而是**范式的转变**。
 
 ---
 
@@ -54,7 +53,7 @@ $$[\Phi_0, a_0, \Phi_1, a_1, \ldots, \Phi_{n_c-1}, a_{n_c-1}]$$
 - **排序任务（Ranking）** 对应 $p(a_i | \Phi_0, a_0, \ldots, \Phi_i)$——给定用户历史与当前候选 $\Phi_i$，预测用户会产生什么行为 $a_i$。注意这是 **target-aware（目标感知）** 的：模型先看到候选，再预测行为。
 - **召回任务（Retrieval）** 对应 $p(\Phi_i | \Phi_0, a_0, \ldots, a_{i-1})$——给定历史交互，预测下一个该推荐的物品，更接近传统序列推荐。
 
-### 🧠 Mental Model: 把推荐写成「日记」
+### 把推荐写成「日记」
 
 > 传统 DLRM 像是给每件事单独打分：「小明对视频 A 打 0.8 分，对视频 B 打 0.6 分」。GR 则把推荐写成一篇**日记**：「看了科技博主 A（点赞）→ 看了美食博主 B（收藏）→ …」。模型读完整篇日记，就能预测「接下来你会做什么、想看什么」——而且每读一句，它都同时学到了一个监督信号。
 
@@ -78,23 +77,19 @@ GR 要把这些异构特征统一进序列，需要巧妙设计。对类别型�
 
 左：DLRM 把稀疏/稠密特征分流到不同模块，拼接前信息彼此隔离；右：GR 把所有信息编码进一条统一序列，由单一 Transformer 端到端学习交互。
 
-> ⚠️ **Warning:** 完全放弃数值型特征并非免费。论文消融显示：给 DLRM baseline 也用「仅类别型」配置时，性能显著下降。说明**低算力场景下，精心设计的数值特征仍有价值**。GR 的优势在于用更大容量和更长序列自动学出这些信号——这是「用算力换特征工程」的取舍。
+> ⚠️ **注意** 完全放弃数值型特征并非免费。论文消融显示：给 DLRM baseline 也用「仅类别型」配置时，性能显著下降。说明**低算力场景下，精心设计的数值特征仍有价值**。GR 的优势在于用更大容量和更长序列自动学出这些信号——这是「用算力换特征工程」的取舍。
 
 ---
 
-## 7.1.3 训练效率的飞跃
+## 7.1.3 一次前向能给出多少个预测
 
-统一序列表示不仅带来建模优势，更 **从根本上改变了训练的计算复杂度**。
-
-传统 DLRM：每个样本对应一次交互 $(u,i,a)$，需一次前向传播。若有 $M$ 个交互，就要 $M$ 次前向传播，总计算量 $O(M \cdot C_{\text{forward}})$。
+先不做批处理。假设逐条评分的 DLRM 每次前向处理一次交互，$M$ 条记录共需 $M$ 次前向。
 
 GR 下，一个用户序列 $[\Phi_0, a_0, \ldots, \Phi_{n_c-1}, a_{n_c-1}]$ 总长 $n = 2n_c$。在自回归训练中，它提供 **$n_c$ 个监督信号** （位置 0 后预测 $a_0$，位置 2 后预测 $a_1$……）。关键是： **这 $n_c$ 个预测能在一次前向传播中并行完成**。
 
-Transformer 的 causal mask（下三角掩码）确保位置 $i$ 只能看 $0$ 到 $i-1$；一次前向传播隐式完成所有前缀编码，每个内容 token 后的位置都用于预测对应行为，它们共享同一次前向的中间结果。
+因果掩码让内容位置只能看到自己及之前的 token，预测下一步行为时看不到答案。多个预测共享同一段历史的计算。
 
-总计算量从 $O(M \cdot C_{\text{forward}})$ 降为 $O((M/n_c) \cdot C_{\text{forward}})$——**训练效率提升约 $n_c$ 倍**。用户平均 500 次历史交互时，就提升 500 倍。这意味着 **用同样算力预算，可训练复杂度高一到两个数量级的模型**。
-
-> 💡 **Key Insight:** 这是 GR 突破 Scaling 瓶颈的第一个关键因素——它提供了足够的计算空间去尝试更深的网络、更大的容量。但还不够，还需要一个为推荐场景量身设计的高效架构。
+序列方案只需约 $M/n_c$ 次调用。若单条成本为 $F$，整段成本为 $G$，总成本比为 $G/(n_c F)$。例如 $n_c=500$、$G=100F$ 时，调用数变为原来的 1/500，运算量变为 1/5。实际耗时还受批大小、并行度和内存访问影响。
 
 ---
 
@@ -132,17 +127,19 @@ $$\text{HSTU-Block}(X) = \text{LayerNorm}(X + \text{Gate}(X) \odot \text{Attenti
 
 门控函数 $\text{Gate}(X)$ 是轻量变换。好处：(1) 避免 4 倍隐层的 FFN，减少参数量与算力；(2) 降低激活值内存。后者在工业界极重要——超大 batch size（数万到数十万）下激活内存常成瓶颈。HSTU 把每层激活内存从标准 Transformer 的 33 倍隐层维度降到 14 倍，可在同内存预算下训练更深的网络。
 
-> 📝 **Note:** HSTU 名字里的「Hierarchical」指可用分层 token 表示超高基数类别特征（如物品 ID 拆成多个 sub-token）。但后续研究发现大多数场景 flat 表示已够用，**真正价值在前述三个架构创新**。
+> 📝 **说明** HSTU 名字里的「Hierarchical」指可用分层 token 表示超高基数类别特征（如物品 ID 拆成多个 sub-token）。但后续研究发现大多数场景 flat 表示已够用，**真正价值在前述三个架构创新**。
 
 ![HSTU Block：Pointwise Aggregation + 相对时间偏置 + 门控前馈](../images/part7-hstu-architecture.svg)
 
 一个 HSTU Block：Query/Key/Value 投影后，用 SiLU 逐元素聚合（非 Softmax 归一化）引入相对时间偏置，再由门控投影做残差融合。
 
-> **Analysis:** HSTU 三项创新都围绕「推荐场景的特殊性」——绝对兴趣强度（pointwise）、非均匀时间（rab）、大 batch 内存（门控 FFN）。相比直接套标准 Transformer，在效率与效果上都有显著提升，是能部署万亿参数模型的工程基础。
+> HSTU 三项创新都围绕「推荐场景的特殊性」——绝对兴趣强度（pointwise）、非均匀时间（rab）、大 batch 内存（门控 FFN）。相比直接套标准 Transformer，在效率与效果上都有显著提升，是能部署万亿参数模型的工程基础。
 
 下面用交互演示直观感受 HSTU 如何把「行为历史」逐步变换为「行为预测」：交织序列组织 → causal mask → pointwise aggregation → 候选位置 target-aware 预测 → 一次前向产出多个监督信号。
 
-<iframe src="../viz/part7-hstu-sequence.html?embed&vizId=part7-hstu-sequence" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+三次完整交互各有一个内容和一个行为，共六个位置。可在哪些位置预测行为？从 0 编号，在 0、2、4 处预测下一个行为。
+
+<iframe title="从交织序列找出每个行为预测位置" src="../viz/part7-hstu-sequence.html?embed&vizId=part7-hstu-sequence" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 点击「下一步」或「自动播放」，观察每一步序列如何变化，以及为什么这能带来训练效率的跃升。
 
@@ -174,7 +171,7 @@ $$\text{HSTU-Block}(X) = \text{LayerNorm}(X + \text{Gate}(X) \odot \text{Attenti
 
 三层组合：Batched inference 带来数十倍加速，Microbatching + KV Caching 再带来 $2\sim4$ 倍加速，综合可达数百倍——让同等延迟预算下能用复杂数百倍的模型。
 
-> **Analysis:** M-FALCON 是 HSTU 能部署万亿参数模型的工程基石。它把「历史表征计算」与候选数量解绑，每次请求用户侧只算一次，这正是后续 7.5 OneTrans Cross-Request KV Caching 思想的源头。
+> M-FALCON 是 HSTU 能部署万亿参数模型的工程基石。它把「历史表征计算」与候选数量解绑，每次请求用户侧只算一次，这正是后续 7.5 OneTrans Cross-Request KV Caching 思想的源头。
 
 ---
 
@@ -182,30 +179,26 @@ $$\text{HSTU-Block}(X) = \text{LayerNorm}(X + \text{Gate}(X) \odot \text{Attenti
 
 所有技术积木就位后，回到最初的问题： **推荐模型能否像语言模型一样持续 Scale？**
 
-Meta 做了系统性 scaling 实验：序列长度从 512 扩到 8192，隐藏维度从 256 到 1024，深度从几层到 24 层。因推荐是流式训练，训练计算量归一化到 365 天，便于与 GPT-3、LLaMA-2 公平对比。指标用召回的 Hit Rate@100/@500 与排序的 Normalized Entropy（越低越好）。
-
-把结果画在对数坐标上， **所有指标呈现清晰的幂律关系** ：
+Meta 的 HSTU 论文图 7 分别报告了工业召回和排序实验。召回看 HR@100 和 HR@500，越高越好。排序看归一化熵 NE，越低越好。固定训练周期和评估数据口径，在观测范围内用下式描述指标与 $\ln C$ 的近似线性关系。
 
 $$L = L_0 + \beta \ln C$$
 
-其中 $L$ 是性能指标，$C$ 是总训练计算量（PetaFLOPs/day），$L_0,\beta$ 是拟合参数。拟合结果：
+$C$ 取每日训练计算量以 PetaFLOPs/day 为单位的数值，$L$ 是指标，$L_0$ 和 $\beta$ 是拟合参数。
 
 - 召回：$\text{HR@100} = 0.15 + 0.0195 \ln C$
 - 排序：$\text{NE} = 0.549 - 0.0053 \ln C$
 
-即 **计算量每增 10 倍（一个数量级），HR@100 约提升 4.5 个百分点，NE 约下降 1.2 个百分点**。更惊人的是，这个关系在 **三个数量级的计算量范围内稳定成立**。
+计算量每乘 10，HR@100 的拟合值增加 $0.0195\ln 10$，约 4.49 个百分点，NE 减少 $0.0053\ln 10$，约 1.22 个百分点。
 
-![推荐系统 Scaling Law：对数坐标下性能随算力呈幂律提升](../images/part7-hstu-scaling-curve.svg)
+![每日算力从一千增至十万，HR@100 从 0.2847 升至 0.3745，NE 从 0.5124 降至 0.4880](../images/part7-hstu-scaling-curve.svg)
 
-左：排序 NE 指标随算力持续下降；右：召回 HR@100 随算力持续上升。两条曲线在三个数量级内稳定，与 LLM 的 Scaling Law 同构。
+图中只对横轴取对数，所以两条拟合线都是直线。幂函数 $aC^b$ 则在双对数坐标上呈直线。拟合可以帮助安排更大模型的试验预算，也为预训练和跨场景微调提供线索。模型架构、训练周期或数据分布改变后需要重新验证。
 
-这个发现意义深远：(1) **首次证明** 推荐模型的 Scaling Law，推荐不再是深度学习例外；(2) 可用小规模实验预测大规模性能， **为研发指明方向**、降低盲目性与碳排放；(3) 打开了 **推荐基础模型（Foundation Model）** 的可能——预训练大模型再跨场景微调。最大配置（8192 序列、1024 维、24 层）达 **1.5 万亿参数** ，并成功部署到 Meta 多个场景服务数十亿用户，线上 A/B 排序指标提升达双位数百分比。
+从 $10^3$ 开始，先算出两次十倍增长后的指标，再拖动滑块核对。
 
-下面用交互曲线亲自验证 Scaling Law：拖动滑块调节训练计算量，观察 Hit Rate@100 与 Normalized Entropy 如何沿幂律曲线移动；也可点「下一步」看从小规模到万亿参数部署的几个关键场景。
+<iframe title="估算增加算力对 HR 和 NE 的影响" src="../viz/part7-scaling-law.html?embed&vizId=part7-scaling-law" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
-<iframe src="../viz/part7-scaling-law.html?embed&vizId=part7-scaling-law" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
-
-每一步计算量增 10 倍，HR@100 约 +4.5pp、NE 约 −1.2pp——这种可预测性，正是推荐模型能像 LLM 一样 Scale 的根本保证。
+若算力只增至原来的 $\sqrt{10}$ 倍，沿横轴只走半格，指标的拟合变化量也减半。
 
 ---
 
@@ -222,43 +215,43 @@ $$L = L_0 + \beta \ln C$$
 
 ---
 
-## ⚠️ Common Mistakes in 7.1
+## 7.1 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 以为推荐天生不能 Scale | 「DLRM 加参数没用，推荐就是例外」 | 不是推荐不能 Scale，是 item-level 范式 + 碎片化架构绑住了算力 | 理解 HSTU 的 user-level 序列解绑 |
 | 2 | 把 GR 当成普通序列推荐 | 「GR 就是 SASRec 加长序列」 | GR 建模内容—行为 **交织** 序列，且 target-aware 预测行为 $a_i$ | 区分物品序列 vs 行为序列 |
 | 3 | 以为 Softmax Attention 够用 | 「直接拿标准 Transformer 当 HSTU」 | Softmax 归一化抹去兴趣 **绝对强度** 信息 | 记住 pointwise aggregation 的关键区别 |
-| 4 | 忽略训练效率的来源 | 「序列建模只是效果更好」 | 一次前向产 $n_c$ 个监督信号，训练提速 $n_c$ 倍 | 理解 user-level 聚合的算力红利 |
-| 5 | 以为 Scaling Law 只对大模型成立 | 「只有万亿参数才谈 Scaling」 | 幂律在三个数量级都成立，小规模即可外推 | 用小实验预测大规模性能 |
+| 4 | 用调用数估计耗时 | 一次预测 500 项就快 500 倍 | 单次成本不同 | 实测每秒处理的交互数 |
+| 5 | 任意外推 | 一直扩容就能一直提升 | 命中率有上限 | 用新实验验证区间外预测 |
 
 ---
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | DLRM 三限制 | 特征瓶颈 / 架构碎片化 / item-level 训练 | 解释推荐为何长期不 Scale |
-| GR 范式 | $[\Phi_0,a_0,\ldots]$ 交织序列，user-level 自回归 | 统一序列 + 多监督信号，训练提速 $n_c$ 倍 |
+| GR 范式 | 内容与行为交织 | 一次前向监督多个位置 |
 | HSTU 三创新 | Pointwise Agg / 相对时间偏置 / 门控 FFN | 为推荐场景定制的序列架构 |
 | Stochastic Length | 随机截断超长序列 | 训练数倍提速 + 正则化 |
 | M-FALCON | Batched→Microbatch→KV Cache | 推理数百倍加速，万亿参数可部署 |
-| Scaling Law | $L=L_0+\beta\ln C$，三数量级稳定 | 首次证明推荐可 Scale，开启基础模型 |
+| Scaling Law | $L=L_0+\beta\ln C$ | 在拟合范围内估算指标 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: 为什么 Pointwise Aggregation 比 Softmax 更适合推荐？**
-> A: Softmax 强制权重和为 1，只学「相对重要性」；推荐还需「绝对强度」（用户 B 比 A 更爱科技）。SiLU 逐元素聚合不做全局归一化，权重可累加超 1，保留绝对兴趣强度——对预测点击后深度行为至关重要。
+> 答　Softmax 强制权重和为 1，只学「相对重要性」；推荐还需「绝对强度」（用户 B 比 A 更爱科技）。SiLU 逐元素聚合不做全局归一化，权重可累加超 1，保留绝对兴趣强度——对预测点击后深度行为至关重要。
 
-**Q2: 为什么 GR 训练比 DLRM 快这么多？**
-> A: DLRM 每个交互一次前向，M 个样本 M 次前向。GR 把用户序列一次前向同时预测 $n_c$ 个行为（causal mask 下共享计算），总前向数降到 $M/n_c$，提速约 $n_c$ 倍。
+**Q2：共享历史能节省什么？**
+> 多个位置可复用同一段历史的中间结果。比较训练效率时，应固定硬件、精度和样本量，记录吞吐量及总耗时。
 
-**Q3: 推荐基础模型为什么现在可能了？**
-> A: Scaling Law 证明性能随算力可预测提升，意味着可预训练大规模通用推荐模型再跨场景微调——这是 HSTU 1.5 万亿参数部署后最令人兴奋的方向。
+**Q3：这对推荐基础模型有什么启发？**
+> 区间内的拟合可辅助选择预训练规模。各场景微调后的收益仍需独立评估。
 
-### 🔗 前后关联
+### 前后关联
 
 - **7.2（生成式排序/GenRank）** 追问自回归是否本质，并用 Action-Oriented 进一步提速——直接延续本章「哪些因素 essential」的设问。
 - **7.3（MTGR）** 在混合范式下保留交叉特征，回应「完全生成式训练是否必需」。
@@ -267,24 +260,20 @@ $$L = L_0 + \beta \ln C$$
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 7.1.1 — 识别 DLRM 瓶颈** 🟢 Easy
+**练习 7.1.1 — 识别 DLRM 瓶颈** 基础
 
 某团队把 DLRM 的 embedding 维度翻倍、加深 MLP，但线上 CTR 预估 AUC 几乎没变。请结合 7.1.0 的三个限制，指出最可能的原因（选一个并说明）。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 从「增加容量 ≠ 增加信息」角度判断。
+**思路** 从「增加容量 ≠ 增加信息」角度判断。
 
 最可能的是 **特征瓶颈** ：DLRM 用预聚合的数值特征（点击率、平均时长）压缩历史，模型容量涨了，但输入信息丰富度没涨。其次是 item-level 训练——每个样本只一个监督信号，加容量不增加每样本信息量。架构碎片化也可能（单模块扩容只局部改善）。
 
-**Key points:**
+**要点**
 - 算力增长曲线停滞，往往不是参数不够，而是信息/范式被绑住。
 - 这正引出 HSTU 的 user-level 序列解法。
 
@@ -292,7 +281,7 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 7.1.2 — GR 序列组织** 🟢 Easy
+**练习 7.1.2 — GR 序列组织** 基础
 
 传统序列推荐建模物品序列 $[\Phi_0, \Phi_1, \ldots]$，HSTU 的 GR 建模 $[\Phi_0, a_0, \Phi_1, a_1, \ldots]$。请回答：
 
@@ -300,14 +289,14 @@ Work through all problems in order — they get progressively harder. Each has a
 2. 排序任务 $p(a_i | \ldots, \Phi_i)$ 是 target-aware 还是 target-agnostic？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 直接对应正文定义。
+**思路** 直接对应正文定义。
 
 1. GR 序列总长 $n = 2n_c$（内容、行为交替），是 $n_c$ 的 **2 倍**。
 2. $p(a_i | \Phi_0, a_0, \ldots, \Phi_i)$ 中模型先看到候选 $\Phi_i$ 再预测行为 $a_i$，是 **target-aware**。
 
-**Key points:**
+**要点**
 - 交织序列牺牲长度换取行为反馈信号。
 - target-aware 是后续生成式排序预测深度行为的基础。
 
@@ -315,51 +304,46 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 7.1.3 — 训练效率倍数** 🟡 Medium
+**练习 7.1.3 — 前向调用次数** 进阶
 
-设用户平均历史交互 $n_c = 500$，训练集有 $M = 10^8$ 条交互记录。对比 DLRM（每条一次前向）与 GR（按用户序列组织，序列长 $2n_c$）所需的「前向传播次数」数量级。GR 提速约多少倍？
+设用户平均历史交互 $n_c = 500$，训练集有 $M = 10^8$ 条交互记录。对比 DLRM（每条一次前向）与 GR（按用户序列组织，序列长 $2n_c$）所需的「前向传播次数」数量级。能否直接推出训练耗时之比？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** DLRM 前向次数 = $M = 10^8$。GR 把 $M$ 条交互组成 $M/n_c$ 个序列，每个序列一次前向。
+**思路** DLRM 前向次数 = $M = 10^8$。GR 把 $M$ 条交互组成 $M/n_c$ 个序列，每个序列一次前向。
 
-$M/n_c = 10^8 / 500 = 2 \times 10^5$ 次前向。提速倍数 $= 10^8 / (2\times10^5) = 500$ 倍。
-
-**Key points:**
-- 加速比 ≈ 平均序列长度 $n_c$，因为一次前向产 $n_c$ 个监督信号。
-- 这解释了「同样算力可训复杂数百倍的模型」。
+$M/n_c=2\times10^5$。序列方案的调用数是逐条方案的 $1/500$。长序列每次前向的 FLOPs 通常更高，实际批处理也会改变调用数。还需测量每秒交互数及完整训练耗时。
 
 </details>
 
 ---
 
-**Problem 7.1.4 — Scaling Law 外推** 🔴 Hard
+**练习 7.1.4 — Scaling Law 外推** 挑战
 
 已知召回 HR@100 $= 0.15 + 0.0195 \ln C$（$C$ 单位 PetaFLOPs/day）。若算力从 $C_1=10^3$ 增到 $C_2=10^4$（一个数量级），HR@100 提升多少个百分点？并说明为何这比「盲目堆参数」更可控。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 用对数差值。
+**思路** 用对数差值。
 
 $\Delta = 0.0195 (\ln 10^4 - \ln 10^3) = 0.0195 \ln 10 \approx 0.0195 \times 2.303 \approx 0.0449$。即约 **4.5 个百分点** ，与正文一致。
 
-**Key points:**
-- Scaling Law 给出可预测的幂律，小实验可外推大模型性能。
-- 相比盲目堆参数（可能触顶），它把研发变成「按算力预算规划性能」的可控工程。
+**要点**
+- 可用拟合值制定下一组实验的目标，再对照实测值判断是否仍适用。
 
 </details>
 
 ---
 
-**🏆 Challenge: 设计取舍论证**
+**挑战题 · 设计取舍论证**
 
 假设你是某中型公司推荐团队负责人，算力仅为 Meta 的 1%。请写一段 150 字内论证：你应直接照搬 HSTU 万亿参数方案，还是先借鉴其「范式转变 + 工程优化」思路做轻量落地？并指出哪两项 HSTU 技术对你最实用。
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
-算力有限时，万亿参数不可行；但「user-level 序列训练提速 $n_c$ 倍」与「M-FALCON 的 KV Caching/批处理」是算力无关的架构红利，最值得借鉴。Stochastic Length 的截断也可直接降训练成本。重点是把范式红利而非参数规模搬过来。
+小团队可以先试单次前向监督多个位置，配合 M-FALCON 的缓存和批处理。对超长历史，可比较随机截断前后的成本和指标，记录同一硬件下的吞吐量。
 
 </details>

@@ -66,8 +66,8 @@
 - **Negative Transfer / Seesaw** — The phenomenon in multi-task hard sharing where conflicting task gradients improve one objective at the cost of another (Ch3.4).
 - **MMoE (Multi-gate Mixture-of-Experts)** — Each task gets a dedicated gate that weights and fuses shared experts, softly isolating gradients to ease conflicts (Ch3.4).
 - **PLE / CGC (Progressive Layered Extraction / Customized Gate Control)** — Explicitly separates shared experts from task-specific experts, physically cutting off cross-task gradient interference paths (Ch3.4).
-- **Sample Selection Bias (ESMM)** — The CVR model trains on clicked samples but predicts over all exposures, so the training and serving distributions mismatch (Ch3.4).
-- **Entire Space Modeling (ESMM)** — Jointly optimizes on the exposure space with $pCTCVR = pCTR \times pCVR$, resolving the bias and sparsity of CVR (Ch3.4).
+- **Sample Selection Bias (SSB)** — The CVR model trains on clicked samples but predicts over all exposures, so the training and serving distributions mismatch (Ch3.4).
+- **Entire Space Multi-Task Model (ESMM)** — learns clicks and joint click-conversions over all impressions to mitigate selection bias and sparse data (3.4).
 - **Uncertainty Weight (UWL)** — Dynamically adjusts loss weights by task uncertainty, down-weighting tasks whose uncertainty is low but whose loss is high (Ch3.4).
 - **GradNorm** — Dynamically balances multi-task losses by gradient magnitude and relative training progress (Ch3.4).
 - **Pareto Optimization** — Treats loss weights as learnable variables under KKT conditions, steering optimization toward the Pareto frontier (Ch3.4).
@@ -149,7 +149,7 @@
 - **pCTR Module** — The deep module in PAL that excludes position information and models true user preference; used alone at inference time for debiasing.
 - **Submergence** — When new users are far fewer than existing users, their personalization signals are drowned out by a training process dominated by the majority's data.
 - **Item Cold Start** — New items lack user interactions, so collaborative filtering cannot compute their similarities.
-- **User Cold Start** — New users lack behavior history and can only receive generic popularity-based recommendations.
+- **User Cold Start** — New users have little interaction history. Use explicit choices or context to generate candidates, then adapt to feedback.
 - **Constraint Optimization** — In CB2CF, uses cosine-similarity constraints to ensure that mapped embeddings stay semantically consistent with true CF embeddings.
 - **Meta Loss** — The loss in MetaEmbedding that balances initial quality against post-adaptation performance, e.g., $l_{meta}=\alpha l_a+(1-\alpha)l_b$.
 - **Parameter Separation** — MeLU separates the shared embedding parameters $\theta_1$ from the decision parameters $\theta_2$ used for fast adaptation.
@@ -177,7 +177,7 @@
 - **Decoder-Only Architecture** — The unified single-tower generation architecture: input and output are concatenated into one continuous sequence and generated autoregressively via causal self-attention alone; parameter-efficient, high MFU, and compatible with the LLM ecosystem.
 - **Causal Masking** — Applying a $-\infty$ mask to future positions in the attention matrix, ensuring that the $t$-th token is predicted only from the previous $t-1$ tokens; this enables autoregression while supporting parallel training.
 - **Diffusion Model** — The generative paradigm that recovers data from noise via forward noising and iterative reverse denoising, in data-space and latent-space variants, complementary to the Transformer.
-- **Scaling Law** — The empirical regularity that model performance keeps improving as parameters, data, and compute grow, underpinning the parameter scaling of generative models.
+- **Scaling law** — An empirical relationship between a metric and model size, data or compute.
 - **Emergent Abilities** — Zero-shot/few-shot and other abilities that suddenly appear once model scale and data pass a threshold.
 - **Pre-training** — The first LLM stage: causal language modeling (next-token prediction) on large-scale unlabeled text to build general language generation ability.
 - **Instruction Tuning / SFT** — The second LLM stage: conditional language modeling on "instruction-input-output" triples, computing loss only on the outputs so the model learns to follow instructions.
@@ -194,7 +194,7 @@
 
 ## Part 7 · Scaling Generative Ranking
 
-- **Scaling Law** — The regularity that, under a suitable architecture, model performance improves as a predictable power law with compute, data, and parameters, often of the form $L = L_0 + \beta\ln C$.
+- **Scaling law** — The HSTU example uses a log-linear fit $L=L_0+\beta\ln C$ over the measured range.
 - **DLRM (Deep Learning Recommendation Model)** — Traditional deep recommendation models that rely on handcrafted features, heterogeneous modules, and item-level per-candidate scoring; representative of the long failure of Scaling Laws.
 - **Generative Recommender / GR** — The paradigm proposed by Meta that treats recommendation as a stochastic process interleaving content and actions, using unified sequences plus autoregressive training for user-level modeling.
 - **HSTU (Hierarchical Sequential Transduction Unit)** — The sequence model Meta customized for recommendation, with three innovations: Pointwise Aggregation, relative temporal bias, and gated feed-forward; the first to verify a Scaling Law for recommendation.
@@ -265,13 +265,13 @@
 - **Multimodal Embedding Concatenation** — PLUM concatenates text/visual/audio/collaborative embeddings, fusing heterogeneous signals to build semantic IDs (9.1).
 - **Multi-Resolution Codebook** — PLUM uses codebooks of different sizes at different quantization levels (128/256/512/1024), matching the coarse-to-fine principle from information theory (9.1).
 - **Explicit Reasoning** — The model first generates a structured, auditable reasoning chain before outputting recommendations, unlike implicit black-box scoring (9.2).
-- **Reasoning Scaffolding** — OneRec-Think's mechanism of progressive prompt templates and tasks that guide the model to "learn to think" (9.2).
+- **Reasoning scaffolding** — Intermediate tasks used to guide reasoning in the extensions in 9.2.
 - **Multi-Validity** — In recommendation, one user typically has multiple valid recommendations, with no single correct answer (9.2).
-- **Recommendation-Specific Reward** — A multi-dimensional reward function combining collaborative similarity, content relevance, reasoning coherence, and user feedback (9.2).
+- **Rollout-Beam** — Maximum count of positional matches with the target SID among beam candidates (9.2).
 - **GRPO (Group Relative Policy Optimization)** — A reinforcement-learning method that samples multiple rollouts per sample and updates the policy by relative reward rather than an absolute standard (9.2).
-- **Think-Ahead Architecture** — The deployment strategy of offloading dense reasoning from the online critical path to asynchronous pre-computation whenever user behavior updates (9.2).
+- **Think-Ahead** — Cache semantic prefixes offline and complete constrained decoding online using current context (9.2).
 - **Autonomous Reasoning** — The model evolves its reasoning strategy autonomously from task feedback alone, without manual templates or teacher demonstrations (9.3).
-- **Imitation Learning** — The reasoning-learning paradigm, as in OneRec-Think, that depends on manual templates or teacher knowledge (9.3).
+- **Imitation learning** — Learning behavior from demonstrations. OneRec-Think also uses reinforcement learning (9.2).
 - **Exploratory Learning** — The learning paradigm, as in RecZero, that relies on reinforcement-learning trial-and-error with feedback to discover strategies autonomously (9.3).
 - **Think-before-Recommendation Template** — RecZero's prompt that defines only a four-step frame of "analyze the user / analyze the items / match / score", leaving the content for the model to explore (9.3).
 - **Cold-start SFT** — RecOne initializes reasoning ability with a small number of high-quality (bias-corrected) reasoning samples (9.3).
@@ -468,7 +468,7 @@
 ### 12.5
 
 - **Calibration** — the consistency between predicted values and true probabilities: $\Pr(Y{=}1 \mid f(x)=p) = p$; i.e., about $100p\%$ of the samples scored $p$ are positive.
-- **Discrimination** — a model's ability to rank positives above negatives, measured by AUC-type metrics, invariant to monotonic transformations of the scores.
+- **Discrimination** — Ability to rank positives above negatives. Strictly increasing score transformations preserve AUC.
 - **size-accuracy** — the accuracy of the absolute magnitude of predictions; critical for precise bidding, auction stability, and mixed-delivery fairness.
 - **Overconfidence** — the general tendency of deep models' predictions to systematically exceed the true probabilities (Guo et al., 2017).
 - **Position bias** — the bias in which the click advantage of forward positions is misattributed to the ad's own quality.
@@ -479,7 +479,7 @@
 - **Cascade model** — a position modeling approach assuming users browse front to back in order, stop upon clicking, and click at most once per session; the examination probability depends on preceding content.
 - **Sample selection bias (SSB)** — the distribution mismatch caused by training CVR on the click subspace while inferring on the entire impression space.
 - **Data sparsity (DS)** — insufficient training signal caused by conversion samples being far fewer than click samples (clicks are only about 4% of impressions).
-- **ESMM (Entire Space Multi-Task Model)** — Alibaba's entire-space multi-task model: joint training on all impression samples with pCTCVR = pCTR × pCVR, solving SSB and DS simultaneously (Ma et al., SIGIR 2018).
+- **ESMM (Entire Space Multi-Task Model)** — Alibaba's entire-space multi-task model: joint training on all impression samples with pCTCVR = pCTR × pCVR, mitigating SSB and DS (Ma et al., SIGIR 2018).
 - **pCTCVR** — the probability from impression to conversion, equal to pCTR × pCVR; defined on the entire impression space and directly supervisable.
 - **Implicit learning** — the learning regime in ESMM where the CVR tower has no direct loss term and is updated only by L_ctcvr's gradients through the product.
 - **Winner's bias** — selection bias caused by auction logs recording only winners' outcomes while losers have no labels; requires exploration traffic to supply unbiased signals.
@@ -524,22 +524,22 @@
 - **Position-based** — the attribution model that gives more credit to the first and last touchpoints and less to the middle (U-shaped); balances discovery and closing.
 - **Data-driven Attribution** — the attribution model in which an algorithm assigns credit automatically based on observed contributions; requires large amounts of conversion data.
 - **clickid** — the unique identifier issued by the media at the ad touchpoint (impression/click), used to bind the conversion to a specific ad during postback.
-- **Conversion postback** — the process by which the advertiser posts the device ID, clickid, and timestamp back to the media via SDK/API to report "this user has converted".
-- **Fallback attribution** — the attribution approach of falling back to ip + ua fuzzy matching when a device ID is unavailable; lower precision.
+- **Conversion callback** — Reports events and available linking keys where permitted.
+- **Unmatched conversion** — Lacks usable linking evidence and can contribute to cohort statistics.
 - **Self-attribution** — the approach in which the platform/media completes attribution itself and claims the conversion; prone to double counting when multiple networks run in parallel.
 - **Non-self-attribution** — the approach in which the advertiser matches users to media information itself and completes attribution independently.
 - **Mobile Measurement Partner (MMP)** — a neutral third-party attribution/analytics platform (AppsFlyer, Adjust, Branch, Singular, Kochava) that arbitrates between the advertiser and the various ad networks.
-- **ATT (App Tracking Transparency)** — Apple's authorization framework since iOS 14.5; apps must show a prompt to access IDFA, with an opt-in rate of only about 25%.
-- **IDFA (Identifier for Advertisers)** — Apple's device-level advertising identifier; largely collapsed after ATT, and the unique user ID that deterministic attribution depended on.
-- **SKAdNetwork (SKAN)** — Apple's privacy-preserving install attribution framework that posts conversion data back in an aggregated, randomly delayed, crowd-anonymized way.
-- **Crowd Anonymity** — SKAN's privacy mechanism; it returns less information when install volume is low, preventing any single user from being reverse-identified.
-- **conversion value** — the user-interaction conversion value reported by the app through `updateConversionValue` in SKAN; SKAN 4.0 introduces coarse and fine variants.
-- **Postback window** — SKAN 4.0's postback cadence: roughly 0–2 days, 3–7 days, and 8–35 days; conversion data flows back in batches with random delay.
-- **Hierarchical source identifier** — SKAN 4.0's 4-digit hierarchical source identifier (first 2 digits campaign, 3rd digit position, 4th digit placement); more digits returned as the crowd anonymity level rises.
-- **Android Privacy Sandbox** — Google's cookieless attribution solution, containing the Attribution Reporting API and the Topics API.
-- **Attribution Reporting API** — the Privacy Sandbox component that provides event-level and aggregated attribution reports, with differential privacy noise on aggregated reports.
-- **Differential Privacy** — the technique of injecting calibrated noise into aggregate statistics to protect individual privacy; used in Privacy Sandbox attribution reports.
-- **Deterministic attribution / Probabilistic attribution** — precise attribution relying on a device-level unique identifier vs statistical attribution relying on aggregated/fuzzy signals; the privacy wave pushes the former to collapse into the latter.
+- **ATT** — Apple’s authorization framework for tracking across companies.
+- **IDFA** — Apple advertising identifier subject to permission.
+- **SKAdNetwork (SKAN)** — The device sends install-validation postbacks to ad networks. The developer may configure winning copies.
+- **Crowd anonymity** — Crowd size and other factors affect data tiers and fields.
+- **Conversion value** — Fine (0–63), coarse (low, medium, high) or absent in SKAN 4.
+- **Conversion windows** — Days 0–2, 3–7 and 8–35 from first launch. Closing or locking starts a random delay. Tier 0 sends only the first postback.
+- **Source identifier** — The network and developer define up to four digits. Postbacks can limit precision.
+- **Android Privacy Sandbox** — Historical example. As of December 2026 Android Attribution Reporting and Topics are deprecated and scheduled for removal.
+- **Attribution Reporting API** — Historical interface for event-level and aggregate reports.
+- **Differential privacy** — Bounds an individual record’s effect on output distributions, for example using calibrated noise.
+- **Deterministic attribution and statistical estimation** — The former relies on permitted matching keys. The latter can estimate cohort outcomes.
 - **First-party Data** — data that an enterprise collects directly from and lawfully with its users; the strategic direction after cross-app tracking is restricted.
 - **Modeling-based Estimation** — the estimation method that trains a model on the observable portion (SKAN + authorized deterministic data) and extrapolates to fill the "unattributable" gap.
 - **Attribution Window** — the protocol parameter for how long after a touchpoint a conversion still earns credit; the click window is commonly 7 days and the view window 1 day; longer windows give the channel more opportunity to claim credit.
@@ -664,7 +664,7 @@
 - **Experiment Layer and Domain** — a layer is a container of experiment parameters divided by system module (retrieval / ranking / display); a domain is a traffic subset split within a layer by user-ID hashing; all of a user's requests deterministically land in the same domain (mutual exclusion within a layer).
 - **Layered Experimentation** — a framework that expands experiment capacity by exploiting the relative independence of modules: mutual exclusion within layers, orthogonality across layers, a reserved non-overlapping domain for cross-layer joint tuning, and a companion publishing layer for gray-scale release.
 - **Orthogonality** — the traffic splits of different experiment layers are independent of one another, so the same traffic can be reused by multiple layers and experiment capacity grows linearly with the number of layers.
-- **AA Test** — a controlled experiment in which both groups run under exactly identical configurations, used to verify even splitting and consistent log definitions; a significant AA difference means the experimentation framework itself is biased.
+- **AA Test** — run the same policy in both arms to check assignment and logging. A significant discrepancy warrants investigation and can occur by chance.
 - **Ad Monitoring** — a service in which the demand side commissions an independent third party to perform verification measurement of impressions, clicks, or conversions (about 1% of brand campaign budgets); its core vehicle is the **monitoring URL** that packs together ad/media/user information.
 - **Brand Safety** — the requirement that ads not appear on content that damages the brand image, implemented by **advertising verification** (stop serving and switch creatives upon detecting unsafe content; the engineering core is iframe penetration to obtain the top-level URL).
 - **Viewability** — verification of whether an ad impression was actually seen by the user (rendered); defined today by MRC-style dual thresholds on area and duration, and one of the settlement metrics for brand buying.
@@ -675,7 +675,7 @@
 - **Cookie Stuffing** — attribution fraud in CPS affiliate advertising: silently planting a source cookie via hidden requests without the user clicking, hijacking organic conversions.
 - **Traffic Hijacking** — quasi-fraud committed by operators of underlying network services that forcibly place ads where they have no right to serve or tamper with creatives/landing pages (channel pop-ups, creative replacement, search redirection, landing-page source hijacking); the first three harm media, source hijacking harms advertisers.
 - **Device Farm** — a human-operated fraud form in which real people with real devices mass-produce browse-click-convert sequences; every dimension of the data looks genuine, requiring device clustering and association networks for detection.
-- **Device Fingerprint** — a unique device identifier assembled from hardware and environment characteristics, used to track fraud sources across IPs/cookies and build device reputation scores.
+- **Device fingerprint** — An identifier derived from device attributes. Apple prohibits deriving one to uniquely identify a device.
 - **Graph-based Fraud Detection** — connecting devices, IPs, accounts, and payment paths into an association network and exploiting the highly clustered structure of fraud rings to expose group characteristics that no single record can disguise.
 
 ### 12.12
@@ -717,5 +717,7 @@
 - **Conversion Tracking** — the recording and reporting chain from impression, click, to conversion events; on mobile, conversions across industries converge to app-store downloads, enabling cross-industry CVR modeling.
 - **Mixing** — the decision problem of organic content and ads competing for display positions as one candidate pool under comparable scores; feed ads evolving to unified-criterion ranking is the origin of the mixing problem.
 - **Feed Density (S/K)** — the two parameters controlling ad placement: S is the first ad's position, K the gap between ads; tune S/K under an average-ad-count constraint to optimize overall CTR.
+- **Native RTB** — real-time bidding for native placements, such as social feeds. Search placements tied to explicit intent may need tighter eligibility rules.
+- **Budget-only bidding** — the advertiser sets a daily budget and the platform derives bids from pacing. Even full delivery can lose money when costs exceed conversion value.
 
-_The glossary covers the full book: Volume I (Ch0–Ch4, Parts 1–5), Volume II (Ch5–Ch10, Parts 6–11), and the Special Topic (Part 12, Computational Advertising)._
+_The glossary covers Parts 1–12._

@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~50 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Multi-Scenario Modeling
 
-> 📝 **Before You Continue:** Recommended: finish [3.4 Multi-Objective Optimization](./multi-objective.md) first. Multi-scenario and multi-task modeling look alike but differ at heart — multi-task handles multiple objectives in one scenario, while multi-scenario handles one objective across different scenarios; both rest on the design philosophy of "sharing + differentiation."
+> Recommended: finish [3.4 Multi-Objective Optimization](./multi-objective.md) first. Multi-scenario and multi-task modeling look alike but differ at heart — multi-task handles multiple objectives in one scenario, while multi-scenario handles one objective across different scenarios; both rest on the design philosophy of "sharing + differentiation."
 
 [3.4](./multi-objective.md) solved the multi-task problem of "predicting multiple objectives for the same sample." But industrial recommendation often faces **multiple scenarios**: one app may have home-feed recommendations, search result pages, and "guess you like" below the shopping cart — these scenarios have different data distributions yet must predict **the same objective** (e.g., CTR). This is **multi-scenario modeling**.
 
@@ -31,9 +30,9 @@ First, clear up a common confusion:
 
 The former is "multiple objectives for one sample"; the latter is "the same objective for different samples." With independent per-scenario models, commonality is ignored (small scenarios suffer, resources explode); with one model trained on mixed samples, differences are ignored (accuracy drops).
 
-> 💡 **Key Insight:** The core tension of multi-scenario modeling is — **how to share bottom-layer parameters (capturing commonality) while letting the model perceive scenario differences (capturing specificity)**. This chapter has two routes: ① **multi-tower structures** (physically isolating some parameters); ② **dynamic weights** (shared parameters + scenario/sample modulation).
+> The core tension of multi-scenario modeling is — **how to share bottom-layer parameters (capturing commonality) while letting the model perceive scenario differences (capturing specificity)**. This chapter has two routes: ① **multi-tower structures** (physically isolating some parameters); ② **dynamic weights** (shared parameters + scenario/sample modulation).
 
-### 🧠 Mental Model: Chain Stores vs Central Kitchen
+### Chain Stores vs Central Kitchen
 
 > Think of multiple scenarios as a company's **multiple stores**. ① The multi-tower structure is like "each store has its own kitchen (scenario tower) but shares semi-finished products from a central kitchen (shared experts)." ② Dynamic weights are like "all stores use the same central kitchen, but each has a 'flavor adjuster' (Gate NU) that fine-tunes the same dishes to local tastes." The former separates kitchens; the latter adjusts flavors.
 
@@ -65,7 +64,7 @@ STAR's star FCN fuses "shared center × scenario-private" as an element-wise pro
 
 Left: multi-task — same sample, multiple objective towers. Right: multi-scenario — samples from different scenarios, same objective tower; the challenge is sharing commonality while preserving differences.
 
-> **Analysis:** Multi-tower structures (HMoE/STAR) preserve scenario specificity with "physically isolated partial parameters" — intuitive and interpretable. HMoE's stop-gradient prevents scenario pollution; STAR's star FCN + PN separate scenarios at both the parameter and normalization levels. The cost: parameters grow with the number of scenarios (one tower / private parameters per scenario).
+> Multi-tower structures (HMoE/STAR) preserve scenario specificity with "physically isolated partial parameters" — intuitive and interpretable. HMoE's stop-gradient prevents scenario pollution; STAR's star FCN + PN separate scenarios at both the parameter and normalization levels. The cost: parameters grow with the number of scenarios (one tower / private parameters per scenario).
 
 ---
 
@@ -94,11 +93,11 @@ Gate NU generates dynamic scaling weights from scenario/user priors; EPNet modul
 
 **M2M (meta-learning for multi-scenario multi-task)** uses a meta-learner (an MLP) to **dynamically generate** the task model's parameters $(W,b)$ from scenario/input features. The backbone contains expert representations $E_i$, task representations $T_t$, and a scenario representation $\tilde{S}$; the meta-learner unit turns the scenario representation $\tilde{S}$ into per-layer dynamic parameters applied to features (like an MLP injected with scenario information). It also applies meta-learner units in expert fusion (an Attention meta-network that introduces the scenario during fusion) and in the multi-task towers (Tower meta-networks in a residual style), achieving fine-grained scenario adaptation.
 
-> 💡 **Key Insight:** The two routes of multi-scenario modeling converge — **multi-tower structures** preserve specificity with a "physically isolated parameter space" (divide and conquer); **dynamic weights / parameter generation** preserve specificity with "shared backbone + dynamic modulation" (injecting context). The latter is more parameter-efficient and flexible, but demands more from the design of the modulation / generation mechanism.
+> The two routes of multi-scenario modeling converge — **multi-tower structures** preserve specificity with a "physically isolated parameter space" (divide and conquer); **dynamic weights / parameter generation** preserve specificity with "shared backbone + dynamic modulation" (injecting context). The latter is more parameter-efficient and flexible, but demands more from the design of the modulation / generation mechanism.
 
 ---
 
-## ⚠️ Common Mistakes in 3.5
+## Common mistakes in 3.5
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -111,7 +110,7 @@ Gate NU generates dynamic scaling weights from scenario/user priors; EPNet modul
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -121,7 +120,7 @@ Gate NU generates dynamic scaling weights from scenario/user priors; EPNet modul
 | PEPNet | Gate NU dynamic modulation: EPNet (Embeddings) + PPNet (towers) | Shared backbone + dynamic personalization |
 | APG / M2M | Sample/scenario dynamic parameter generation (meta-learning) | Most flexible, parameter-efficient |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: When to use multi-tower, and when dynamic weights?**
 > A: Few scenarios with big differences and a need for strong interpretability → multi-tower (HMoE/STAR); many scenarios, parameter-efficiency sensitivity, and fine-grained sample personalization → dynamic weights (PEPNet/APG/M2M). The two can also be combined.
@@ -132,7 +131,7 @@ Gate NU generates dynamic scaling weights from scenario/user priors; EPNet modul
 **Q3: Why does PEPNet's EPNet apply stop-gradient to the shared embedding?**
 > A: To prevent the scenario-personalization gate branch's backpropagated gradients from corrupting the bottom-level shared embedding's general learning — decoupling "commonality" from "scenario differences."
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - In **3.4 (Multi-Objective)**, the MMoE/PLE idea evolves in multi-scenario settings into HMoE's multi-experts + multi-towers; PEPNet's PPNet simultaneously eases the multi-task seesaw.
 - **Part 4 re-ranking** optimizes list-level experience on top of ranking (multi-scenario, multi-objective scoring).
@@ -142,10 +141,6 @@ Gate NU generates dynamic scaling weights from scenario/user priors; EPNet modul
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 3.5.1 — Multi-Task or Multi-Scenario?** 🟢 Easy
 
 Decide whether each case is "multi-task" or "multi-scenario," and explain why:
@@ -154,7 +149,7 @@ Decide whether each case is "multi-task" or "multi-scenario," and explain why:
 - (b) Two differently distributed traffic sources of the same app — "home feed" and "search results page" — each predicting click-through rate.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Ask "are the sample distributions the same, and are the objectives the same?"
 
@@ -174,7 +169,7 @@ Decide whether each case is "multi-task" or "multi-scenario," and explain why:
 HMoE applies stop-gradient when fusing other scenarios' scores. Briefly state: what goes wrong **without** stop-gradient?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Think from the angle of "scenario parameter pollution."
 
@@ -193,7 +188,7 @@ In HMoE's fusion formula, the other scenarios' $S_j(x)$ carry stop-gradient to b
 Compared with "independently training one model per scenario," what sharing designs does STAR make to balance commonality and specificity? List at least two and explain their roles.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Recall STAR's three innovations.
 
@@ -214,7 +209,7 @@ Compared with "independently training one model per scenario," what sharing desi
 STAR uses $W_p^\star = W_p \otimes W$: each scenario's private parameters $W_p$ fused by element-wise product with the globally shared $W$. If a scenario has very little data, its private parameters $W_p$ easily overfit. Using the star structure, explain why the shared center $W$ alleviates this problem, and describe PN's (partitioned normalization) additional role in this setting.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Look from two angles: "small private parameter count, constrained by sharing" and "normalization stability."
 
@@ -234,7 +229,7 @@ STAR uses $W_p^\star = W_p \otimes W$: each scenario's private parameters $W_p$ 
 A platform has 6 different scenarios (home feed / search / shopping cart / channel pages / push notifications / feed stream), all predicting CTR, with 3 scenarios having very little data. The team has limited resources and wants parameter efficiency without small scenarios collapsing. Choose the "multi-tower" or "dynamic weights" route and justify it (within 150 words), and name a concrete model you could build on if you choose dynamic weights.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 6 scenarios, parameter-sensitive, weak small scenarios → choose the **dynamic weights** route: shared backbone + dynamic modulation, parameter-efficient, with small scenarios borrowing shared commonality instead of collapsing. You could build on **PEPNet** (Gate NU modulating embeddings and towers) or **APG** (sample-wise dynamic parameter generation); multi-tower grows parameters linearly with scenario count at 6 scenarios, and small scenarios' independent towers easily underfit.
 

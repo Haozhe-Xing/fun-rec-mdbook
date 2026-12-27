@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~45 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate-Advanced</span>
 </div>
 
 # End-to-End Generative Search
 
-> 📝 **Before You Continue:** Read [8.1](./e2e-recommendation.md) first for semantic IDs and the Encoder-Decoder approach — this section transfers the same generative philosophy to the cross-modal matching of "text query → product results," but under sharper business constraints.
+> Read [8.1](./e2e-recommendation.md) first for semantic IDs and the Encoder-Decoder approach — this section transfers the same generative philosophy to the cross-modal matching of "text query → product results," but under sharper business constraints.
 
 OneRec in [8.1](./e2e-recommendation.md) takes item IDs from a **closed vocabulary** as both input and output. E-commerce search is fundamentally different: users express intent with **explicit text queries**, and the system must return precise matches from a massive product catalog under hard relevance constraints. This "text query → product results" setting mixes an **open vocabulary** (arbitrary queries) with a **closed vocabulary** (a finite product catalog), plus multi-level tasks spanning query understanding, semantic matching, and personalized ranking.
 
@@ -30,7 +29,7 @@ Compared with video recommendation, e-commerce product retrieval faces more comp
 2. **Product information is full of noise and redundancy.** Merchants stuff titles with keywords ("2024 New Korean-Style Slimming Long-Sleeve Dress Women Students Petite Sweet Temperament Skirt Versatile"), and traditional text encoders get drowned in the redundancy, unable to identify core attributes.
 3. **Balancing semantic hierarchy and product uniqueness.** The system must understand the category hierarchy (Clothing → Women's → Dresses → Korean-style dresses) for coarse-grained matching while preserving each product's distinctive attributes (style/brand/price) — otherwise all "Korean-style dresses" get mapped to the same representation.
 
-> 💡 **Key Insight:** The end-to-end difficulty of search is essentially a tightrope walk between "generation" and "hard constraints" — generation offers high freedom, but relevance is a bottom line that cannot be crossed. This is exactly why OneSearch amplifies the relevance weight 10× in its reward system.
+> The end-to-end difficulty of search is essentially a tightrope walk between "generation" and "hard constraints" — generation offers high freedom, but relevance is a bottom line that cannot be crossed. This is exactly why OneSearch amplifies the relevance weight 10× in its reward system.
 
 ---
 
@@ -85,7 +84,7 @@ For each <prefix, query> pair, the reward is $r(x_u, q) = \lambda \cdot e^{pi}$ 
 
 $$\mathcal{L}_{\text{pair-wise}} = -\mathbb{E} \left[ \log \sigma \left( rw_{\Delta} \cdot \max(0, \hat{r}_\theta(x_u, q_w) - \hat{r}_\theta(x_u, q_l) - \delta) \right) + \alpha \log \pi_\theta(q_w | x_u) \right]$$
 
-> **Analysis:** OneSug turns query completion from an MCA into end-to-end generation. PRE resolves short-prefix ambiguity, and the reward system built from six feedback levels precisely models preference gaps. The unified framework not only simplifies the architecture but also enables global optimization and avoids upstream bottlenecks. The cost is the extra inference overhead of Beam Search and RWR alignment, which must stay within 100ms.
+> OneSug turns query completion from an MCA into end-to-end generation. PRE resolves short-prefix ambiguity, and the reward system built from six feedback levels precisely models preference gaps. The unified framework not only simplifies the architecture but also enables global optimization and avoids upstream bottlenecks. The cost is the extra inference overhead of Beam Search and RWR alignment, which must stay within 100ms.
 
 ---
 
@@ -165,11 +164,11 @@ $$r(q, i) = 2\lambda \cdot \frac{Ctr \cdot Cvr}{Ctr + Cvr}, \quad rw_\Delta = \f
 
 **Hybrid ranking framework.** Built on the reward model, it performs **List-wise DPO**: sample 512 candidates, train on samples whose ranking changes, and combine DPO with the SFT objective so the model learns preference ordering while preserving generation ability. After launch, real interactions (Levels 1–3 positive, Levels 4–6 negative) feed near-real-time online learning.
 
-> **Analysis:** OneSearch elegantly balances semantic hierarchy and product uniqueness with KHQE's "3+2" semantic IDs; Mu-Seq's three-perspective modeling addresses both relevance and personalization; PARS embeds relevance as a hard constraint (×10) into the reward. The whole pipeline collapses from an MCA's many stages into a single generative model — at the cost of training-data engineering (alignment, sliding windows, multi-stage SFT) and latency control for Beam Search at inference.
+> OneSearch elegantly balances semantic hierarchy and product uniqueness with KHQE's "3+2" semantic IDs; Mu-Seq's three-perspective modeling addresses both relevance and personalization; PARS embeds relevance as a hard constraint (×10) into the reward. The whole pipeline collapses from an MCA's many stages into a single generative model — at the cost of training-data engineering (alignment, sliding windows, multi-stage SFT) and latency control for Beam Search at inference.
 
 ---
 
-## ⚠️ Common Mistakes in 8.2
+## Common mistakes in 8.2
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -183,7 +182,7 @@ $$r(q, i) = 2\lambda \cdot \frac{Ctr \cdot Cvr}{Ctr + Cvr}, \quad rw_\Delta = \f
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -193,7 +192,7 @@ $$r(q, i) = 2\lambda \cdot \frac{Ctr \cdot Cvr}{Ctr + Cvr}, \quad rw_\Delta = \f
 | PARS | Multi-stage SFT + adaptive rewards + relevance ×10 | Protect relevance first, then optimize preferences |
 | Beam Search | Constrained vs. unconstrained; SID pool filters illegal outputs | Generates real products and controls latency |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Why doesn't OneSug include product interaction features?**
 > A: Query completion happens at the input stage, when there is no product exposure behavior yet. Product features would have no data support and would pollute the prefix representation with irrelevant signals. It uses only the prefix, historical queries, and static profile.
@@ -204,7 +203,7 @@ $$r(q, i) = 2\lambda \cdot \frac{Ctr \cdot Cvr}{Ctr + Cvr}, \quad rw_\Delta = \f
 **Q3: Does PARS's 10× relevance weight hurt personalization?**
 > A: It actually protects personalization — it first guarantees "no irrelevant products returned," then optimizes personalization with CTR/CVR within the relevant set. This avoids the "relevance drift" common in recommender systems.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **8.1** (end-to-end generative recommendation) provides the semantic ID and Enc-Dec foundations for this section; OneSug/OneSearch extend them cross-modally.
 - **8.3** (end-to-end generative advertising) further stacks auction mechanisms and economic constraints onto generation.
@@ -215,16 +214,12 @@ $$r(q, i) = 2\lambda \cdot \frac{Ctr \cdot Cvr}{Ctr + Cvr}, \quad rw_\Delta = \f
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 8.2.1 — PRE Augmentation Computation** 🟢 Easy
 
 A prefix embedding is $\boldsymbol{e}_p=(0.2, 0.6)$, and the mean embedding of related queries is $\bar{\boldsymbol{e}}_q^c=(0.4, 0.2)$. With PRE weight $w=0.5$, compute the augmented $\boldsymbol{e}_p^*$. What trend appears if $w=0.9$?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Weighted average.
 
@@ -246,7 +241,7 @@ If $w=0.9$: $\boldsymbol{e}_p^* = 0.1\cdot(0.2,0.6)+0.9\cdot(0.4,0.2)=(0.02,0.06
 A product's KHQE SID is $[L1=2341, L2=567, L3=89, OPQ1=142, OPQ2=201]$, with codebook sizes 4096 / 1024 / 512 / 256 / 256 per layer. Questions: (a) About how many unique vocabulary tokens are there in total? (b) How does this encoding embody both "semantic hierarchy" and "product uniqueness"?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** The number of unique vocabulary tokens is the sum of the per-layer codebook sizes (codes in different layers are numbered independently).
 
@@ -266,7 +261,7 @@ A product's KHQE SID is $[L1=2341, L2=567, L3=89, OPQ1=142, OPQ2=201]$, with cod
 A user's short-term clicked products have semantic IDs $sid_1=100, sid_2=200, sid_3=300$ (earliest to latest), with weights $\lambda_i \propto \exp(\sqrt{i})$. Compute the normalized weights $\lambda_1,\lambda_2,\lambda_3$ (to 3 decimal places), and explain why $\sqrt{i}$ rather than linear $i$ is used.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Compute $\exp(\sqrt{i})$ then normalize.
 
@@ -290,7 +285,7 @@ More recent behaviors get higher weights (0.218 < 0.329 < 0.453). Why $\sqrt{i}$
 OneSearch decodes a 5-layer SID, and constrained search requires each layer's token to come from the valid SID pool (the set of real products). Suppose layer 1 has 4096 candidate tokens in total, of which the valid SID pool covers only 2000; the beam width is $K=32$. Compare "constrained search" versus "unconstrained search" on (a) output legality and (b) per-step candidate count, and explain why constrained search reduces latency.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Analyze the search space and post-processing.
 
@@ -311,7 +306,7 @@ OneSearch decodes a 5-layer SID, and constrained search requires each layer's to
 An e-commerce search MCA often returns blue dresses for the query "red dress" (relevance drift). Write roughly 160 words explaining, when introducing a OneSearch-style end-to-end generative architecture: (1) which stage should be replaced first; (2) which two designs in KHQE and PARS directly mitigate this problem; (3) what new risks to watch for?
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 (1) Prioritize replacing "query understanding + retrieval + fine-ranking" with unified Enc-Dec generation, eliminating intent loss between stages. (2) KHQE's hierarchical semantic IDs distinguish "red dress" from "blue dress" as early as L3; PARS amplifies the offline relevance score $S_{Rel}$ weight 10×, forcing relevance to be satisfied first. (3) New risks: Beam Search latency, complex training-data engineering (multi-stage SFT, sliding windows), and difficulty localizing bad cases due to the opacity of generative retrieval.
 

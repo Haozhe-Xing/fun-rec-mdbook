@@ -49,7 +49,7 @@ This part does not add another standalone algorithm module. Instead, it pulls th
 - Know the basic models of [Part 2 Retrieval](../part2-retrieval/) and [Part 3 Ranking](../part3-ranking/) (collaborative filtering, two-tower, matrix factorization)
 - Have basic deep-learning and sequence-model concepts (Transformer self-attention; meta-learning/MAML will help with 5.2/5.3)
 
-> This part is the bridge that closes out the fundamentals — it patches the defects of the pipeline from earlier parts while pointing toward the generative follow-up volume.
+> After debiasing and cold start, Part 6 revisits how candidates are produced with a generative model.
 
 ---
 

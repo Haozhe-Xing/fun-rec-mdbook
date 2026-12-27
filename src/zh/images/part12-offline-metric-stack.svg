@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="620" viewBox="0 0 680 620" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-offline-metric-stack-title svga-offline-metric-stack-desc" font-family="Segoe UI, PingFang SC, Noto Sans SC, Microsoft YaHei, system-ui, sans-serif">
+  <title id="svga-offline-metric-stack-title">广告预测的离线评测指标栈</title>
+  <desc id="svga-offline-metric-stack-desc">广告预测评测分为四层：全局排序使用 AUC，按用户、请求或广告主分组排序使用 GAUC，长尾正例使用 PR-AUC，概率绝对值使用 LogLoss、Brier、ECE 和 PCOC，投放增量使用 AUUC 或 Qini。每层回答不同问题，不能彼此替代。</desc>
+  <defs>
+    <filter id="svga-offline-metric-stack-shadow" x="-10%" y="-20%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="680" height="620" fill="#F8FAFC"/>
+  <text x="24" y="40" font-size="18" font-weight="700" fill="#1E293B">广告预测：离线评测指标栈</text>
+  <text x="24" y="61" font-size="12" fill="#475569">从“能否排对”到“是否真能带来增量”，每层回答一个不同的问题。</text>
+
+  <rect x="24" y="80" width="632" height="42" rx="8" fill="#FFFFFF" stroke="#E2E8F0" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <rect x="36" y="92" width="3" height="18" rx="1" fill="#2563EB"/>
+  <text x="48" y="106" font-size="13" font-weight="600" fill="#1E293B">关键结论：GAUC 修正“头部大组主导”的排序评估，但不能替代校准或因果增量指标。</text>
+
+  <rect x="24" y="142" width="632" height="102" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="42" y="167" font-size="13" font-weight="600" fill="#1E3A8A">1. 排序：模型把更可能点击的候选排在前面吗？</text>
+  <rect x="42" y="181" width="175" height="46" rx="8" fill="#FFFFFF" stroke="#2563EB" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="129" y="201" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">AUC</text>
+  <text x="129" y="217" text-anchor="middle" font-size="12" fill="#475569">全局样本对排序</text>
+  <rect x="251" y="181" width="175" height="46" rx="8" fill="#FFFFFF" stroke="#2563EB" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="338" y="201" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">GAUC</text>
+  <text x="338" y="217" text-anchor="middle" font-size="12" fill="#475569">先分组，再加权平均</text>
+  <rect x="460" y="181" width="178" height="46" rx="8" fill="#FFFFFF" stroke="#2563EB" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="549" y="201" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">PR-AUC</text>
+  <text x="549" y="217" text-anchor="middle" font-size="12" fill="#475569">极低正例率时看精确率</text>
+
+  <rect x="24" y="262" width="632" height="102" rx="12" fill="#EDE9FE" stroke="#DDD6FE"/>
+  <text x="42" y="287" font-size="13" font-weight="600" fill="#5B21B6">2. 概率：模型报出的 pCTR / pCVR 数值可信吗？</text>
+  <rect x="42" y="301" width="175" height="46" rx="8" fill="#FFFFFF" stroke="#7C3AED" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="129" y="321" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">LogLoss / Brier</text>
+  <text x="129" y="337" text-anchor="middle" font-size="12" fill="#475569">概率误差与置信惩罚</text>
+  <rect x="251" y="301" width="175" height="46" rx="8" fill="#FFFFFF" stroke="#7C3AED" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="338" y="321" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">ECE / PCOC</text>
+  <text x="338" y="337" text-anchor="middle" font-size="12" fill="#475569">分桶形状 / 总体倍率</text>
+  <rect x="460" y="301" width="178" height="46" rx="8" fill="#FFFFFF" stroke="#7C3AED" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="549" y="321" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">分片校准</text>
+  <text x="549" y="337" text-anchor="middle" font-size="12" fill="#475569">行业、设备、流量位</text>
+
+  <rect x="24" y="382" width="632" height="102" rx="12" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="42" y="407" font-size="13" font-weight="600" fill="#065F46">3. 业务：模型把预算和真实效果带向更好的方向吗？</text>
+  <rect x="42" y="421" width="280" height="46" rx="8" fill="#FFFFFF" stroke="#059669" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="182" y="441" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">Top-K / Recall@K</text>
+  <text x="182" y="457" text-anchor="middle" font-size="12" fill="#475569">候选截断后仍保留多少正例</text>
+  <rect x="358" y="421" width="280" height="46" rx="8" fill="#FFFFFF" stroke="#059669" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="498" y="441" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">分预算 ROI / CPA</text>
+  <text x="498" y="457" text-anchor="middle" font-size="12" fill="#475569">同一成熟归因口径下比较</text>
+
+  <rect x="24" y="502" width="632" height="70" rx="12" fill="#FEF3C7" stroke="#FCD34D"/>
+  <text x="42" y="528" font-size="13" font-weight="600" fill="#92400E">4. 因果：广告本身是否创造了额外转化？</text>
+  <text x="42" y="552" font-size="12" fill="#78350F">有随机对照或可靠 uplift 标签时，用 AUUC / Qini 评价增量排序；没有反事实，不能把归因转化当增量。</text>
+
+  <rect x="24" y="588" width="632" height="20" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="340" y="602" text-anchor="middle" font-size="12" fill="#475569">上线决策至少同时看：GAUC 或 AUC + 分片校准 + 预算/增量实验，不用单一离线分数拍板。</text>
+</svg>

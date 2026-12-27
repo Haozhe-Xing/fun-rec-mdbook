@@ -1,14 +1,13 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~55 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # HSTU: The First Exploration of the Scaling Law
 
-> 📝 **Before You Continue:** Make sure you first have the discriminative ranking background from [3.1 Wide & Deep](./../part3-ranking/wide-and-deep.md). This chapter repeatedly contrasts "traditional DLRM scoring each candidate independently" with "generative sequence modeling" — understanding the bottlenecks of the former is what makes HSTU's motivation click. We also recommend reading [6.1 Generative Recommendation Paradigm](./../part6-gr-basic/) first for background on semantic IDs and generative retrieval.
+> Make sure you first have the discriminative ranking background from [3.1 Wide & Deep](./../part3-ranking/wide-and-deep.md). This chapter repeatedly contrasts "traditional DLRM scoring each candidate independently" with "generative sequence modeling" — understanding the bottlenecks of the former is what makes HSTU's motivation click. We also recommend reading [6.1 Generative Recommendation Paradigm](./../part6-gr-basic/) first for background on semantic IDs and generative retrieval.
 
-Over the past decade, deep learning has scaled relentlessly in CV and NLP: ResNet pushed network depth beyond a thousand layers, Transformer parameter counts exceeded a trillion, and astonishing intelligent behavior emerged. Behind them all lies a common pattern — **as long as the architecture is right, model performance keeps improving as compute, data, and parameters grow, following a predictable power law**. This is the famous **Scaling Law**.
+How do metrics change as we increase model size, data or compute? Scaling laws fit these trends to measurements. Check the axes and units before interpreting a fit.
 
 Recommendation systems, however, have long been the counterexample. Industry invested heavily in carefully designing thousands of features, building sophisticated DLRM architectures, and processing billions of users' data every day — yet performance hit a ceiling quickly. More parameters and bigger data often bought marginal or even zero gains. Where does the problem come from? This chapter walks you from the three bottlenecks of traditional DLRMs to the full story of Meta validating, with HSTU, that "recommendation can scale too".
 
@@ -33,7 +32,7 @@ Second, **architectural fragmentation**. A DLRM is assembled from heterogeneous 
 
 Finally, the **training paradigm limitation**. Traditional DLRMs use **item-level modeling**: they compute an independent score $\text{score}(u, i_j)$ for each candidate, and each training sample corresponds to a single $(user, item, action)$ triple. This means each training pass extracts only one supervision signal per interaction, compute cost grows **linearly** with the number of candidates, and the independent scoring mechanism cannot capture dependencies between candidates.
 
-> 💡 **Key Insight:** These three limitations compound to flatten the traditional DLRM's "compute growth curve". Breaking through requires not engineering patches but a **paradigm shift**.
+> These three limitations compound to flatten the traditional DLRM's "compute growth curve". Breaking through requires not engineering patches but a **paradigm shift**.
 
 ---
 
@@ -54,7 +53,7 @@ This deceptively small change has far-reaching effects. What gets modeled is no 
 - **The ranking task** corresponds to $p(a_i | \Phi_0, a_0, \ldots, \Phi_i)$ — given the user's history and the current candidate $\Phi_i$, predict what behavior $a_i$ the user will produce. Note this is **target-aware**: the model sees the candidate first, then predicts the behavior.
 - **The retrieval task** corresponds to $p(\Phi_i | \Phi_0, a_0, \ldots, a_{i-1})$ — given historical interactions, predict the next item to recommend, which is closer to traditional sequential recommendation.
 
-### 🧠 Mental Model: Recommendation as a "Diary"
+### Recommendation as a "Diary"
 
 > A traditional DLRM scores each event independently: "Xiaoming rates video A 0.8, video B 0.6". GR instead writes recommendation as a **diary**: "watched tech blogger A (liked) → watched food blogger B (saved) → ...". By reading the whole diary, the model can predict "what you will do next, what you want to watch" — and every sentence it reads delivers another supervision signal.
 
@@ -82,19 +81,15 @@ Left: DLRM routes sparse/dense features into different modules, and information 
 
 ---
 
-## 7.1.3 The Leap in Training Efficiency
+## 7.1.3 How many predictions fit in one forward pass?
 
-The unified sequence representation brings not only modeling advantages — it **fundamentally changes the computational complexity of training**.
-
-Traditional DLRM: each sample corresponds to one interaction $(u,i,a)$ and requires one forward pass. With $M$ interactions, you need $M$ forward passes, for a total compute cost of $O(M \cdot C_{\text{forward}})$.
+Set batching aside. A pointwise DLRM processing one interaction per call makes $M$ forward calls for $M$ records.
 
 Under GR, a user sequence $[\Phi_0, a_0, \ldots, \Phi_{n_c-1}, a_{n_c-1}]$ has total length $n = 2n_c$. In autoregressive training it provides **$n_c$ supervision signals** (predict $a_0$ after position 0, predict $a_1$ after position 2, ...). The key point: **these $n_c$ predictions are completed in parallel within a single forward pass**.
 
-The Transformer's causal mask (lower-triangular mask) ensures position $i$ can only see positions $0$ through $i-1$; one forward pass implicitly encodes all prefixes, and the position after each content token is used to predict the corresponding behavior, all sharing the intermediate results of that same forward pass.
+The causal mask lets a content position see itself and earlier tokens. The next action is hidden, and predictions can share computation over their common history.
 
-Total compute drops from $O(M \cdot C_{\text{forward}})$ to $O((M/n_c) \cdot C_{\text{forward}})$ — a **training efficiency gain of roughly $n_c$ times**. With an average of 500 historical interactions per user, that is a 500x speedup. This means **with the same compute budget, you can train models one to two orders of magnitude more complex**.
-
-> 💡 **Key Insight:** This is the first key factor behind GR breaking the scaling bottleneck — it provides enough computational headroom to try deeper networks and larger capacities. But it is not enough on its own; you also need an efficient architecture purpose-built for recommendation.
+The sequence model makes about $M/n_c$ calls. If one record costs $F$ and one sequence costs $G$, the compute ratio is $G/(n_c F)$. With $n_c=500$ and $G=100F$, calls fall to 1/500 of the original count and operations to 1/5. Wall time also depends on batching, parallelism and memory traffic.
 
 ---
 
@@ -138,11 +133,13 @@ The gate function $\text{Gate}(X)$ is a lightweight transformation. The benefits
 
 One HSTU Block: after Query/Key/Value projections, element-wise SiLU aggregation (not softmax normalization) with relative time bias is applied, and a gated projection performs the residual fusion.
 
-> **Analysis:** All three HSTU innovations revolve around "the peculiarities of recommendation" — absolute interest intensity (pointwise), non-uniform time (rab), and large-batch memory (gated FFN). Compared with directly applying a standard Transformer, it improves both efficiency and effectiveness, and it is the engineering foundation that makes deploying trillion-parameter models possible.
+> All three HSTU innovations revolve around "the peculiarities of recommendation" — absolute interest intensity (pointwise), non-uniform time (rab), and large-batch memory (gated FFN). Compared with directly applying a standard Transformer, it improves both efficiency and effectiveness, and it is the engineering foundation that makes deploying trillion-parameter models possible.
 
 The interactive demo below lets you see intuitively how HSTU transforms "behavior history" step by step into "behavior prediction": interleaved sequence organization → causal mask → pointwise aggregation → target-aware prediction at candidate positions → multiple supervision signals from one forward pass.
 
-<iframe src="../viz/part7-hstu-sequence.html?embed&vizId=part7-hstu-sequence" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+Three complete interactions give six alternating positions. Where can actions be predicted? With zero-based indexing, positions 0, 2 and 4 predict the next action.
+
+<iframe title="Locate action predictions in an interleaved sequence" src="../viz/part7-hstu-sequence.html?embed&vizId=part7-hstu-sequence" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 Click "Next" or "Autoplay" and observe how the sequence changes at each step, and why this delivers the leap in training efficiency.
 
@@ -174,7 +171,7 @@ Inference latency is equally critical. Ranking must score hundreds or thousands 
 
 Combined: batched inference brings a tens-of-times speedup, microbatching + KV caching another $2\sim4$x — up to hundreds of times overall, letting you use models hundreds of times more complex under the same latency budget.
 
-> **Analysis:** M-FALCON is the engineering cornerstone that lets HSTU deploy trillion-parameter models. It decouples "history representation computation" from the candidate count — the user side is computed only once per request — and this is precisely the origin of the Cross-Request KV Caching idea in OneTrans later in 7.5.
+> M-FALCON is the engineering cornerstone that lets HSTU deploy trillion-parameter models. It decouples "history representation computation" from the candidate count — the user side is computed only once per request — and this is precisely the origin of the Cross-Request KV Caching idea in OneTrans later in 7.5.
 
 ---
 
@@ -182,30 +179,26 @@ Combined: batched inference brings a tens-of-times speedup, microbatching + KV c
 
 With all the technical building blocks in place, we return to the original question: **can recommendation models keep scaling like language models?**
 
-Meta ran systematic scaling experiments: sequence length from 512 to 8192, hidden dimension from 256 to 1024, depth from a few layers to 24. Because recommendation trains in a streaming fashion, training compute was normalized to 365 days to allow fair comparison with GPT-3 and LLaMA-2. Metrics were Hit Rate@100/@500 for retrieval and Normalized Entropy for ranking (lower is better).
-
-Plotted on log axes, **all metrics show a clean power-law relationship**:
+Figure 7 of the HSTU paper reports industrial retrieval and ranking experiments. Higher HR@100 and HR@500 indicate better retrieval. Lower normalized entropy (NE) indicates better ranking. Compare runs with the same training horizon and evaluation protocol. Over the measured range the metrics are approximately linear in $\ln C$.
 
 $$L = L_0 + \beta \ln C$$
 
-where $L$ is the performance metric, $C$ is total training compute (PetaFLOPs/day), and $L_0,\beta$ are fitted parameters. The fitted results:
+$C$ is the numerical value of daily training compute in PetaFLOPs/day. $L$ denotes the metric, and $L_0$ and $\beta$ are fitted coefficients.
 
 - Retrieval: $\text{HR@100} = 0.15 + 0.0195 \ln C$
 - Ranking: $\text{NE} = 0.549 - 0.0053 \ln C$
 
-That is, **for every 10x increase in compute (one order of magnitude), HR@100 improves by about 4.5 percentage points and NE drops by about 1.2 percentage points**. More striking still, this relationship holds stably **across three orders of magnitude of compute**.
+A tenfold increase adds $0.0195\ln 10$ to fitted HR@100 (about 4.49 percentage points) and subtracts $0.0053\ln 10$ from NE (about 1.22 points).
 
-![The Scaling Law for recommender systems: on log axes, performance improves as a power law with compute](../images/part7-hstu-scaling-curve.svg)
+![As daily compute goes from a thousand to a hundred thousand, HR@100 rises from 0.2847 to 0.3745 and NE falls from 0.5124 to 0.4880](../images/part7-hstu-scaling-curve.svg)
 
-Left: the ranking NE metric keeps decreasing with compute; right: retrieval HR@100 keeps increasing with compute. Both curves are stable across three orders of magnitude, isomorphic to the LLM Scaling Law.
+Only the horizontal axis is logarithmic. Both fits are straight on these axes. A power function $aC^b$ gives a straight line on log–log axes. These fits can guide budgets for larger experiments, including pretraining and cross-domain fine-tuning. Recheck them when the architecture, training horizon or data changes.
 
-The implications run deep: (1) this is the **first proof** of a Scaling Law for recommendation models — recommendation is no longer deep learning's exception; (2) small-scale experiments can predict large-scale performance, **providing direction for R&D** while reducing blind effort and carbon emissions; (3) it opens the door to **recommendation Foundation Models** — pretrain a large model, then fine-tune across scenarios. The largest configuration (8192 sequence, 1024 dimensions, 24 layers) reached **1.5 trillion parameters** and was successfully deployed across multiple Meta surfaces serving billions of users, with online A/B ranking metric gains in the double-digit percentage range.
+Starting at $10^3$, predict the two metrics after two tenfold increases, then check with the slider.
 
-The interactive curves below let you verify the Scaling Law yourself: drag the slider to adjust training compute and watch Hit Rate@100 and Normalized Entropy move along the power-law curve; you can also click "Next" to walk through several key milestones from small scale to trillion-parameter deployment.
+<iframe title="Estimate HR and NE as training compute grows" src="../viz/part7-scaling-law.html?embed&vizId=part7-scaling-law" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
-<iframe src="../viz/part7-scaling-law.html?embed&vizId=part7-scaling-law" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
-
-Each 10x increase in compute moves HR@100 up about +4.5pp and NE down about −1.2pp — this predictability is the fundamental guarantee that recommendation models can scale like LLMs.
+Increasing compute by a factor of $\sqrt{10}$ moves half a tick along the axis and halves the fitted change.
 
 ---
 
@@ -222,43 +215,43 @@ All four are indispensable. HSTU's success proved recommendation models can scal
 
 ---
 
-## ⚠️ Common Mistakes in 7.1
+## Common mistakes in 7.1
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
 | 1 | Assuming recommendation inherently cannot scale | "Adding parameters to a DLRM is useless; recommendation is just the exception" | It is not that recommendation cannot scale; the item-level paradigm + fragmented architecture tie its hands computationally | Understand how HSTU's user-level sequences unbind it |
 | 2 | Treating GR as ordinary sequential recommendation | "GR is just SASRec with longer sequences" | GR models content–action **interleaved** sequences and predicts behaviors $a_i$ in a target-aware way | Distinguish item sequences from behavior sequences |
 | 3 | Assuming softmax attention is good enough | "Just use a standard Transformer as HSTU" | Softmax normalization erases the **absolute intensity** of interest | Remember the key difference of pointwise aggregation |
-| 4 | Overlooking where the training efficiency comes from | "Sequence modeling just performs better" | One forward pass yields $n_c$ supervision signals, speeding training up $n_c$ times | Understand the compute dividend of user-level aggregation |
-| 5 | Assuming the Scaling Law only holds for huge models | "Scaling only matters at a trillion parameters" | The power law holds across three orders of magnitude; small-scale experiments extrapolate | Use small experiments to predict large-scale performance |
+| 4 | Timing by call count | 500 predictions imply a 500× speedup | Calls differ in cost | Measure interactions per second |
+| 5 | Extrapolating indefinitely | Gains continue forever | Hit rate is bounded | Validate beyond the fitted range |
 
 ---
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
 | Three DLRM limitations | Feature bottleneck / architectural fragmentation / item-level training | Explains why recommendation long failed to scale |
-| GR paradigm | $[\Phi_0,a_0,\ldots]$ interleaved sequence, user-level autoregression | Unified sequence + multiple supervision signals, $n_c$x training speedup |
+| GR | Interleaved content and actions | Supervise several positions per pass |
 | Three HSTU innovations | Pointwise Agg / relative time bias / gated FFN | A sequence architecture tailored to recommendation |
 | Stochastic Length | Random truncation of ultra-long sequences | Several-fold training speedup + regularization |
 | M-FALCON | Batched→Microbatch→KV Cache | Hundreds-of-times inference speedup, trillion parameters deployable |
-| Scaling Law | $L=L_0+\beta\ln C$, stable across three orders of magnitude | First proof recommendation can scale; opens the door to foundation models |
+| Scaling law | $L=L_0+\beta\ln C$ | Estimate metrics within the fitted range |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Why is Pointwise Aggregation better suited to recommendation than Softmax?**
 > A: Softmax forces weights to sum to 1 and learns only "relative importance"; recommendation also needs "absolute intensity" (user B likes tech more than user A does). SiLU element-wise aggregation does no global normalization, weights can accumulate beyond 1, and absolute interest intensity is preserved — which is crucial for predicting post-click deep behaviors.
 
-**Q2: Why is GR training so much faster than DLRM?**
-> A: A DLRM does one forward pass per interaction — $M$ samples means $M$ forward passes. GR predicts $n_c$ behaviors for a user sequence in one forward pass (sharing computation under the causal mask), so total forward passes drop to $M/n_c$, roughly an $n_c$x speedup.
+**Q2. What does sharing history save?**
+> Several predictions reuse intermediate results for the same history. Compare throughput and wall time on the same hardware, precision and sample count.
 
-**Q3: Why are recommendation foundation models now plausible?**
-> A: The Scaling Law proves performance improves predictably with compute, which means you can pretrain a large general recommendation model and fine-tune it across scenarios — the most exciting direction after HSTU's 1.5-trillion-parameter deployment.
+**Q3. How does this guide foundation models?**
+> The fit helps choose a pretraining scale within the measured range. Evaluate the gains after fine-tuning separately in each application.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **7.2 (Generative Ranking / GenRank)** asks whether autoregression is the essence and speeds things up further with Action-Oriented design — directly continuing this chapter's question of "which factors are essential".
 - **7.3 (MTGR)** retains cross features under a hybrid paradigm, answering "is fully generative training necessary?"
@@ -269,16 +262,12 @@ All four are indispensable. HSTU's success proved recommendation models can scal
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 7.1.1 — Identifying the DLRM Bottleneck** 🟢 Easy
 
 A team doubles the DLRM's embedding dimension and deepens the MLP, yet online CTR-prediction AUC barely moves. Based on the three limitations in 7.1.0, identify the most likely cause (pick one and justify it).
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Judge from the angle of "more capacity ≠ more information".
 
@@ -300,7 +289,7 @@ Traditional sequential recommendation models the item sequence $[\Phi_0, \Phi_1,
 2. Is the ranking task $p(a_i | \ldots, \Phi_i)$ target-aware or target-agnostic?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Map directly to the definitions in the text.
 
@@ -315,20 +304,16 @@ Traditional sequential recommendation models the item sequence $[\Phi_0, \Phi_1,
 
 ---
 
-**Problem 7.1.3 — Training Efficiency Multiple** 🟡 Medium
+**Problem 7.1.3 — Counting forward calls** 🟡 Medium
 
-Suppose users average $n_c = 500$ historical interactions and the training set has $M = 10^8$ interaction records. Compare the order of magnitude of "forward passes" required by the DLRM (one per record) versus GR (organized into user sequences of length $2n_c$). About how many times faster is GR?
+Suppose users average $n_c = 500$ historical interactions and the training set has $M = 10^8$ interaction records. Compare the order of magnitude of "forward passes" required by the DLRM (one per record) versus GR (organized into user sequences of length $2n_c$). Can these counts determine the ratio of training times?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** DLRM forward passes = $M = 10^8$. GR organizes the $M$ interactions into $M/n_c$ sequences, one forward pass each.
 
-$M/n_c = 10^8 / 500 = 2 \times 10^5$ forward passes. The speedup is $= 10^8 / (2\times10^5) = 500$x.
-
-**Key points:**
-- The speedup ratio ≈ average sequence length $n_c$, because one forward pass yields $n_c$ supervision signals.
-- This explains "with the same compute you can train models hundreds of times more complex".
+$M/n_c=2\times10^5$. The sequence approach makes 1/500 as many calls. A long sequence generally costs more FLOPs per call. Batching changes both counts. Measure interactions per second and total training time.
 
 </details>
 
@@ -339,15 +324,14 @@ $M/n_c = 10^8 / 500 = 2 \times 10^5$ forward passes. The speedup is $= 10^8 / (2
 Given retrieval HR@100 $= 0.15 + 0.0195 \ln C$ ($C$ in PetaFLOPs/day). If compute grows from $C_1=10^3$ to $C_2=10^4$ (one order of magnitude), by how many percentage points does HR@100 improve? And why is this more controllable than "blindly stacking parameters"?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Use the difference of logarithms.
 
 $\Delta = 0.0195 (\ln 10^4 - \ln 10^3) = 0.0195 \ln 10 \approx 0.0195 \times 2.303 \approx 0.0449$. That is about **4.5 percentage points**, consistent with the main text.
 
 **Key points:**
-- The Scaling Law gives a predictable power law, so small experiments can extrapolate to large-model performance.
-- Compared with blindly stacking parameters (which may plateau), it turns R&D into a controlled engineering exercise of "planning performance against the compute budget".
+- Use the fit to set a target for the next experiment and compare it with measurements.
 
 </details>
 
@@ -358,8 +342,8 @@ $\Delta = 0.0195 (\ln 10^4 - \ln 10^3) = 0.0195 \ln 10 \approx 0.0195 \times 2.3
 Suppose you lead a mid-sized company's recommendation team with only 1% of Meta's compute. Write an argument within 150 words: should you copy HSTU's trillion-parameter setup directly, or first do a lightweight landing based on its "paradigm shift + engineering optimization" ideas? Identify the two HSTU techniques most useful to you.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
-With limited compute, a trillion parameters is infeasible; but "user-level sequence training's $n_c$x speedup" and "M-FALCON's KV caching/batching" are architecture dividends independent of compute scale, and the most worth borrowing. Stochastic Length's truncation also directly cuts training cost. The point is to carry over the paradigm dividend, not the parameter scale.
+A small team can start with supervision at multiple positions, KV caching and batching. For long histories, compare random truncation against full sequences and record quality and throughput on the same hardware.
 
 </details>

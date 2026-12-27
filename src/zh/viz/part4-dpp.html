@@ -62,6 +62,7 @@
   footer{padding:8px 20px;font-size:12px;color:var(--c-light);border-top:1px solid #334155;}
   .dpp-note{font-size:12.5px;color:var(--c-light);line-height:1.6;margin-top:8px;}
   .dpp-note b{color:var(--c-success);}
+  button:focus-visible, input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px;}
 </style>
 </head>
 <body>
@@ -72,7 +73,7 @@
     <button id="next">下一步 ▶</button>
     <button id="auto" class="sec">⏯ 自动播放</button>
     <button id="reset" class="sec">↺ 重置</button>
-    <span class="slider">λ <input id="lam" type="range" min="0" max="1" step="0.05" value="0.7"/> <span id="lamv">0.70</span></span>
+    <span class="slider">λ <input aria-label="相关性权重 λ" id="lam" type="range" min="0" max="1" step="0.05" value="0.7"/> <span id="lamv">0.70</span></span>
   </div>
 </header>
 
@@ -91,7 +92,7 @@
     <div class="row-label">候选池（橙框，显示当前 MR 分数）</div>
     <div class="cards pool" id="pool"></div>
   </div>
-  <div class="panel" id="state">
+  <div class="panel" id="state" aria-live="polite" aria-atomic="true">
     <h3>当前步骤状态</h3>
   </div>
   <div class="panel" id="code">
@@ -106,6 +107,9 @@
 // ── embed 模式检测 ──
 if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
 
+if (document.body.classList.contains("embed")) {
+  document.getElementById("inlineCtrl").appendChild(document.querySelector(".slider"));
+}
 const items = [
   {id:"A", rel:0.95}, {id:"B", rel:0.90}, {id:"C", rel:0.85},
   {id:"D", rel:0.80}, {id:"E", rel:0.75}
@@ -121,6 +125,11 @@ let lambda = 0.7;
 let traj = [];
 let cur = 0, timer = null;
 
+function setScore([a, b, c]){
+  const x = SIM[a][b], y = SIM[a][c], z = SIM[b][c];
+  const quality = [a,b,c].reduce((q, id) => q * items.find(it=>it.id===id).rel, 1);
+  return quality ** 2 * (1 + 2*x*y*z - x*x - y*y - z*z);
+}
 function mr(it, selected, lam){
   if(selected.length === 0) return lam * it.rel;
   let maxs = Math.max(...selected.map(s => SIM[it.id][s]));
@@ -180,23 +189,23 @@ function render(){
   // state
   let st = `<h3>当前步骤状态</h3><p><span class="k">λ =</span>${lambda.toFixed(2)}（相关性权重）</p>`;
   if(s.dpp){
-    st += `<p><b style="color:var(--c-success)">最终列表：[${s.selected.join(", ")}]</b></p>`;
-    st += `<p>MMR 视角：每步只避开了「与最相似已选项」撞车的内容。</p>`;
-    st += `<div class="dpp-note"><b>DPP 视角：</b>改用核矩阵 L=Diag(r)·S·Diag(r) 的<b>行列式体积</b>衡量整组多样性——能联合捕捉「三个相似物品叠加」的冗余，而 MMR 的 max 惩罚做不到。两者目标形态相同，实现哲学不同。</div>`;
+    st += `<p><b style="color:var(--c-success)">MMR 选出的列表：[${s.selected.join(", ")}]</b></p>`;
+    st += `<p>MMR 每轮计算惩罚时，只看候选物品与已选物品之间最大的相似度。</p>`;
+    st += `<div class="dpp-note"><b>用 DPP 给同一组物品打分</b>。这三个物品的核矩阵行列式为 <b>${setScore(s.selected).toFixed(4)}</b>。三对物品的相似度都影响这个数值。调节 λ，看看 MMR 选出的组合和对应的行列式会怎样变化。</div>`;
   } else if(s.picked){
-    st += `<p>第 ${s.selected.length} 步：从候选中挑出 <b style="color:var(--c-primary)">${s.picked}</b>（MR 最高）。</p>`;
+    st += `<p>第 ${s.selected.length} 步：从候选中挑出 <b style="color:var(--c-primary)">${s.picked}</b>，得分为 ${s.scores[s.picked].toFixed(3)}。</p>`;
     st += `<p>已选 S = [${s.selected.join(", ")}]。下轮将惩罚与 S 中最相似者的物品。</p>`;
   } else {
     st += `<p>初始状态：候选池共 ${items.length} 个物品，按精排相关性 R 从高到低。</p>`;
-    st += `<p>点击「下一步」开始 MMR 贪心挑选（每轮选 MR 最大的物品）。</p>`;
+    st += `<p>按「下一步」选出得分最高的物品。λ 越大，越看重相关性。λ 越小，越看重多样性。</p>`;
   }
   document.getElementById("state").innerHTML = st;
   // code
   let code;
   if(s.dpp){
-    code = ["# DPP 替代视角（精确集合级多样性）","L = Diag(r) · S · Diag(r)","# 选使 log det(L_Y∪{i}) 最大的 i","j = argmax_i log(d_i^2)","# 最终列表同样为 [A,B,E] 形态","display(final)"];
+    code = ["# 计算已选集合的 DPP 得分","L = diag(r) × Sim × diag(r)","set_score = det(L[S, S])","# 贪心 DPP 则会逐一尝试加入候选物品，","# 选出能使行列式最大的那一个。","display(set_score)"];
   } else if(s.picked){
-    code = ["for item in candidates:","  max_sim = max(Sim(item, s) for s in S)","  score = λ*Rel - (1-λ)*max_sim  # MMR","best = argmax(score)","S.append(best)  # ← 本轮选 " + s.picked];
+    code = ["for item in candidates:","  max_sim = max((Sim(item, s) for s in S), default=0)","  score = λ*Rel - (1-λ)*max_sim  # MMR","best = argmax(score)","S.append(best)  # ← 本轮选 " + s.picked];
   } else {
     code = ["# 候选池：精排输出的物品","candidates = [A(0.95), B(0.90), C(0.85),","              D(0.80), E(0.75)]","S = []  # 重排结果","# 下一步开始贪心挑选"];
   }
@@ -210,26 +219,40 @@ function getParam(k){const p=new URLSearchParams(location.search);return p.get(k
 function rebuild(){ traj = computeTrajectory(lambda); if(cur >= traj.length) cur = traj.length-1; render(); }
 function next(){ if(cur<traj.length-1){cur++;render();} else stopAuto(); }
 function prev(){ if(cur>0){cur--;render();} }
-function reset(){ cur=0; rebuild(); }
-function startAuto(){ if(timer) return; timer=setInterval(()=>{ if(cur>=traj.length-1){stopAuto();return;} next(); },1800); }
-function stopAuto(){ if(timer){clearInterval(timer);timer=null;} }
-document.getElementById("next").onclick=next;
-document.getElementById("prev").onclick=prev;
+function reset(){ stopAuto(); cur=0; rebuild(); }
+function setPlayLabel(active){
+  for(const id of ["auto","auto2"]){
+    const button = document.getElementById(id);
+    if(button) button.textContent = active ? "⏸ 暂停" : "⏯ 自动播放";
+  }
+}
+function startAuto(){ if(timer) return; setPlayLabel(true); timer=setInterval(()=>{ if(cur>=traj.length-1){stopAuto();return;} next(); },1800); }
+function stopAuto(){ if(timer){clearInterval(timer);timer=null;} setPlayLabel(false); }
+document.getElementById("next").onclick=()=>{ stopAuto(); next(); };
+document.getElementById("prev").onclick=()=>{ stopAuto(); prev(); };
 document.getElementById("reset").onclick=reset;
 document.getElementById("auto").onclick=()=>{ timer?stopAuto():startAuto(); };
 
 // embed 内联按钮复用同一组函数
-document.getElementById("next2")?.addEventListener("click",next);
-document.getElementById("prev2")?.addEventListener("click",prev);
+document.getElementById("next2")?.addEventListener("click",()=>{ stopAuto(); next(); });
+document.getElementById("prev2")?.addEventListener("click",()=>{ stopAuto(); prev(); });
 document.getElementById("reset2")?.addEventListener("click",reset);
 document.getElementById("auto2")?.addEventListener("click",()=>{ timer?stopAuto():startAuto(); });
 
 document.getElementById("lam").oninput=(e)=>{
+  stopAuto();
   lambda = parseFloat(e.target.value);
   document.getElementById("lamv").textContent = lambda.toFixed(2);
-  cur = 0; rebuild();
+  rebuild();
 };
-document.addEventListener("keydown",e=>{ if(e.key==="ArrowRight")next(); if(e.key==="ArrowLeft")prev(); });
+document.addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target instanceof Element && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.preventDefault();
+  stopAuto();
+  if (e.key === "ArrowRight") next(); else prev();
+});
 rebuild();
 </script>
 </body>

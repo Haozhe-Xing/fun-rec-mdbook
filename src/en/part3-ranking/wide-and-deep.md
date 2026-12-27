@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~30 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Wide & Deep
 
-> 📝 **Before You Continue:** Please read [1.3 Feature and Embedding Basics](../part1-introduction/feature-embedding-basics.md) first and understand sparse / dense features and lookup vectors; also recommended: finish the retrieval chapters of **Part 2** so you know the engineering position of "candidates ready, ranking must score precisely."
+> Please read [1.3 Feature and Embedding Basics](../part1-introduction/feature-embedding-basics.md) first and understand sparse / dense features and lookup vectors; also recommended: finish the retrieval chapters of **Part 2** so you know the engineering position of "candidates ready, ranking must score precisely."
 
 When you search for a product in an app and the system recommends it, a ranking model computed scores for hundreds or thousands of candidates in milliseconds behind the scenes. But before 2016, industrial ranking models faced an awkward trade-off: **either memorize historical patterns or learn to generalize — having both was hard**.
 
@@ -29,13 +28,13 @@ When building recommendation models, we often pursue two goals at once: **memori
 - **Memorization** means the model learns and remembers feature combinations that frequently co-occur in historical data, e.g., "users who bought A usually also buy B." It precisely captures explicit, high-frequency associations and gives users highly relevant recommendations — but is powerless when facing combinations it has never seen.
 - **Generalization** means the model learns deep relationships between features and can handle combinations rarely seen in training, e.g., "item A and item C belong to the same category; users who like A may also like C." Even if the user has never interacted with C, the model can still make a reasonable recommendation.
 
-> 💡 **Key Insight:** Memorization makes recommendations "precise"; generalization makes them "broad." Memorization alone traps users in a filter bubble and cannot handle new items; generalization alone loses those high-value historical strong rules. The essence of Wide & Deep is to give **one model both capabilities**.
+> Memorization makes recommendations "precise"; generalization makes them "broad." Memorization alone traps users in a filter bubble and cannot handle new items; generalization alone loses those high-value historical strong rules. The essence of Wide & Deep is to give **one model both capabilities**.
 
 ![Contrasting the two capabilities of memorization and generalization](../images/part3-memorization-generalization.svg)
 
 The memorization path on the left captures high-frequency strong rules like "people who buy A also buy B"; the generalization path on the right maps items into a vector space so the model can recommend similar items it has never seen (e.g., new books near *The Three-Body Problem*).
 
-### 🧠 Mental Model: Veteran Employee vs Newcomer
+### Veteran Employee vs Newcomer
 
 > Think of the **Wide (memorization)** part as an employee who has been at the company for twenty years: he remembers every historical "rule" (cross-product feature) — who always shows up with whom, he knows it cold. Think of the **Deep (generalization)** part as a systematically trained newcomer: he hasn't memorized all the rules, but knows how to reason by analogy and can handle combinations he has never seen. A good team needs both.
 
@@ -67,7 +66,7 @@ Raw features on the left (installed apps, impression apps) are combined by a cro
 | Cross features $\phi(\boldsymbol{x})$ | Manually combined co-occurrence patterns | The "rules" in a veteran's head |
 | Weights $\boldsymbol{w}_{wide}$ | Strong/weak memory for each combination | How much a rule is trusted |
 
-> 💡 **Key Insight:** The essence of the Wide part's "memorization" is **assigning an independent weight to every feature combination and directly remembering historical co-occurrences via lookup**. The cost: these features must be hand-designed by experts, and they cannot generalize to unseen combinations.
+> The essence of the Wide part's "memorization" is **assigning an independent weight to every feature combination and directly remembering historical co-occurrences via lookup**. The cost: these features must be hand-designed by experts, and they cannot generalize to unseen combinations.
 
 ---
 
@@ -85,7 +84,7 @@ where $a^{(l)}$ is the activation of layer $l$, $W^{(l)}$, $b^{(l)}$ are weights
 
 Sparse categorical features are first embedded into dense vectors (similar items get close in the vector space), then concatenated with numerical features and fed into a multi-layer DNN, automatically learning high-order nonlinear relationships.
 
-> **Analysis:** The Deep part excels at generalization and automatically learning feature interactions, but its **interpretability is weak** — the high-order combinations it learns are hard to read directly; and for very high-frequency strong rules it may not "stick" as firmly as Wide's explicit crossings. Complexity mainly comes from the deep MLP, with parameter count growing with layer width and depth; embedding lookup is cheap.
+> The Deep part excels at generalization and automatically learning feature interactions, but its **interpretability is weak** — the high-order combinations it learns are hard to read directly; and for very high-frequency strong rules it may not "stick" as firmly as Wide's explicit crossings. Complexity mainly comes from the deep MLP, with parameter count growing with layer width and depth; embedding lookup is cheap.
 
 ---
 
@@ -106,11 +105,11 @@ An engineering detail worth noting: because the two parts handle parameters of d
 
 Wide (linear + cross features) and Deep (Embedding + DNN) share the input, each produces a logit, and the sum passes through Sigmoid to output the final click probability. The two parts are jointly optimized during training.
 
-> 💡 **Key Insight:** The significance of Wide & Deep goes beyond a new architecture: it established a **paradigm** — how to combine "memorization" and "generalization" into one end-to-end model. It became the baseline of many ranking models and foreshadows later chapters (replacing manual crossings with FM, replacing fixed user vectors with attention).
+> The significance of Wide & Deep goes beyond a new architecture: it established a **paradigm** — how to combine "memorization" and "generalization" into one end-to-end model. It became the baseline of many ranking models and foreshadows later chapters (replacing manual crossings with FM, replacing fixed user vectors with attention).
 
 ---
 
-## ⚠️ Common Mistakes in 3.1
+## Common mistakes in 3.1
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -123,7 +122,7 @@ Wide (linear + cross features) and Deep (Embedding + DNN) share the input, each 
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -133,7 +132,7 @@ Wide (linear + cross features) and Deep (Embedding + DNN) share the input, each 
 | Joint training | $P=\sigma(w_{wide}^T[\boldsymbol{x},\phi]+w_{deep}^T a^{(lf)}+b)$ | End-to-end optimization of both parts; sets the ranking paradigm |
 | Optimizer split | Wide → FTRL (L1), Deep → AdaGrad/Adam | Matches sparse/dense parameter natures |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Since Deep is so strong, can we drop Wide and keep only Deep?**
 > A: Pure Deep often "fails to stick" on high-frequency strong rules — it implicitly encodes rules into weights, unlike Wide's direct lookup. For high-frequency historical co-occurrences, explicit memorization is more stable and interpretable. Keeping Wide still has value.
@@ -144,7 +143,7 @@ Wide (linear + cross features) and Deep (Embedding + DNN) share the input, each 
 **Q3: Why is joint training better than "train Wide first, then Deep"?**
 > A: Joint training uses **one loss** to update both parts simultaneously, so Wide and Deep calibrate each other during training; training separately and ensembling yields two independent models that cannot optimize end-to-end together.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **3.2 (Feature Crossing)** replaces Wide's manual cross features with automatic FM, evolving into DeepFM with shared embeddings.
 - **3.3 (Sequence Modeling)** further breaks through the "fixed user vector," introducing attention to dynamically activate history.
@@ -155,10 +154,6 @@ Wide (linear + cross features) and Deep (Embedding + DNN) share the input, each 
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 3.1.1 — Distinguish Memorization from Generalization** 🟢 Easy
 
 For each recommendation behavior below, decide whether it mainly relies on "memorization" or "generalization," and explain why:
@@ -167,7 +162,7 @@ For each recommendation behavior below, decide whether it mainly relies on "memo
 - (b) The system recommends to a fan of *The Three-Body Problem* a new book the user has never seen, tagged "hard sci-fi" like *The Three-Body Problem*.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Check whether the behavior is "remembering a high-frequency historical co-occurrence" (memorization) or "generalizing to an unseen combination" (generalization).
 
@@ -187,7 +182,7 @@ For each recommendation behavior below, decide whether it mainly relies on "memo
 A food delivery app wants its Wide part to memorize a strong rule: "users who browsed fast food on weekdays at lunch (12:00–14:00) are more likely to click afternoon-tea coupons." Write the corresponding cross feature in `AND(...)` form.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** A cross feature combines multiple independent features into one new boolean feature capturing co-occurrence.
 
@@ -211,7 +206,7 @@ The final prediction of Wide & Deep is $P(Y=1|\boldsymbol{x}) = \sigma(\boldsymb
 2. Why do Wide and Deep usually use different optimizers? Give one example of each.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Check against the joint training formula and optimizer split in 3.1.3.
 
@@ -231,7 +226,7 @@ The final prediction of Wide & Deep is $P(Y=1|\boldsymbol{x}) = \sigma(\boldsymb
 Wide & Deep outputs $P=\sigma(w_{wide}^T[x,\phi]+w_{deep}^T a^{(lf)}+b)$. Suppose a **brand-new feature combination** $(a,b)$ (a cross of two high-cardinality IDs) appears online that never occurred in the training set. Analyze: (1) what does the Wide part contribute for this combination; (2) can the Deep part give non-zero generalization; (3) to improve prediction quality on this combination, is it more worthwhile to modify Wide or Deep?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Examine each part's behavior on an "unseen combination."
 
@@ -252,7 +247,7 @@ Wide & Deep outputs $P=\sigma(w_{wide}^T[x,\phi]+w_{deep}^T a^{(lf)}+b)$. Suppos
 Suppose you own ranking for an e-commerce app with tens of millions of daily active users. The business requires "capturing historical high-frequency hit combinations while giving newly listed long-tail items a chance." In at most 150 words, argue whether Wide & Deep fits, and state what would be lost if only half of it were kept.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Wide captures high-frequency hits (memorization); Deep gives long-tail new items a chance via generalization. Keep only Wide and you're stuck in a filter bubble with poor cold start; keep only Deep and strong rules "won't stick" and interpretability weakens. Frame the argument around "neither capability can be missing."
 

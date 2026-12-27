@@ -5,8 +5,8 @@
     </filter>
   </defs>
 
-  <text x="400" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">Bid Shading：赢率与利润的倒 U 权衡</text>
-  <text x="400" y="52" text-anchor="middle" font-size="12" fill="#64748b">估值 v = 6，赢价分布取 log-normal（μ = ln 3，σ = 0.6）：出价 b 越高赢率越高、单次利润越低，乘积 E[S] 在 b* 处取峰值</text>
+  <text x="400" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">Bid shading balances win probability and surplus</text>
+  <text x="400" y="52" text-anchor="middle" font-size="12" fill="#64748b">Value v = 6. The winning threshold is lognormal with μ = ln 3 and σ = 0.6. Higher bids win more often but leave less surplus.</text>
 
   <!-- plot frame -->
   <rect x="90" y="90" width="620" height="270" fill="#f8f9fc" stroke="#e8ecff" stroke-width="1"/>
@@ -35,18 +35,18 @@
   <!-- axes -->
   <line x1="90" y1="90" x2="90" y2="360" stroke="#64748b" stroke-width="2"/>
   <line x1="90" y1="360" x2="710" y2="360" stroke="#64748b" stroke-width="2"/>
-  <text x="400" y="396" text-anchor="middle" font-size="12" fill="#64748b">出价 b（元）</text>
-  <text x="46" y="225" text-anchor="middle" font-size="12" fill="#64748b" transform="rotate(-90 46 225)">归一化值</text>
+  <text x="400" y="396" text-anchor="middle" font-size="12" fill="#64748b">Bid b (¥)</text>
+  <text x="46" y="225" text-anchor="middle" font-size="12" fill="#64748b" transform="rotate(-90 46 225)">Scaled value</text>
 
   <!-- P(win|b) blue curve -->
   <polyline fill="none" stroke="#4A6CF7" stroke-width="2.5" stroke-linejoin="round"
     points="90,360 109,360 129,359.7 148,357.3 168,350.8 187,340.6 206,326.5 226,310.1 245,292.5 264,274.7 284,257.1 303,240.7 322,225 342,210.7 361,197.5 381,185.9 400,175.3 439,157.2 478,143.2 516,132.1 555,123.5 632,111.3 710,103.5"/>
-  <text x="700" y="90" text-anchor="end" font-size="12" fill="#4A6CF7" font-weight="700">P(win | b) 赢率 = F(b)（最低赢价 CDF）</text>
+  <text x="700" y="90" text-anchor="end" font-size="12" fill="#4A6CF7" font-weight="700">Win chance F(b)</text>
 
   <!-- unit profit yellow line: (v-b)/v from (0,1) to (v,0) -->
   <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="8 4"
     points="90,90 555,360 710,360"/>
-  <text x="200" y="150" font-size="12" fill="#f59e0b" font-weight="700">单位利润 (v − b)/v</text>
+  <text x="200" y="150" font-size="12" fill="#f59e0b" font-weight="700">Margin (v − b)/v</text>
 
   <!-- E[S] green curve -->
   <polyline fill="none" stroke="#10b981" stroke-width="3" stroke-linejoin="round"
@@ -56,18 +56,18 @@
   <!-- optimal point b* -->
   <line x1="350" y1="90" x2="350" y2="360" stroke="#10b981" stroke-width="1.5" stroke-dasharray="5 4"/>
   <circle cx="350" cy="90" r="6" fill="#10b981" stroke="#ffffff" stroke-width="2"/>
-  <text x="350" y="74" text-anchor="middle" font-size="12.5" fill="#10b981" font-weight="700">b* ≈ 3.4：期望 surplus 峰值</text>
+  <text x="350" y="74" text-anchor="middle" font-size="12.5" fill="#10b981" font-weight="700">b* ≈ 3.4 maximizes surplus</text>
 
   <!-- b = v point -->
   <circle cx="555" cy="360" r="6" fill="#ef4444" stroke="#ffffff" stroke-width="2"/>
-  <text x="555" y="440" text-anchor="middle" font-size="12.5" fill="#ef4444" font-weight="700">b = v：按估值出一价，利润为零</text>
+  <text x="555" y="440" text-anchor="middle" font-size="12.5" fill="#ef4444" font-weight="700">b = v leaves no surplus</text>
   <line x1="555" y1="360" x2="555" y2="425" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 3"/>
 
   <!-- low bid region -->
   <circle cx="112" cy="360" r="5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="150" y="330" font-size="12.5" fill="#f59e0b" font-weight="700">b → 0：赢率崩塌</text>
+  <text x="150" y="330" font-size="12.5" fill="#f59e0b" font-weight="700">Near zero, wins are rare</text>
 
   <!-- legend box -->
   <rect x="60" y="440" width="680" height="24" rx="8" fill="#f8f9fc" stroke="#e8ecff" stroke-width="1"/>
-  <text x="400" y="456" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">两端皆输：出价过低赢率崩塌、按估值出一价利润归零 —— 最优出价藏在中间，赢率分布（而非点估计）决定 b* 位置</text>
+  <text x="400" y="456" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">The best bid depends on the full distribution of winning thresholds. Low bids rarely win and high bids cost more.</text>
 </svg>

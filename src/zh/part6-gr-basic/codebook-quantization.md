@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~50 min read</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">约 50 分钟</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">进阶</span>
 </div>
 
 # 推荐中的 Tokenizer 技术：Codebook 量化与语义 ID
 
-> 📝 **Before You Continue:** 请先读完 [6.3](./llm-foundation.md) 反复提及的「物品 Token 化」问题，以及 [6.2](./gr-architecture.md) 的 Decoder-Only 自回归生成——语义 ID 正是喂给它的「词表」。
+> 请先读完 [6.3](./llm-foundation.md) 反复提及的「物品 Token 化」问题，以及 [6.2](./gr-architecture.md) 的 Decoder-Only 自回归生成——语义 ID 正是喂给它的「词表」。
 
 在 [6.3] 我们指出， **物品 Token 化（Item Tokenization）** 是连接传统推荐数据与生成式模型的关键桥梁。本章直面这个核心问题： **如何把推荐系统中的物品，转化为生成式模型能理解、能生成的 Token 序列？**
 
@@ -64,7 +63,7 @@ SID = [10, 5, 42]   # 体育竞技 → 篮球 → 扣篮集锦
 2. **天然层次化结构** ：SID 是层次化序列，前缀粗粒度（「体育」）、后缀细粒度（「篮球扣篮」）。天然支持 **前缀匹配**——先定大类再细化，与人类认知一致；相似物品共享前缀，提供结构化归纳偏置。
 3. **从记忆到推理的跨越** ：原子 ID 只能「死记」关联；语义 ID 把相似关系 **编码在 token 结构里**——所有篮球视频共享 `[10,5,...]` 前缀。一旦模型学会用户喜欢「篮球」这一语义，便能泛化到所有含该 token 的新物品，即使从未出现于训练数据。
 
-> 💡 **Key Insight:** 语义 ID 巧妙平衡了**表征能力、计算效率、精确 grounding** 三者的矛盾，是当前工业级生成式推荐的主流选择——既能被 LLM 高效处理，又保留推荐赖以工作的协同信息。
+> 语义 ID 巧妙平衡了**表征能力、计算效率、精确 grounding** 三者的矛盾，是当前工业级生成式推荐的主流选择——既能被 LLM 高效处理，又保留推荐赖以工作的协同信息。
 
 ---
 
@@ -117,9 +116,9 @@ $$\mathcal{L}_{\text{VQ}}=\underbrace{\|x-\hat{x}\|_2^2}_{\mathcal{L}_{\text{rec
 
 ### 梯度传播：直通估计器（STE）
 
-量化 $\arg\min$ 几乎处处不可导，标准反向传播失效。VQ-VAE 用 **STE** ：前向严格执行离散化，反向把量化视为恒等映射 $\frac{\partial\mathcal{L}}{\partial z_e}\approx\frac{\partial\mathcal{L}}{\partial z_q}$，把解码器梯度直接传回编码器。梯度流：编码器收重建（经 STE）+承诺梯度；解码器仅收重建梯度；码本仅收码本损失梯度。
+固定码本后，在同一码字的最近邻区域内移动输入，输出保持常量，导数为零。跨越区域边界时输出可能跳变。真实导数几乎处处为零，无法为编码器提供有效的重建梯度。VQ-VAE 用 **STE** ：前向严格执行离散化，反向把量化视为恒等映射 $\frac{\partial\mathcal{L}}{\partial z_e}\approx\frac{\partial\mathcal{L}}{\partial z_q}$，把解码器梯度直接传回编码器。梯度流：编码器收重建（经 STE）+承诺梯度；解码器仅收重建梯度；码本仅收码本损失梯度。
 
-> **Analysis:** 注意 VQ-VAE 名含「VAE」却与变分自编码器本质不同——它直接优化重建损失、用离散码本做表示学习，更接近普通自编码器，不引入 KL 约束 ELBO。
+> 注意 VQ-VAE 名含「VAE」却与变分自编码器本质不同——它直接优化重建损失、用离散码本做表示学习，更接近普通自编码器，不引入 KL 约束 ELBO。
 
 ---
 
@@ -141,6 +140,13 @@ $$r_\ell=r_{\ell-1}-e^{(\ell)}_{k_\ell},\qquad k_\ell=\arg\min_{j}\|r_{\ell-1}-e
 
 **数值推演（残差逼近）** ：目标 $z=[5.5]$（1 维），两层码本。Layer1 码本 $\{0,5,10\}$，最近 $[5]$，残差 $r_1=0.5$；Layer2 码本 $\{0.0,0.4,0.8\}$，最近 $[0.4]$，残差 $r_2=0.1$。重建 $\hat{z}=5+0.4=5.4$，误差从 0.5 降到 0.1。
 
+| 物品 | 两层索引（从 1 起） | 取出的码字 | 重建值 | 本次可选 |
+|---|---|---|---|---|
+| A | [2, 2] | 5、0.4 | 5.4 | 是 |
+| B | [2, 3] | 5、0.8 | 5.8 | 否，已下架 |
+
+模型预测索引，解码器查表得到码字。第 8 章会用前缀树检查可用性。这里生成第一个 2 后，只能接 2，因为另一条路径通向已下架的 B。
+
 **层次化语义涌现** ：逐层逼近天然形成层次——前期层捕粗粒度（「体育」），后续层捕细粒度（「篮球教学」）。以「NBA 球星扣篮集锦」为例：
 
 1. **Layer 1（粗）** ：最接近 $z$ 的是「体育竞技」$e_{10}$，ID=`[10]`，残差含「什么体育？」
@@ -159,7 +165,9 @@ $$\mathcal{L}_{\text{RQ}}=\|x-\hat{x}\|_2^2+\sum_{\ell=1}^{L}\left[\|\text{sg}[r
 
 下面用交互演示直观感受 RQ-VAE 如何逐层量化一个物品向量、生成层次化语义 ID：
 
-<iframe src="../viz/part6-rqvae.html?embed&vizId=part6-rqvae" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+不看动画，先从 5.5 减去第一层选中的 5。下一层收到 0.5，查到第二个码字 0.4 后还剩 0.1。
+
+<iframe title="逐层选择码字并检查残差" src="../viz/part6-rqvae.html?embed&vizId=part6-rqvae" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 点击「下一步」观察：编码器输出 → 第 1 层量化捕获粗粒度语义 → 残差传递给下一层 → 逐层细化直到生成完整 SID 序列。注意每层的残差如何越来越小。
 
@@ -201,23 +209,23 @@ OneSearch 实际用 `(4096,1024,512 | 256,256)`：3 层 RQ-Kmeans + 2 层 OPQ，
 
 ---
 
-## ⚠️ Common Mistakes in 6.4
+## 6.4 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 直接把物品 ID 当生成式词表 | 「十亿商品直接做 Softmax」 | 词表爆炸，Softmax 不可承受 | 用语义 ID 压缩到 $K^L$ 可控词表 |
 | 2 | 以为文本 ID 万能 | 「用自然语言描述物品即可」 | 表示效率低+Grounding 困难 | 语义 ID 兼顾效率与精确映射 |
 | 3 | 混淆 VQ-VAE 与 VAE | 「VQ-VAE 用 KL 约束 ELBO」 | VQ-VAE 无变分推断，是直接重建 | 记住它是带码本的自编码器 |
-| 4 | 忽视直通估计器 | 「量化可直接反向传播」 | $\arg\min$ 几乎处处不可导 | 用 STE 把量化当恒等传梯度 |
+| 4 | 忽视直通估计器 | 「量化可直接反向传播」 | 量化对输入的导数几乎处处为零 | 用 STE 把量化当恒等传梯度 |
 | 5 | 丢弃 RQ 最后一层残差 | 「残差没用可扔」 | 残差含独特属性，长尾区分关键 | RQ-OPQ 用 OPQ 编码残差 |
 
 ---
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | 三范式 | 稀疏ID/文本ID/语义ID | 语义ID平衡效率·泛化·grounding |
 | 语义ID价值 | 可控词表/层次结构/从记忆到推理 | 工业主流选择 |
@@ -226,18 +234,18 @@ OneSearch 实际用 `(4096,1024,512 | 256,256)`：3 层 RQ-Kmeans + 2 层 OPQ，
 | RQ-Kmeans | K-means替代梯度学码本，解耦 | 新物品免重训 |
 | RQ-OPQ | RQ层次+OPQ独特属性混合 | 长尾商品精确区分 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: 为什么语义 ID 能缓解冷启动？**
-> A: 相似物品共享语义前缀（如 `[10,5,...]`），模型学到「篮球」偏好即可泛化到所有含该 token 的新物品，无需靠行为数据死记。
+> 答　相似物品共享语义前缀（如 `[10,5,...]`），模型学到「篮球」偏好即可泛化到所有含该 token 的新物品，无需靠行为数据死记。
 
 **Q2: RQ-VAE 相比 VQ-VAE 多了什么？**
-> A: 残差量化把单 token 升级为 $L$ 层令牌序列，码本规模不变但容量升至 $K^L$，并自然涌现层次化语义。
+> 答　残差量化把单 token 升级为 $L$ 层令牌序列，码本规模不变但容量升至 $K^L$，并自然涌现层次化语义。
 
 **Q3: 工业界为何偏好 RQ-Kmeans 而非端到端 RQ-VAE？**
-> A: 端到端每次更新要重算全库 SID；RQ-Kmeans 解耦表示与码本，新物品经向量检索即分配 SID，且 K-means 均匀聚类缓解码本坍塌。
+> 答　端到端每次更新要重算全库 SID；RQ-Kmeans 解耦表示与码本，新物品经向量检索即分配 SID，且 K-means 均匀聚类缓解码本坍塌。
 
-### 🔗 前后关联
+### 前后关联
 
 - **6.2** （架构基础）的 Decoder-Only 自回归，正是消费语义 ID 序列的「生成器」。
 - **6.3** （LLM 基础）把「物品 Token 化」列为迁移核心挑战，本章给出解法。
@@ -246,26 +254,22 @@ OneSearch 实际用 `(4096,1024,512 | 256,256)`：3 层 RQ-Kmeans + 2 层 OPQ，
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 6.4.1 — 词表容量计算** 🟢 Easy
+**练习 6.4.1 — 词表容量计算** 基础
 
 设语义 ID 码本大小 $K=8000$，序列长度 $L=4$。理论最多可表示多少个不同物品？对比稀疏 ID 范式下需为同等数量物品维护的 Embedding 规模（每物品 256 维、float32）。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 组合性质。
+**思路** 组合性质。
 
 $K^L=8000^4=4.096\times10^{15}$ 个物品。
 
 稀疏 ID 需 $4.096\times10^{15}\times256\times4$ 字节 $\approx 4.2\times10^{18}$ 字节 $\approx 4.2$ 艾字节（EB）——完全不可行；而语义 ID 只需 $K\times L=8000\times4=32000$ 个码本向量（每个码字 256 维 float32 约 1KB，全部码本合计约 32MB）。
 
-**Key points:**
+**要点**
 - 语义 ID 用「短序列组合」表达海量物品，词表可控。
 - 这正是解决词表爆炸的关键。
 
@@ -273,20 +277,20 @@ $K^L=8000^4=4.096\times10^{15}$ 个物品。
 
 ---
 
-**Problem 6.4.2 — VQ-VAE 量化** 🟢 Easy
+**练习 6.4.2 — VQ-VAE 量化** 基础
 
 编码器输出 $z_e=[0.6,0.8]$，码本 $e_1=[1,1],e_2=[0,0]$。求量化索引与 $z_q$，并说明 STE 在反向时如何近似。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 最近邻。
+**思路** 最近邻。
 
 距 $e_1$: $\sqrt{(0.6-1)^2+(0.8-1)^2}=\sqrt{0.16+0.04}=\sqrt{0.2}\approx0.447$；距 $e_2$: $\sqrt{0.36+0.64}=1.0$。选 $e_1$，$k^*=1$，$z_q=[1,1]$。
 
 反向时 STE 把量化视为恒等：$\frac{\partial\mathcal{L}}{\partial z_e}\approx\frac{\partial\mathcal{L}}{\partial z_q}$，梯度直接穿过离散跳跃传回编码器。
 
-**Key points:**
+**要点**
 - 前向严格离散，反向近似恒等。
 - STE 是训练 VQ 类模型的标配。
 
@@ -294,21 +298,22 @@ $K^L=8000^4=4.096\times10^{15}$ 个物品。
 
 ---
 
-**Problem 6.4.3 — RQ-VAE 残差** 🟡 Medium
+**练习 6.4.3 — RQ-VAE 残差** 进阶
 
-目标 $z=[5.5]$，Layer1 码本 $\{0,5,10\}$ 选 $[5]$，Layer2 码本 $\{0.0,0.4,0.8\}$ 选 $[0.4]$。写出每层残差 $r_1,r_2$ 与最终重建 $\hat{z}$，并说明层次语义如何涌现。
+目标为 5.5，两层码本依次为 `[0,5,10]`、`[0,0.4,0.8]`。按列表从 1 编号。写出每层的索引、码字与残差，求重建值并解释两层各自的作用。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
 **答：**
-- Layer1: $k_1=5$（代表「整数量级」），$r_1=5.5-5=0.5$。
-- Layer2: $k_2=0.4$（代表「小数部分」），$r_2=0.5-0.4=0.1$。
-- 重建 $\hat{z}=5+0.4=5.4$，误差 $0.1$（从 $0.5$ 降到 $0.1$）。
+| 层 | 输入残差 | 索引 | 码字 | 输出残差 |
+|---|---|---|---|---|
+| 1 | 5.5 | 2 | 5 | 0.5 |
+| 2 | 0.5 | 2 | 0.4 | 0.1 |
 
-层次语义：第 1 层捕获粗粒度（整体量级/大类），第 2 层捕获细粒度（残差细节），逐层细化即「不断对焦」，序列 `[5, 0.4]` 本身携带由粗到细的结构。
+语义 ID 为 `[2,2]`。第一层给出粗略量级，第二层近似剩下的 0.5。查表相加得到 5.4，误差 0.1。仅凭这道数值题还无法给每层指定具体的商品类别。
 
-**Key points:**
+**要点**
 - 残差 = 上一层未捕到的信息，传下层。
 - 多层叠加容量 $K^L$，且天然层次化。
 
@@ -316,12 +321,12 @@ $K^L=8000^4=4.096\times10^{15}$ 个物品。
 
 ---
 
-**Problem 6.4.4 — RQ-OPQ 必要性** 🔴 Hard
+**练习 6.4.4 — RQ-OPQ 必要性** 挑战
 
 说明为何 RQ 最后一层残差不应丢弃，并写出 RQ-OPQ 最终 ID 的结构。以 iPhone 15（粉色，256G）为例解释 RQ 与 OPQ 的分工。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
 **答：** RQ 残差含物品独特属性（品牌型号、价格、颜色）——电商搜索中恰是区分相似物品的关键，丢弃会令长尾商品无法精确区分。
 
@@ -330,7 +335,7 @@ $$\text{ID}=[\underbrace{s^{(1)},\dots,s^{(L)}}_{\text{层次语义}},\underbrac
 
 iPhone15（粉,256G）：RQ 部分 `[102,8,1]`=电子产品→手机通讯→Apple，确立层级身份（与华为/小米同归「手机」类）；OPQ 把残差中「粉色」「256G」编码为 `[56,99]`，专用于精确匹配用户具体属性约束。最终 `[102,8,1,56,99]` 既含层级事实又保留 SKU 独特性。
 
-**Key points:**
+**要点**
 - RQ 管共性语义，OPQ 管个性特征。
 - 混合编码兼顾召回（层次）与精确（独特）。
 
@@ -338,12 +343,12 @@ iPhone15（粉,256G）：RQ 部分 `[102,8,1]`=电子产品→手机通讯→App
 
 ---
 
-**🏆 Challenge: 设计 SID 方案**
+**挑战题 · 设计 SID 方案**
 
 某电商有 5 亿商品、每日新增 50 万。请写约 150 字说明：应选 RQ-VAE 端到端还是 RQ-Kmeans 解耦？给出词表与层数配置思路，并指出如何应对「SID 冲突」与「新物品上线无需重训全库」。
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
 选 **RQ-Kmeans 解耦** ：每日新增 50 万若用端到端 RQ-VAE 需重算全 5 亿 SID，成本爆炸；解耦后新物品经向量检索（Faiss）即分配 SID、无需重训。配置如 3 层 RQ + 2 层 OPQ（参考 OneSearch），码本约 4096–8000。SID 冲突用均匀分配/限容算法缓解、长尾靠 OPQ 独特属性消歧；新物品上线只向量检索不入训练。
 

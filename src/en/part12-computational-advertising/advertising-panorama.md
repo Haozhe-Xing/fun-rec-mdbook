@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~45 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # The Computational Advertising Panorama and Ecosystem
 
-> 📝 **Before You Continue:** Please read first [1.1](./../part1-introduction/recommender-system-basics.md) "What Is a Recommender System" — this chapter approaches advertising from the perspective of a recommender system engineer. The retrieval, ranking, and CTR models you already know all have counterparts in advertising, but with an added layer of economic constraints that recommender systems do not have.
+> Please read first [1.1](./../part1-introduction/recommender-system-basics.md) "What Is a Recommender System" — this chapter approaches advertising from the perspective of a recommender system engineer. The retrieval, ranking, and CTR models you already know all have counterparts in advertising, but with an added layer of economic constraints that recommender systems do not have.
 
 You already know how a recommender system picks the most suitable content for a user out of a massive item pool: retrieval narrows the candidate set, ranking estimates preference, and re-ranking balances the experience. Now change the question — what happens to the system when "the recommended item" is no longer the platform's own content, but an ad paid for by an advertiser?
 
@@ -43,11 +42,11 @@ For an ad to take effect, it must travel through a funnel. The **ad effectivenes
 
 This funnel should look familiar — it is a fine-grained version of the "impression → click → conversion" funnel in recommender systems. But note one difference: in the recommendation funnel, a user "clicking" essentially completes the system's goal, whereas the bottom of the advertising funnel is "purchase" — what the advertiser is really paying for is the user contact that runs through the entire funnel.
 
-### 🧠 Mental Model: An Ad Is a "Recommendation Slot Bought with Money"
+### An Ad Is a "Recommendation Slot Bought with Money"
 
 > Think of an ad in a feed as "a recommendation slot that money can't otherwise buy — bought away by an advertiser". The system's task is still matching (which ad suits this user), but the item pool for matching is entered by payment, and every impression directly generates real revenue. Once you understand this, you understand why every technical decision in an advertising system carries one more constraint than in a recommender system: the constraint of money.
 
-> **Analysis:** The channel spectrum of online advertising — display ads, SEM (search engine marketing), navigation, paid product listing (Zhitongche), rebate sites — shows conversion rates rising step by step, yet the display ads at the front of the spectrum attract more potential customers and raise the conversion rates of downstream channels. You should not abandon display ads just because their click-through rate is low: an impression is itself a valuable user contact. This reminds us that evaluating an ad channel requires looking at the synergy of the entire conversion path, not the conversion rate at a single point.
+> The channel spectrum of online advertising — display ads, SEM (search engine marketing), navigation, paid product listing (Zhitongche), rebate sites — shows conversion rates rising step by step, yet the display ads at the front of the spectrum attract more potential customers and raise the conversion rates of downstream channels. You should not abandon display ads just because their click-through rate is low: an impression is itself a valuable user contact. This reminds us that evaluating an ad channel requires looking at the synergy of the entire conversion path, not the conversion rate at a single point.
 
 ---
 
@@ -71,7 +70,7 @@ As a reader with a recommender system background, you should pay particular atte
 2. **Endpoint vs. downstream**: Recommendation can perform Downstream optimization — after a user clicks an item, there is still room for continuous optimization such as dwell time, add-to-cart, and repeat purchases; advertising is an endpoint — once a conversion completes, the mission of that delivery is finished, and the optimization objective converges on the current impression.
 3. **Interest diversity vs. return rate**: Recommendation must satisfy users' diverse interests, where exploration and diversity are themselves valuable; advertising pursues the return rate while holding the bottom line of safety and quality — a high-return but vulgar ad does long-term damage to the medium.
 
-> 💡 **Key Insight:** A recommender system optimizes the relatively single objective of "user satisfaction" (experience is the value); an advertising system must strike a balance among the interests of **three parties: users, advertisers, and the medium (platform)**. All the advertising mechanism designs you will learn later (auctions, billing, allocation) are, in essence, answering the question "how to balance the interests of three parties".
+> A recommender system optimizes the relatively single objective of "user satisfaction" (experience is the value); an advertising system must strike a balance among the interests of **three parties: users, advertisers, and the medium (platform)**. All the advertising mechanism designs you will learn later (auctions, billing, allocation) are, in essence, answering the question "how to balance the interests of three parties".
 
 ### The Advertising System Value Formula
 
@@ -107,7 +106,7 @@ The third-generation model pushes the integration of supply and demand to the en
 
 The figure shows the complete ecosystem of the 3.0 model: the demand side (advertisers / Trading Desk / DSP), the trading hub (ADX), the supply side (SSP / media), and the data side (DMP), each in its place. Note the role of the DMP — it turns data itself into a tradable asset, supplying ammunition for the DSP's precise bidding.
 
-> **Analysis:** The evolutionary logic of the three generations is consistent: transaction granularity gets finer and finer (month → day → impression), participants get more and more specialized (media → ad networks → the DSP/ADX/SSP division of labor), and data flows get more and more open (closed networks → network-wide bidding). But each generation, while solving the previous generation's problems, introduces new costs — the costs of 3.0 are latency and privacy (detailed in 12.1.3).
+> The evolutionary logic of the three generations is consistent: transaction granularity gets finer and finer (month → day → impression), participants get more and more specialized (media → ad networks → the DSP/ADX/SSP division of labor), and data flows get more and more open (closed networks → network-wide bidding). But each generation, while solving the previous generation's problems, introduces new costs — the costs of 3.0 are latency and privacy (detailed in 12.1.3).
 
 ---
 
@@ -131,11 +130,15 @@ RTB operates in two phases. The first phase is **Cookie Mapping (user identity m
 
 As shown in the figure, from the user visiting the page to the ad rendering, the chain passes through the SSP wrapping the request, the ADX broadcasting the bid request, multiple DSPs bidding in parallel, auction settlement, and returning the ad — seven steps in total. This chain carries two costs that cannot be ignored: **latency** — compared with returning an ad directly, there is one extra Round Trip, and the bidding chain must be kept within a budget of roughly 100ms, otherwise the user perceives a blank screen; **privacy** — the bid request carries user identifiers and page information broadcast to multiple DSPs, creating a risk of browsing-data leakage. In addition, when the number of DSPs is large, the ADX's serving and bandwidth costs are also engineering problems that must be optimized.
 
-> **Analysis:** RTB trades "auctioning every single impression" for ultimate transaction granularity, at the cost of paying a full-chain communication cost for every impression. This explains why the programmatic ecosystem later evolved non-fully-competitive trading methods such as Preferred Deals — not all traffic is worth paying RTB's communication cost.
+> RTB trades "auctioning every single impression" for ultimate transaction granularity, at the cost of paying a full-chain communication cost for every impression. This explains why the programmatic ecosystem later evolved non-fully-competitive trading methods such as Preferred Deals — not all traffic is worth paying RTB's communication cost.
 
 ### OpenRTB: The Industry Protocol of Bidding Communication
 
-In the seven-step chain above, the ADX and every DSP cooperate without knowing each other — thanks to **OpenRTB**, the real-time bidding communication specification by the IAB. It standardizes the two message types of the chain: the **Bid Request** (ADX → DSP inquiry, carrying the impression opportunity's description: slot size and position, page/app context, user identifiers, floor price, device info, etc.) and the **Bid Response** (DSP → ADX bid, carrying the price, creative references, and tracking-pixel URLs). Two engineering constraints shape the protocol. First, serialization is JSON — within the ~100ms latency budget, serialization and transmission are both overhead. Second, **bids are decoupled from creatives** — the response carries only creative IDs or URLs, and the creative is rendered dynamically at the ADX/SSP side per the slot's dimensions; this shrinks the response body and also enables media-side native rendering. The Chinese market, for historical reasons, mostly runs proprietary protocols of similar structure whose field semantics map closely onto OpenRTB — learn OpenRTB's field design (which information is exposed to bidders and which is withheld), and you understand the bidding protocol's trade-off between "information sufficiency" and "privacy and cost."
+An ad exchange and a demand-side platform (DSP) need to agree on the information in each auction message. **OpenRTB** gives them a shared vocabulary. The bid request describes the impression, including the slot, app or page context, floor price and any permitted device or identity signals. The response describes the bid, including the price and the creative or rendering instructions. In this example the exchange sends JSON and has roughly 100 ms for the auction. Each extra field costs time to send and can disclose information to another bidder. Some markets also use proprietary protocols with similar request and response fields.
+
+![An exchange sends impression context and the floor price. A bidder replies with the price and information needed to render and measure the ad.](../images/part12-openrtb-message-contract.svg)
+
+Imagine a thousand bidders propose displaying the same image in one auction. In the design shown here, bidders send a reference and the winning placement fetches the asset. Sending the image in every response would spend bandwidth on 999 losing bids. A response may also contain markup that tells the renderer how to load the creative.
 
 ### The Trading Method Spectrum
 
@@ -185,7 +188,7 @@ The effectiveness of system targeting depends on data quality. Five types of val
 4. **User attributes and precise geolocation**: hard for non-media ad networks to obtain on their own, requiring third-party data integration;
 5. **Social networks**: friend relationships provide opportunities for smoothing user interests and attributes — friends' interests are high-quality signals for predicting a user's interests.
 
-> **Analysis:** The three-stage evolution of targeting is highly isomorphic to the technological evolution of recommender systems: rule-based targeting corresponds to early handcrafted rule-based recommendations, data-based targeting corresponds to tag taxonomies and content understanding, and system-based targeting (personalized retargeting, look-alike) is directly a retrieval + ranking machine learning problem. The differences: ad targeting has an extra external signal source in "advertiser data", and the positive-sample sparsity problem look-alike faces is more extreme than in recommender systems.
+> The three-stage evolution of targeting is highly isomorphic to the technological evolution of recommender systems: rule-based targeting corresponds to early handcrafted rule-based recommendations, data-based targeting corresponds to tag taxonomies and content understanding, and system-based targeting (personalized retargeting, look-alike) is directly a retrieval + ranking machine learning problem. The differences: ad targeting has an extra external signal source in "advertiser data", and the positive-sample sparsity problem look-alike faces is more extreme than in recommender systems.
 
 ---
 
@@ -214,13 +217,13 @@ As shown in the figure, this ladder is driven by two forces together: **format e
 
 Along this evolutionary line, **Feed Ads / Native Ads** deserve special emphasis. A good ad format can balance advertising effectiveness and user experience, and feed ads are a positive example. Their form closely resembles the content users consume, mixed into the reading feed — made possible only by technological progress. Its "balancing" logic shows on both ends: for advertisers, the feed's native form improves attention and acceptance (corresponding to the selection and interpretation phases of the effectiveness model), and exposure is not actively blocked by users; for users, the ad does not interrupt the reading rhythm or cause a jarring experience. This echoes the value formula's warning about the "resource volume" factor — total ad resources are proportional to user usage, and only by protecting user experience can the denominator of usage time keep growing.
 
-> 💡 **Key Insight:** The essence of ad format evolution is "ads getting ever closer to content, and trading getting ever closer to the impression". The former solves the user-acceptance problem (the first half of the effectiveness funnel), while the latter solves the pricing-precision problem (the pricing mechanism factor in the value formula). Feed ads happen to stand at the intersection of the two lines — they are both a product of format fusion and the primary carrier of precise targeting and programmatic bidding.
+> The essence of ad format evolution is "ads getting ever closer to content, and trading getting ever closer to the impression". The former solves the user-acceptance problem (the first half of the effectiveness funnel), while the latter solves the pricing-precision problem (the pricing mechanism factor in the value formula). Feed ads happen to stand at the intersection of the two lines — they are both a product of format fusion and the primary carrier of precise targeting and programmatic bidding.
 
-> **Analysis:** Ad formats are relatively mature (banners, video, text links), and are usually not a concern for the advertising system — the first-order factor in ad effectiveness is the design of the ad creative. But "scientific marketing" is changing this: advertising systems are beginning to help advertisers optimize marketing strategy. For algorithm engineers, the more reliable levers remain targeting technology (audience-ad matching) and pricing mechanisms, i.e., this chapter's 12.1.4 and the upcoming 12.2/12.3.
+> Ad formats are relatively mature (banners, video, text links), and are usually not a concern for the advertising system — the first-order factor in ad effectiveness is the design of the ad creative. But "scientific marketing" is changing this: advertising systems are beginning to help advertisers optimize marketing strategy. For algorithm engineers, the more reliable levers remain targeting technology (audience-ad matching) and pricing mechanisms, i.e., this chapter's 12.1.4 and the upcoming 12.2/12.3.
 
 ---
 
-## ⚠️ Common Mistakes in 12.1
+## Common mistakes in 12.1
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -235,7 +238,7 @@ Along this evolutionary line, **Feed Ads / Native Ads** deserve special emphasis
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -250,7 +253,7 @@ Along this evolutionary line, **Feed Ads / Native Ads** deserve special emphasis
 | Three stages of targeting | Rule-based → data-based → system-based (Retargeting/Look-alike) | Personalized retargeting = offsite recommendation engine, directly sharing roots with recommendation technology |
 | Feed ads | Content and ads fused; a positive example of balancing effectiveness and user experience | The convergence point of format evolution and mechanism evolution |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Who bears the risk of click-through rate estimation in CPC and CPA markets, respectively?**
 > A: In the CPC market, click value is declared by the advertiser through bidding, while the click-through rate is dynamically estimated by the platform — the risk lies mainly in the platform's estimation ability; in the CPA/CPS market, both the click-through rate and click value are dynamic, all decisions rest with the platform, and the conversion risk falls entirely on the platform — which is why only markets whose advertisers have highly uniform conversion processes (e.g., Taobao) are suitable for building on CPA/CPS.
@@ -261,7 +264,7 @@ Along this evolutionary line, **Feed Ads / Native Ads** deserve special emphasis
 **Q3: What is the relationship of search retargeting to personalized retargeting and look-alike, respectively?**
 > A: Personalized retargeting is the vertical extension of retargeting, doing item-granularity personalized delivery to already-reached users (an offsite recommendation engine); search retargeting is the horizontal extension, directing users who have searched related keywords to the advertiser's site — strictly speaking it targets unreached users, so its nature is closer to look-alike.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **12.2** (CTR estimation) expands on the "dynamic click-through rate estimation" that recurs throughout this chapter — ad ranking needs accurate absolute CTR values, not merely a relative ordering, which is exactly the value of the regression task.
 - **12.3** (auctions and mechanism design) picks up the trading method spectrum: GSP/VCG pricing, position auctions, and the mechanism details of eCPM ranking.
@@ -273,16 +276,12 @@ Along this evolutionary line, **Feed Ads / Native Ads** deserve special emphasis
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 12.1.1 — Advertising Definition and Classification** 🟢 Easy
 
 Judge whether each of the following 4 statements is true or false, with a one-sentence justification each: (a) "Non-personal" in the advertising definition means ads do not need a sponsor; (b) the typical metric of brand advertising is short-term conversion rate; (c) "Attention" in the effectiveness model belongs to the selection phase; (d) display ads have a low click-through rate and should therefore be abandoned.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Check each statement against the definition and model in 12.1.0.
 
@@ -304,7 +303,7 @@ Judge whether each of the following 4 statements is true or false, with a one-se
 An ad platform is deciding which pricing market to adopt. Advertisers want to "pay only for final sales"; the platform is confident in its CTR estimation ability but unsure about the differences in conversion processes across advertisers. Answer: (a) In a CPA/CPS market, who makes the decisions on click-through rate and click value, respectively? (b) Why could Taobao's advertising platform adopt CPA/CPS as its foundation? (c) Which market should the platform choose in this case?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Use "who dynamically decides which term" to analyze risk attribution.
 
@@ -325,7 +324,7 @@ An ad platform is deciding which pricing market to adopt. Advertisers want to "p
 Arrange the 7 steps of one RTB impression in the order they occur (using numbers ①–⑦): ① the DSP estimates eCPM and bids; ② the user visits a media page, triggering an ad request; ③ the ADX broadcasts the bid request to each DSP; ④ the SSP wraps the traffic information and initiates the ad request; ⑤ auction settlement — the highest bidder wins the impression; ⑥ the winning ad is returned; ⑦ the ad is rendered and shown to the user. Also answer: why is RTB said to carry "two costs"?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Check against the RTB sequence diagram (the Ad Call phase).
 
@@ -350,7 +349,7 @@ Also, don't forget the precondition: all of this rests on Cookie Mapping (initia
 A cross-border e-commerce company hires you as a delivery consultant. Its three requirements and the available targeting technologies are below; pick the most suitable technology for each and justify the choice: (a) "Users who added items to cart last month but didn't order — I want to separately push the items in their carts and similar new arrivals"; (b) "We have a list of 50,000 high-value existing customers, and want to find more people like them"; (c) "Limited budget — I only want to target people who recently searched 'overseas baby formula' on search engines".
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Match the technology by targeting object (already-reached users / seed expansion / search behavior).
 
@@ -371,7 +370,7 @@ A cross-border e-commerce company hires you as a delivery consultant. Its three 
 You are in charge of ad monetization for a news app with tens of millions of daily active users. The product has three ad slot types — homepage splash, in-feed mixed placement, and article bottom — and the advertiser mix is 60% brand advertisers + 40% performance advertisers. Write about 180 words explaining how you would assign trading methods across the "Premium Sale (guaranteed delivery) / Preferred Deal / Network Optimization / RTB" spectrum for the three slot types, and what to watch in the feed slot's format design.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 A reference allocation: the splash slot has high exposure volume and strong exclusivity, suiting brand advertisers for Premium Sale (guaranteed delivery, CPT/CPM settlement, volume over quality, requiring traffic forecasting and online allocation to fulfill the contracted volume); the feed has the largest traffic but dispersed per-impression value, suiting connection to RTB open auction for full price discovery (while reserving Preferred Deal for top advertisers with strong bargaining power to pick premium traffic first); the article-bottom long-tail traffic has low unit value — just connect it to an Ad Network for network optimization, saving RTB's communication cost. In format, the feed should make ads resemble the content forms users consume (image-and-text cards mixed in) without interrupting the reading rhythm — feed ads are exactly "a positive example of balancing ad effectiveness and user experience"; protecting user experience protects the long-term denominator of "usage time → resource volume". Core logic: different ad slots have different traffic characteristics, and the SSP's yield optimization should pick the highest-eCPM monetization channel on the spectrum for each piece of traffic.
 

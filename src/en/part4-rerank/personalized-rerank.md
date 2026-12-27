@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~36 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Personalized Re-ranking
 
-> 📝 **Before You Continue:** Please finish the greedy re-ranking in [4.1](./greedy-rerank.md) first. This chapter builds on the shared premise that "re-ranking must balance relevance and diversity," but upgrades the means from "hand-crafted objective functions" to "models learning end-to-end from data."
+> Please finish the greedy re-ranking in [4.1](./greedy-rerank.md) first. This chapter builds on the shared premise that "re-ranking must balance relevance and diversity," but upgrades the means from "hand-crafted objective functions" to "models learning end-to-end from data."
 
 In the previous section we explored greedy re-ranking methods. They make local adjustments to the initial ranked list by explicitly defining optimization objectives for diversity, relevance, or coverage — computationally efficient and highly interpretable. But they fall short when handling **complex item-to-item mutual influence** and **deep personalization**:
 
@@ -34,9 +33,9 @@ This is the founding rationale of "personalized re-ranking": **deeply integratin
 
 ![Personalized re-ranking: the same candidates, different optimal lists for different users](../images/part4-prm-architecture.svg)
 
-> 💡 **Key Insight:** The rule-based approach asks "which list is better **on average**"; personalized re-ranking asks "which list is better **for this user**." The former is a population average; the latter gives every individual a list of their own.
+> The rule-based approach asks "which list is better **on average**"; personalized re-ranking asks "which list is better **for this user**." The former is a population average; the latter gives every individual a list of their own.
 
-### 🧠 Mental Model: Playlist DJ
+### Playlist DJ
 
 > Think of greedy re-ranking as a "generic playlist generator" — it only guarantees no repeated genres. Think of PRM as a "DJ who knows you" — he knows that tonight you want slow songs first, then bangers, so he gets the order right too. What the model learns is not "what a playlist should look like," but "what **your** playlist should look like."
 
@@ -74,7 +73,7 @@ $$Attention(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d}}\right) V$$
 
 PRM adopts **multi-head attention**, organized in standard Transformer encoder blocks (multi-head self-attention + feed-forward network), stacked in multiple layers that progressively distill higher-order inter-item dependencies. The final output is each item's high-level representation $F^{N_x}$, which fuses item features, personalized user preference, and contextual interaction information across the whole list.
 
-> **Analysis:** Compared with MMR/DPP's "pairwise similarities," PRM's self-attention can model **arbitrary high-order, non-linear inter-item dependencies** and naturally absorbs user signals. The costs: it needs training data, its inference cost exceeds rule-based methods, and the attention weights are less intuitive than MMR's formula — interpretability drops. It fits core scenarios with abundant data and sensitivity to personalization gains.
+> Compared with MMR/DPP's "pairwise similarities," PRM's self-attention can model **arbitrary high-order, non-linear inter-item dependencies** and naturally absorbs user signals. The costs: it needs training data, its inference cost exceeds rule-based methods, and the attention weights are less intuitive than MMR's formula — interpretability drops. It fits core scenarios with abundant data and sensitivity to personalization gains.
 
 ### Output Layer: Softmax List-Level Scoring
 
@@ -123,7 +122,9 @@ The paper's experiments show that PRM delivers consistent gains over baselines o
 
 The interactive demo below gives you a direct feel for how PRM "reads" through the whole list with a Transformer step by step, then outputs a re-ranked relative probability for each position:
 
-<iframe src="../viz/part4-prm.html?embed&vizId=part4-prm" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+Move an item from slot 1 to slot 3. What changes? Its attributes can stay fixed while the position embedding and context change, so its score may change.
+
+<iframe title="Trace how list context changes ranking" src="../viz/part4-prm.html?embed&vizId=part4-prm" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 Click "Next" to watch: how the initial list enters the encoder carrying PV and position embeddings, how self-attention progressively aggregates cross-item information layer by layer, and how Softmax finally turns scores into re-ranked relative probabilities.
 
@@ -166,40 +167,52 @@ The Next model reflects the **continuity** of user browsing: an item must not on
 
 FPSA models user browsing as a **sequential decision process** — an item's value in a sequence depends not only on its own features but also on its role along the whole browsing path. At its core, a beam search builds candidate permutations step by step, pruning by a reward function at each step. The reward fuses two metrics:
 
-- **rPV (Page View Reward)**: measures the total browsing depth a permutation can bring, encouraging combinations that guide users deeper;
-- **rIPV (Item Page View Reward)**: measures the total probability of items in the permutation being clicked, securing commercial value.
+Everyone sees the first item. After A, 80% keep browsing. After B, 25% do. How many people will see the second item if we reverse the order?
 
-**FPSA core code (excerpt):**
+![Of 100 visitors, 80 see B when A comes first. Only 25 see A when B comes first.](../images/fpsa-exposure.svg)
+
+In [Algorithm 1 of the PRS paper](https://arxiv.org/pdf/2102.12057#page=5), weight each click probability by the chance of reaching that item. This gives expected clicks (rIPV). Then multiply the reach probability by the chance of continuing and **add** that result to the browsing reward (rPV). It starts at 1 for the first exposure. The final term counts the opportunity to continue beyond the last listed item.
+
+With click probabilities 0.2 for A and 0.6 for B, AB gives rPV = 1 + 0.8 + 0.2 = 2 and rIPV = 0.2 + 0.8 × 0.6 = 0.68. BA gives rPV = 1 + 0.25 + 0.2 = 1.45 and rIPV = 0.6 + 0.25 × 0.2 = 0.65. Looking only at the final product would give 0.2 in both orders and hide the difference.
+
+Use unique item IDs. If the requested length exceeds the number of available items, the search stops at the longest possible length.
 
 ```python
+def calculate_estimated_reward(order, ctr_scores, next_scores, alpha, beta):
+    reach = 1.0
+    views, clicks = 1.0, 0.0
+    for item in order:
+        clicks += reach * ctr_scores[item]
+        reach *= next_scores[item]
+        views += reach
+    return alpha * views + beta * clicks
+
+
 def fpsa_algorithm(items, ctr_scores, next_scores, beam_size=5, max_length=10,
                    alpha=0.5, beta=0.5):
-    """Fast Permutation Searching Algorithm (beam search generates candidate permutations)."""
-    S = [()]                       # candidate permutation set, initially the "empty sequence"
-    for i in range(1, max_length + 1):
-        St = S.copy()
-        S, R = [], {}
-        for O in St:
-            for ci in items:
-                if ci not in O:
-                    Ot = O + (ci,)   # append the unseen item ci to the tail
-                    r = calculate_estimated_reward(Ot, ctr_scores, next_scores, alpha, beta)
-                    R[Ot], S.append(Ot) = r, Ot
-        # Beam search truncation: keep the top beam_size by reward
-        S = sorted(S, key=lambda x: R[x], reverse=True)[:beam_size]  # ← KEY LINE
-    return S
+    if beam_size < 1 or max_length < 1 or len(set(items)) != len(items):
+        raise ValueError("Use positive width and length, and distinct item IDs")
+    if not items:
+        return []
 
-def calculate_estimated_reward(O, ctr_scores, next_scores, alpha, beta):
-    r_pv, r_ipv, p_expose = 1.0, 0.0, 1.0
-    for ci in O:
-        p_ctr, p_next = ctr_scores[ci], next_scores[ci]
-        r_ipv += p_expose * p_ctr                 # accumulate expected clicks
-        p_expose *= p_next                        # exposure-chain probability decays with position
-    r_pv = p_expose                              # probability of browsing to the end
-    return alpha * r_pv + beta * r_ipv           # linearly fuse PV and IPV
+    def score(order):
+        return calculate_estimated_reward(order, ctr_scores, next_scores, alpha, beta)
+
+    beam = [()]
+    for _ in range(min(max_length, len(items))):
+        extensions = [order + (item,) for order in beam
+                      for item in items if item not in order]
+        beam = sorted(extensions, key=score, reverse=True)[:beam_size]
+    return beam
+
+
+ctr = {"A": 0.2, "B": 0.6}
+nxt = {"A": 0.8, "B": 0.25}
+assert fpsa_algorithm(["A", "B"], ctr, nxt) == [("A", "B"), ("B", "A")]
+assert abs(calculate_estimated_reward("AB", ctr, nxt, 0.5, 0.5) - 1.34) < 1e-9
 ```
 
-> **Analysis:** FPSA's beam search cuts $n!$ down to a manageable candidate set — a pragmatic engineering answer to combinatorial explosion. But it depends on the accuracy of the two point-wise CTR/Next models, and its reward is a linear fusion that may miss non-linear permutation gains.
+> FPSA's beam search cuts $n!$ down to a manageable candidate set — a pragmatic engineering answer to combinatorial explosion. But it depends on the accuracy of the two point-wise CTR/Next models, and its reward is a linear fusion that may miss non-linear permutation gains.
 
 ### The PRank Stage: Permutation Evaluation (DPWN)
 
@@ -218,15 +231,15 @@ $$LR(O) = \sum_{t=1}^{|O|} p_t$$
 
 During online serving, PRank computes the LR of every candidate permutation and outputs the permutation with the highest LR.
 
-> 💡 **Key Insight:** The fundamental divide between PRS and PRM is this — PRM optimizes "**each item's relative score**," with positions implied by scores; PRS directly optimizes the experiential gain **brought by the ordering itself** (LR), treating order as a first-class citizen. The former cares about "which items to pick"; the latter cares about "how to arrange them."
+> The fundamental divide between PRS and PRM is this — PRM optimizes "**each item's relative score**," with positions implied by scores; PRS directly optimizes the experiential gain **brought by the ordering itself** (LR), treating order as a first-class citizen. The former cares about "which items to pick"; the latter cares about "how to arrange them."
 
-### 🧠 Mental Model: Shelf Display vs. Item Pricing
+### Shelf Display vs. Item Pricing
 
 > PRM is like a manager who prices each product — he gets every tag as accurate as possible, but the shelf order is just sorted by price. PRS is like a store manager who obsesses over display — he knows that "putting the expensive end-of-season piece up front makes the mid-shelf bargain look like a deal," so he optimizes the **placement order** of the whole product group separately.
 
 ---
 
-## ⚠️ Common Mistakes in 4.2
+## Common mistakes in 4.2
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -240,7 +253,7 @@ During online serving, PRank computes the LR of every candidate permutation and 
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -252,7 +265,7 @@ During online serving, PRank computes the LR of every candidate permutation and 
 | Permutation-variant influence | Same items, different order → different behavior | The motivation for PRS's existence |
 | PRS two stages | PMatch(FPSA+beam)→PRank(DPWN+LR) | Dissolves the $n!$ combinatorial explosion |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Can PRM be combined with DPP from 4.1?**
 > A: Yes, and it's common. DPP/MMR often serves as a **baseline or post-processing** for PRM: first let PRM learn list-level preference, then apply DPP as a diversity-constraint safety net. The two are complementary — one handles personalization, the other set diversity.
@@ -263,7 +276,7 @@ During online serving, PRank computes the LR of every candidate permutation and 
 **Q3: Can PRS's beam search miss the truly optimal permutation?**
 > A: Yes. The beam keeps only the top-$k$ local candidates by reward — it's an approximation. But versus full $n!$ enumeration, this is a necessary engineering trade-off; in practice, with a good reward function, the top candidates are already high quality.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **4.1** (greedy re-ranking) is the contrasting baseline for PRM/PRS — rule methods are lightweight; personalized methods are expressive.
 - **Part 3 ranking** supplies the pre-trained CTR model and ranking scores PRM needs — the source of PV.
@@ -274,10 +287,6 @@ During online serving, PRank computes the LR of every candidate permutation and 
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 4.2.1 — Telling the Two Kinds of Re-ranking Apart** 🟢 Easy
 
 Decide whether each description below is closer to **(a) greedy re-ranking (MMR/DPP)** or **(b) personalized re-ranking (PRM/PRS)**, and explain why:
@@ -286,7 +295,7 @@ Decide whether each description below is closer to **(a) greedy re-ranking (MMR/
 - (ii) The system extracts the pre-trained CTR model's hidden-layer vector for each user as re-ranking input.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Grasp "whether user personalization is incorporated, and whether it is data-driven."
 
@@ -306,7 +315,7 @@ Decide whether each description below is closer to **(a) greedy re-ranking (MMR/
 In PRM, from which parts is an item $i_j$'s final input representation $E$ assembled by concatenation/addition? Write the formula and explain what problem each part solves.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Recall the input layer of 4.2.1.
 
@@ -329,7 +338,7 @@ $$E = [\text{item features}(x_j) ; \text{personalized vector}(pv_j)] + \text{pos
 An e-commerce list has items [A (expensive), B (budget), C (budget)]. The product manager finds that changing [A, B, C] to [B, A, C] noticeably lifts A's click-through rate. Explain this phenomenon with "permutation-variant influence," and state what it implies for re-ranking method selection.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Use the permutation-variant influence framework from 4.2.2.
 
@@ -349,7 +358,7 @@ An e-commerce list has items [A (expensive), B (budget), C (budget)]. The produc
 A feed product wants both "personalization" (PRM's strength) and "strong set diversity" (DPP's strength), while controlling inference latency. Write a short design argument (within 150 words): how to combine PRM and DPP (in sequence / in parallel / in cascade), and give one risk of each sub-option and a mitigation.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Three common combinations: (1) **Cascade** — PRM scores, then DPP does diversity post-processing; the risk is DPP may break the personalized order PRM learned; mitigate with a soft constraint. (2) **Parallel** — score both ways and fuse with weights; the risk is the weights are hard to tune; mitigate with offline grid search. (3) **Inject PV into the DPP kernel** — encode PRM's PV into $L$; the risk is the kernel must be recomputed; mitigate with incremental updates. Focusing your argument on one option is enough.
 

@@ -1,59 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" width="800" font-family="Arial, sans-serif">
-  <defs>
-    <filter id="sh7"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.12"/></filter>
-  </defs>
-  <rect width="800" height="360" fill="#f8f9fc"/>
-  <text x="400" y="34" font-size="18" font-weight="700" fill="#1e293b" text-anchor="middle">Action-Oriented 的 Mask 设计</text>
-
-  <!-- Mask matrix -->
-  <rect x="60" y="60" width="280" height="280" rx="10" fill="#ffffff" stroke="#e8ecff" filter="url(#sh7)"/>
-  <text x="200" y="80" font-size="12" fill="#64748b" text-anchor="middle">Attention Mask</text>
-  <!-- rows/cols labels -->
-  <g font-size="10" fill="#64748b" text-anchor="middle">
-    <text x="90" y="105">h1</text><text x="120" y="105">h2</text><text x="150" y="105">h3</text><text x="180" y="105">c1</text><text x="210" y="105">c2</text><text x="240" y="105">c3</text><text x="270" y="105">c4</text>
-    <text x="78" y="130">h1</text><text x="78" y="160">h2</text><text x="78" y="190">h3</text><text x="78" y="220">c1</text><text x="78" y="250">c2</text><text x="78" y="280">c3</text><text x="78" y="310">c4</text>
-  </g>
-  <!-- visible (white) lower triangle for history, history visible to candidates, candidate diagonal -->
-  <g>
-    <!-- history causal lower triangle -->
-    <rect x="85" y="115" width="25" height="25" fill="#10b981"/>
-    <rect x="115" y="145" width="25" height="25" fill="#10b981"/>
-    <rect x="145" y="145" width="25" height="25" fill="#10b981"/>
-    <rect x="115" y="175" width="25" height="25" fill="#10b981"/>
-    <rect x="145" y="175" width="25" height="25" fill="#10b981"/>
-    <rect x="175" y="175" width="25" height="25" fill="#10b981"/>
-    <!-- history fully visible to candidates -->
-    <rect x="85" y="205" width="25" height="25" fill="#10b981"/>
-    <rect x="115" y="205" width="25" height="25" fill="#10b981"/>
-    <rect x="145" y="205" width="25" height="25" fill="#10b981"/>
-    <rect x="85" y="235" width="25" height="25" fill="#10b981"/>
-    <rect x="115" y="235" width="25" height="25" fill="#10b981"/>
-    <rect x="145" y="235" width="25" height="25" fill="#10b981"/>
-    <rect x="85" y="265" width="25" height="25" fill="#10b981"/>
-    <rect x="115" y="265" width="25" height="25" fill="#10b981"/>
-    <rect x="145" y="265" width="25" height="25" fill="#10b981"/>
-    <rect x="85" y="295" width="25" height="25" fill="#10b981"/>
-    <rect x="115" y="295" width="25" height="25" fill="#10b981"/>
-    <rect x="145" y="295" width="25" height="25" fill="#10b981"/>
-    <!-- candidate diagonal -->
-    <rect x="175" y="205" width="25" height="25" fill="#10b981"/>
-    <rect x="205" y="235" width="25" height="25" fill="#10b981"/>
-    <rect x="235" y="265" width="25" height="25" fill="#10b981"/>
-    <rect x="265" y="295" width="25" height="25" fill="#10b981"/>
-  </g>
-
-  <!-- Legend / explanation -->
-  <rect x="370" y="60" width="370" height="280" rx="12" fill="#ffffff" stroke="#e8ecff" filter="url(#sh7)"/>
-  <text x="555" y="92" font-size="14" font-weight="700" fill="#1e293b" text-anchor="middle">三条规则</text>
-  <g font-size="12" fill="#1e293b">
-    <rect x="390" y="110" width="14" height="14" rx="3" fill="#10b981"/>
-    <text x="414" y="122" font-size="12.5">历史 token 间：causal mask（下三角）</text>
-    <rect x="390" y="160" width="14" height="14" rx="3" fill="#10b981"/>
-    <text x="414" y="172" font-size="12.5">候选可 attend 全部历史（绿色列）</text>
-    <rect x="390" y="210" width="14" height="14" rx="3" fill="#10b981"/>
-    <text x="414" y="222" font-size="12.5">候选间相互屏蔽（仅对角线可见）</text>
-    <rect x="390" y="260" width="14" height="14" rx="3" fill="#ef4444"/>
-    <text x="414" y="272" font-size="12.5">灰色 = 不可见（防候选互相泄露）</text>
-  </g>
-  <text x="555" y="320" font-size="11.5" fill="#64748b" text-anchor="middle">既保证评分独立，又为 sequential re-ranking 留空间</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="443" viewBox="0 0 800 443" role="img" aria-labelledby="name description" lang="en">
+<title id="name">Which tokens can a GenRank candidate see?</title>
+<desc id="description">Rows are queries. Columns are keys. Each candidate can see itself but no other candidate.</desc>
+<defs><marker id="blue" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#2b52b4"/></marker><marker id="sea" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#096d61"/></marker><marker id="orange" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#9a461e"/></marker><marker id="muted" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#405976"/></marker></defs>
+<g font-family="Arial, sans-serif">
+<rect x="1" y="1" width="798" height="441" fill="#f5f8fd" rx="14" stroke="#cfdbec" stroke-width="1.3"/><text x="400" y="36" fill="#193153" font-size="21" font-weight="700" text-anchor="middle">Which tokens can a GenRank candidate see?</text>
+<text x="400" y="65" fill="#405976" font-size="16" font-weight="500" text-anchor="middle">Read across a row to see which columns are available to that token.</text><rect x="18" y="82" width="365" height="344" fill="#fff" rx="12" stroke="#cfdbec" stroke-width="1.3"/><rect x="397" y="82" width="385" height="344" fill="#fff" rx="12" stroke="#cfdbec" stroke-width="1.3"/><text x="91.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">H1</text><text x="49" y="146.05" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">H1</text><rect x="73" y="118" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="91.5" cy="136.5" r="3.5" fill="#fff"/>
+<rect x="113" y="118" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="153" y="118" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="193" y="118" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="233" y="118" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="273" y="118" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="313" y="118" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<text x="131.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">H2</text><text x="49" y="186.05" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">H2</text><rect x="73" y="158" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="91.5" cy="176.5" r="3.5" fill="#fff"/>
+<rect x="113" y="158" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="131.5" cy="176.5" r="3.5" fill="#fff"/>
+<rect x="153" y="158" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="193" y="158" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="233" y="158" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="273" y="158" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="313" y="158" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<text x="171.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">H3</text><text x="49" y="226.05" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">H3</text><rect x="73" y="198" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="91.5" cy="216.5" r="3.5" fill="#fff"/>
+<rect x="113" y="198" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="131.5" cy="216.5" r="3.5" fill="#fff"/>
+<rect x="153" y="198" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="171.5" cy="216.5" r="3.5" fill="#fff"/>
+<rect x="193" y="198" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="233" y="198" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="273" y="198" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="313" y="198" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<text x="211.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">C1</text><text x="49" y="266.05" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">C1</text><rect x="73" y="238" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="91.5" cy="256.5" r="3.5" fill="#fff"/>
+<rect x="113" y="238" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="131.5" cy="256.5" r="3.5" fill="#fff"/>
+<rect x="153" y="238" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="171.5" cy="256.5" r="3.5" fill="#fff"/>
+<rect x="193" y="238" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="211.5" cy="256.5" r="3.5" fill="#fff"/>
+<rect x="233" y="238" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="273" y="238" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="313" y="238" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<text x="251.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">C2</text><text x="49" y="306.05" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">C2</text><rect x="73" y="278" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="91.5" cy="296.5" r="3.5" fill="#fff"/>
+<rect x="113" y="278" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="131.5" cy="296.5" r="3.5" fill="#fff"/>
+<rect x="153" y="278" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="171.5" cy="296.5" r="3.5" fill="#fff"/>
+<rect x="193" y="278" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="233" y="278" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="251.5" cy="296.5" r="3.5" fill="#fff"/>
+<rect x="273" y="278" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="313" y="278" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<text x="291.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">C3</text><text x="49" y="346.05" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">C3</text><rect x="73" y="318" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="91.5" cy="336.5" r="3.5" fill="#fff"/>
+<rect x="113" y="318" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="131.5" cy="336.5" r="3.5" fill="#fff"/>
+<rect x="153" y="318" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="171.5" cy="336.5" r="3.5" fill="#fff"/>
+<rect x="193" y="318" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="233" y="318" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="273" y="318" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="291.5" cy="336.5" r="3.5" fill="#fff"/>
+<rect x="313" y="318" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<text x="331.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">C4</text><text x="49" y="386.05" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">C4</text><rect x="73" y="358" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="91.5" cy="376.5" r="3.5" fill="#fff"/>
+<rect x="113" y="358" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="131.5" cy="376.5" r="3.5" fill="#fff"/>
+<rect x="153" y="358" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="171.5" cy="376.5" r="3.5" fill="#fff"/>
+<rect x="193" y="358" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="233" y="358" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="273" y="358" width="37" height="37" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="313" y="358" width="37" height="37" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="331.5" cy="376.5" r="3.5" fill="#fff"/><text x="419" y="119" fill="#2b52b4" font-size="16" font-weight="700" text-anchor="start">1   History is causal</text><text x="419" y="145" fill="#193153" font-size="15" font-weight="500" text-anchor="start">H2 can read H1 and itself. It cannot see</text><text x="419" y="166" fill="#193153" font-size="15" font-weight="500" text-anchor="start">H3 or any of the four candidates.</text>
+<text x="419" y="211" fill="#2b52b4" font-size="16" font-weight="700" text-anchor="start">2   Candidates read the history</text><text x="419" y="237" fill="#193153" font-size="15" font-weight="500" text-anchor="start">Every candidate has access to all three</text><text x="419" y="258" fill="#193153" font-size="15" font-weight="500" text-anchor="start">history tokens H1, H2 and H3.</text>
+<text x="419" y="303" fill="#2b52b4" font-size="16" font-weight="700" text-anchor="start">3   No candidate sees its peers</text><text x="419" y="329" fill="#193153" font-size="15" font-weight="500" text-anchor="start">C3 can read itself but cannot use C1, C2</text><text x="419" y="350" fill="#193153" font-size="15" font-weight="500" text-anchor="start">or C4. Their scores stay independent.</text><rect x="422" y="379" width="22" height="22" fill="#096d61" rx="4" stroke="#096d61" stroke-width="1.3"/><circle cx="433" cy="390" r="3" fill="#fff"/><text x="457" y="396" fill="#193153" font-size="15" font-weight="600" text-anchor="start">Visible</text><rect x="580" y="379" width="22" height="22" fill="#d7dfeb" rx="4" stroke="#cfdbec" stroke-width="1.3"/><text x="614" y="396" fill="#193153" font-size="15" font-weight="600" text-anchor="start">Masked</text></g>
 </svg>

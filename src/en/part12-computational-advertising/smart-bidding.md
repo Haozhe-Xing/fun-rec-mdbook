@@ -1,12 +1,11 @@
 <div style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~50 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Smart Bidding and Budget Control
 
-> 📝 **Before You Continue:** This chapter requires reading 12.2 (eCPM and Billing Models) first — the bid formulas are built on the eCPM convention — as well as 12.3 (Auction Mechanisms) — the motivation for bid shading comes directly from the return to first-price auctions. The "prediction accuracy" motif planted throughout this chapter is taken up head-on in 12.5 (Estimation Bias and Calibration).
+> This chapter requires reading 12.2 (eCPM and Billing Models) first — the bid formulas are built on the eCPM convention — as well as 12.3 (Auction Mechanisms) — the motivation for bid shading comes directly from the return to first-price auctions. The "prediction accuracy" motif planted throughout this chapter is taken up head-on in 12.5 (Estimation Bias and Calibration).
 
 The end of 12.3 left a cliffhanger: after the return to first-price auctions, the mechanism no longer "pays only the second price" on the advertiser's behalf, and bidding strategy thereby became the DSP's core competency. But bidding is far more than the single move of "pressing down the price under first-price" — it is a complete decision pipeline: the advertiser says what they want (the goal), the model estimates what the traffic is worth (the value), the budget decides how much can be spent today (the constraint), and the mechanism decides how the bid should be submitted (adaptation). Miscalculate any single link in this pipeline, and the number finally handed to the exchange is wrong.
 
@@ -32,7 +31,7 @@ So the bidding stack grew layer by layer on the platform side, eventually formin
 
 Each layer in the figure consumes only the output of the layer above and its own external inputs: the value-estimation layer multiplies the advertiser's targetCPA with the pCTR/pCVR predictions; the bid-shading layer plays the value bid against the win-price distribution; the pacing layer multiplies the shaded bid by a budget multiplier. The point of layering is engineering isolation — each module can iterate and be monitored independently — but the price is that error also propagates down the arrows layer by layer, a point we confront directly in 12.4.4.
 
-### 🧠 Mental Model: From "Driving Yourself" to "Chauffeur with Navigation"
+### From "Driving Yourself" to "Chauffeur with Navigation"
 
 > Manual bidding is like driving yourself: the advertiser grips the wheel (the bid), guesses the road conditions (traffic quality) from experience (industry-average CPC), and floors the accelerator (raises the bid) whenever there is a traffic jam (fierce competition). Smart bidding is a chauffeur with navigation: the advertiser only reports the destination (target CPA), and the platform's models handle route-finding (pCTR/pCVR estimation), speed control (pacing), and ramp selection (bid shading). You do not need to know how to drive, but you had better state the destination clearly — report the wrong target CPA, and the chauffeur will faithfully deliver you to the wrong place.
 
@@ -48,11 +47,11 @@ $$\text{eCPM} = 1000 \cdot \text{pCTR} \cdot \text{pCVR} \cdot \text{Bid}_{\text
 
 where $\text{Bid}_{\text{CPA}}$ (in practice, the target CPA) is the advertiser-declared target cost per conversion, and pCTR and pCVR come from the platform's predictive models. The formula reads plainly: one thousand impressions × the click probability per impression × the conversion probability per click × the value per conversion equals the expected revenue of those thousand impressions. The advertiser reports a single number (the target CPA), and **the specific bid for every impression is managed by the platform on their behalf** — this is the core shape of Smart Bidding, previewed in 12.3.6.
 
-The weight of this move shows only when placed in the risk-attribution lineage of 12.2. The conclusion of 12.2.1: the closer the billing unit is to conversion, the more risk the platform bears — under CPM all risk is on the advertiser; under CPC the platform manages its own share of risk with CTR prediction; under CPA/CPS the platform takes over both the decisions and the risk. oCPM is precisely the endpoint of this chain: **the platform takes over conversion risk, and the precondition for taking it over is that pCVR estimation is accurate enough**. With accurate prediction, the platform dares to promise "conversion costs on target"; with inaccurate prediction, the platform pays real money for overvalued traffic. Extending the phrasing of 12.2: this is the platform trading predictive power for pricing power — the more accurate the prediction, the deeper the bidding layers it can manage on the advertiser's behalf, and the more control it takes over from the advertiser.
+oCPM bills impressions while optimizing for conversions. The platform predicts value to set bids. If conversions fall short, the advertiser may exceed the cost target. Compensation depends on the contract.
 
 Industrial practice designed a two-phase rollout process for this. The cold-start phase stays with plain CPC bidding: a new ad has no conversion statistics, the pCVR model has no confidence in it, and bidding by conversion at that point would be betting blind; CPC bidding first helps the ad accumulate conversion data. Once conversion samples are sufficient and the model is confident, the switch to conversion bidding happens. You will notice this is exactly the bidding-layer landing of the 12.2.4 cold-start back-off and E&E ideas — first use cheap exploration to accumulate statistics, then hand over to the optimal policy once confident.
 
-> **Analysis:** Conversion bidding pushes the absolute accuracy of prediction into the billing link. Under oCPM, pCTR × pCVR determines not only ranking but also directly how much the platform charges the advertiser (billed by impression, optimized toward conversion goals): systematically overestimate pCVR, and the platform cannot meet the target cost while the advertiser overspends; systematically underestimate it, and the advertiser's traffic shrinks while the platform's revenue suffers. Alibaba's systematic account (Gai et al., SIGIR 2022) states explicitly: inaccurate estimation hurts user experience, advertiser marketing goals, and platform revenue all at once — this is not a matter of ranking quality, but of "miscomputing money."
+> Budgets and predictions affect bids and which impressions are won. Auction rules set the clearing price. Record predicted value, bids, payments and conversions separately.
 
 ### Deep Conversion and LTV Bidding: Pushing the Definition of "Conversion" Further Down
 
@@ -60,7 +59,7 @@ How far down the funnel the "conversion" of target-CPA optimization goes determi
 
 One step further is **LTV bidding**: the advertiser states not "what one conversion is worth" but "what a user is worth over their lifetime." For long-retention, high-repurchase industries (games, subscription products), the activation-time CPA severely understates user value — advertisers willing to pay more for high-LTV users lose volume in CPA markets. LTV bidding replaces $\text{Bid}_{\text{CPA}}$ with an estimate $\widehat{\text{LTV}}(u)$; the difficulty is the heavy-tailed, sparse-sample distribution of LTV: head users contribute most value, and mean-regressing estimates systematically underestimate high-value audiences while overestimating low-value ones. The industrial recipe decomposes LTV into "retention probability × per-period value," modeled separately and recombined; the zero-inflation and heavy tails of the estimate belong to the same family of problems as 12.5's calibration.
 
-> 💡 **Key Insight:** From CPC to CPA to deep conversion to LTV, the bidding stack's evolution has a single through-line: **continuously moving the "machine-predictable" portion of the advertiser's commercial value into the auction formula**. Each step forward lets the platform take over one more layer of the advertiser's decisions — and bear one more layer of estimation risk. Deep conversion and LTV bidding are the current frontier; beyond them (ROI bidding, profit bidding), the limit is the platform's visibility into the advertiser's back-end data — exactly the open/closed-loop constraint of 12.6.
+> From CPC to CPA to deep conversion to LTV, the bidding stack's evolution has a single through-line: **continuously moving the "machine-predictable" portion of the advertiser's commercial value into the auction formula**. Each step forward lets the platform take over one more layer of the advertiser's decisions — and bear one more layer of estimation risk. Deep conversion and LTV bidding are the current frontier; beyond them (ROI bidding, profit bidding), the limit is the platform's visibility into the advertiser's back-end data — exactly the open/closed-loop constraint of 12.6.
 
 ---
 
@@ -86,13 +85,13 @@ Where the two routes converge is the control structure: this is a standard feedb
 
 Engineering practice universally drops the D term and uses **PI control** only: ad impression requests are discrete step signals, and the D term is extremely sensitive to steps and noise, injecting amplified noise into the bid. The PI output is then squashed by a sigmoid into $[0,1]$, landing exactly in the value range of the pacing multiplier (or participation probability). Going further, the error can take the log-ratio form $e(t) = -\log(N(t)/r(t))$, so that delivery plans of different scales can share the same set of control gains — a small plan with a daily budget of one hundred yuan and a large plan with a daily budget of one million can both converge stably with the same parameters.
 
-### 🧠 Mental Model: Cruise Control
+### Cruise Control
 
 > Budget pacing is the cruise control of ad delivery: set the target speed (the reference trajectory), and the system continuously compares the current speed (actual spend) with the target, automatically pressing the accelerator (α rises) or easing off (α pressed down). P is "giving it some gas the moment the speed drops," I is "staying on the gas as long as we have been slow," D is "sensing an impending overspeed and easing off in advance" — but on a bumpy road (discrete bid requests), the D foot only stamps the bumps into convulsions, so engineers removed it altogether.
 
 This technical route has a string of industrial landmarks worth remembering. Yahoo's Smart Pacing (Xu et al., KDD 2015) learns a delivery rhythm for each campaign, combining offline (initialization from historical data) with online (real-time updates), and was deployed and experimentally validated in a real DSP system, simultaneously improving smoothness and performance goals; earlier, Lee et al. (ADKDD 2013) studied bid optimization for smooth budget delivery under RTB. Zhang et al. (WSDM 2016) were the first to introduce PID control into RTB bidding; Verizon Media's DSP uses integral control plus feedforward compensation; Twitter/X built pacing as a standalone service running PID control internally; Roku adjusts "pickiness" on a five-minute cycle; Adobe and Google protect their respective PID bidding engines with patents. Control theory quietly scored a cross-industry victory here — the languages differ (rhythm, multiplier, pickiness), but the kernel is the same feedback loop.
 
-> **Analysis:** Pacing's control period is usually at the minute level rather than per-request: spend statistics are delayed, and improperly tuned control gains cause oscillation (the budget alternately tightening and loosening). More subtle is the coupling between pacing and bidding — the multiplier pressing down the bid changes the distribution of won traffic (the share of cheap traffic rises), which in turn changes the actual spend rate, forming a loop-within-a-loop pathway. Treating pacing as a rate limiter independent of bidding is the most common misreading of this layer.
+> Pacing's control period is usually at the minute level rather than per-request: spend statistics are delayed, and improperly tuned control gains cause oscillation (the budget alternately tightening and loosening). More subtle is the coupling between pacing and bidding — the multiplier pressing down the bid changes the distribution of won traffic (the share of cheap traffic rises), which in turn changes the actual spend rate, forming a loop-within-a-loop pathway. Treating pacing as a rate limiter independent of bidding is the most common misreading of this layer.
 
 ---
 
@@ -108,19 +107,19 @@ $P(\text{win} \mid b)$ is the win rate at bid $b$. The question is: where does t
 
 ![Bid shading expected surplus curve: win rate increasing, profit decreasing, the product E[S] peaking at b*](../images/part12-bid-shading.svg)
 
-The three curves in the figure spell out the trade-off: the blue win-rate curve $F(b)$ rises monotonically with the bid, the yellow unit-profit curve $(v-b)/v$ falls monotonically with the bid, and the green product $\mathbb{E}[S]$ is inverted-U shaped — both ends lose ($b \to 0$ collapses the win rate, $b = v$ zeroes the profit), and the optimal bid $b^*$ hides in the middle. The interactive simulator below lets you drag the valuation and the bid with your own hands and experience this curve along a four-step script.
+Set the value of a win to 6. At a bid of 6, a win leaves nothing. At a bid of 1.50, a win leaves 4.50, but how often do you win? In the demo, blue shows the win probability and yellow the fraction of value left on a win. Green shows expected surplus divided by its peak. Read the table for the amounts, including any losses.
 
-<iframe src="../viz/part12-bid-shading.html?embed&vizId=part12-bid-shading" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+<iframe title="Compare expected surplus under bid shading" src="../viz/part12-bid-shading.html?embed&vizId=part12-bid-shading" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
-Follow the script in order: scenario one first verifies that "bidding the valuation yields zero profit"; scenario two shows how over-shading collapses the win rate; scenario three lands on the surplus peak; scenario four introduces valuation noise and shows why the flat region near the peak means robustness. After finishing, drag the sliders to explore freely, and notice that $b^*$ always lands in the interior of $(0, v)$, never on the boundary.
+Move the bid a little to either side of the green point. Record the change in expected surplus. Now change the value estimate by 20%. The two dashed curves are scaled separately. Compare the bids at their peaks, then check how much you would lose by keeping the original bid.
 
 The most complete template of industrial implementation is Verizon Media's **DDN (Deep Distribution Network)** (Zhou et al., KDD 2021). The network directly outputs the distribution parameters of the minimum winning price, with the **log-normal distribution** fitting the long tail of win prices best; training uses maximum likelihood on the complete observations of open auctions, and **survival analysis** on the **censored data** of sealed auctions — you observe only "whether you won" and "the minimum winning price when you won"; in lost auctions the true winning price is never visible, and this is exactly the censoring structure. Based on the distribution's mathematical properties, DDN proves that the surplus function has a unique global optimum, so **Golden Section Search**, a gradient-free extremum search, can find $b^*$ in milliseconds — this optimization must run once for every auction, and speed is everything.
 
-> 💡 **Key Insight:** DDN serves hundreds of billions of requests per day in Verizon's production DSP. Online A/B results: surplus up 14.3%, with advertiser ROI improving in sync — +2.4% on the CPM and CPC convention, +8.6% on the CPA convention. Note that both directions of improvement happen at once: bid shading is not "the platform giving away margin"; pressing down the bid both lowers the winner's payment (the advertiser's side) and raises the profit per won auction (the DSP's side), provided the pressing is accurate.
+> DDN serves hundreds of billions of requests per day in Verizon's production DSP. Online A/B results: surplus up 14.3%, with advertiser ROI improving in sync — +2.4% on the CPM and CPC convention, +8.6% on the CPA convention. Note that both directions of improvement happen at once: bid shading is not "the platform giving away margin"; pressing down the bid both lowers the winner's payment (the advertiser's side) and raises the profit per won auction (the DSP's side), provided the pressing is accurate.
 
 System engineering constraints dictate the shape of this method. A DSP's total response budget for a bid request is about 20ms, with targeting, pCTR/pCVR estimation, internal auctioning, bid shading, and pacing executing serially, each module's latency allowance squeezed hard; DDN therefore adopts an architecture of offline training once per day with model files loaded onto the online bidder, compressing the online cost down to one distribution-parameter query plus one Golden Section Search. Finally, when the estimation noise in both the valuation and the competition distribution is large, point-estimate-style optimization destabilizes — follow-up work by Stanford and Yahoo (Qu et al., 2024) uses a **KL-divergence uncertainty set** to construct max-min distributionally robust optimization, making the bid immune to estimation error; we mention this line in one sentence, as the idea is of a piece with the noise propagation of 12.4.4.
 
-> **Analysis:** The methodological transfer of bid shading deserves attention: it turns "a pricing problem" into "distribution estimation + one-dimensional optimization." Distribution estimation (log-normal + censoring handling) is done offline; one-dimensional optimization (Golden Section Search) is done online — this "heavy offline, light online" split is a universal architectural pattern for all millisecond-level decision systems, and you saw the same logic in the 12.2.4 trade-off between dynamic features and online learning.
+> The methodological transfer of bid shading deserves attention: it turns "a pricing problem" into "distribution estimation + one-dimensional optimization." Distribution estimation (log-normal + censoring handling) is done offline; one-dimensional optimization (Golden Section Search) is done online — this "heavy offline, light online" split is a universal architectural pattern for all millisecond-level decision systems, and you saw the same logic in the 12.2.4 trade-off between dynamic features and online learning.
 
 ---
 
@@ -130,7 +129,7 @@ With all four layers in place, let a real bid request walk the full course. Afte
 
 Modularity brings iteration efficiency, but also an error-propagation chain that must be faced squarely. If pCTR is overestimated by 10%, the value bid is 10% too high; bid shading optimizes surplus with a contaminated $v$, the optimum shifts wholesale, and the pacing's spend rate is distorted in turn — **an error in any single link propagates losslessly to the final bid**. More troublesome still is the two-way coupling: the pacing multiplier changes the distribution of won traffic, and that distribution is exactly the training-data source for bid shading's win-price estimation. This is why the DDN paper stresses that the shading algorithm must be resilient to the noise and changes of upstream modules — also a second motivation for the distributionally robust idea at the end of 12.4.3.
 
-### 🧠 Mental Model: The Telephone Game
+### The Telephone Game
 
 > The bidding stack is like a line of people passing a message: the goal layer passes "each conversion is worth 40 yuan" to the value layer; the value layer converts it into "this impression is worth 0.04 yuan" and passes it to the shading layer; the shading layer presses it to "bid 0.028 yuan" and passes it to the pacing layer; the pacing layer multiplies on a discount and hands it out. If any one person in the line mishears by 10%, everyone downstream faithfully amplifies or shrinks that 10% — the final number handed out looks precise to three decimal places, but it has been crooked since the first handoff. There is no such thing as "locally correct" in this chain, only "globally calibrated."
 
@@ -138,7 +137,7 @@ With this, the jigsaw of this chapter, 12.2, and 12.3 can be closed. 12.2 gave t
 
 ---
 
-## ⚠️ Common Mistakes in 12.4
+## Common mistakes in 12.4
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -153,7 +152,7 @@ With this, the jigsaw of this chapter, 12.2, and 12.3 can be closed. 12.2 gave t
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -164,7 +163,7 @@ With this, the jigsaw of this chapter, 12.2, and 12.3 can be closed. 12.2 gave t
 | DDN (KDD'21) | Log-normal win-price distribution, survival analysis for censoring, Golden Section Search finds $b^*$ in milliseconds; surplus +14.3% | The "heavy offline, light online" architectural paradigm, serving hundreds of billions of requests daily |
 | Error propagation chain | Targeting → estimation → value → shading → pacing in series; bias in any link reaches the final bid directly | Sets up 12.5: prediction's absolute accuracy is the foundation of the whole chain |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: What is the difference between oCPC and oCPM?**
 > A: The optimization goal is the same (the platform manages the bid by target CPA); the difference lies in the billing convention and the risk details: oCPC bills by click, oCPM bills by impression. Under oCPM the platform is responsible for the full "impression → conversion" chain, a more thorough takeover of risk — which requires pCVR estimation to be accurate enough, or the platform pays for overvalued traffic. The two share the same bid formula; only the billing point differs.
@@ -175,7 +174,7 @@ With this, the jigsaw of this chapter, 12.2, and 12.3 can be closed. 12.2 gave t
 **Q3: Why must bid shading use a distribution instead of a point estimate?**
 > A: The minimum winning price of a single auction fluctuates wildly; a point estimate gives only the "average market price" and deviates systematically at the individual level — discounting off the average overbids on cheap traffic (paying for nothing) and underbids on expensive traffic (missing out). A distribution (CDF) fully characterizes the uncertainty of the competitive landscape, and the optimization of $\mathbb{E}[S]=(v-b)F(b)$ is naturally robust to across-auction fluctuation; DDN's online gain (surplus +14.3%) was likewise achieved precisely after replacing the point-estimate baseline with a distribution.
 
-### 🔗 Connections to Other Chapters
+### Connections to Other Chapters
 
 - **12.2** (eCPM and billing models) — this chapter's bid formula is built entirely on the eCPM convention; oCPM's risk transfer is the endpoint of 12.2's risk-attribution lineage (CPM→CPC→CPA), and the two-phase cold start is the bidding-layer landing of 12.2.4's E&E and back-off ideas.
 - **12.3** (auction mechanisms) — the return to first-price (12.3.5) gave rise to all of bid shading's problem consciousness; "bidding the valuation yields zero profit" comes directly from first-price's "you pay what you bid" pricing rule.
@@ -187,29 +186,25 @@ With this, the jigsaw of this chapter, 12.2, and 12.3 can be closed. 12.2 gave t
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 12.4.1 — oCPM Bid Computation** 🟢 Easy
 
 An e-commerce campaign sets target CPA = 40 yuan. For a certain impression, the platform estimates pCTR = 2% and pCVR = 5%.
 (a) Compute the eCPM bid for this impression.
 (b) If the advertiser raises the target CPA to 50 yuan, how does the bid change? What role does this show the target CPA playing?
-(c) The platform's pCVR is systematically overestimated by a factor of two (true 2.5%, estimated 5%); what consequences does this bring?
+(c) Return to the 40 yuan target. True CTR is 2% and post-click CVR is 2.5%. Estimate long-run CPA for first-price settlement at 40 yuan CPM and second-price settlement at 30.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Apply $\text{eCPM} = 1000 \cdot \text{pCTR} \cdot \text{pCVR} \cdot \text{Bid}_{\text{CPA}}$.
 
 - (a) $\text{eCPM} = 1000 \times 0.02 \times 0.05 \times 40 = 40$ yuan (per thousand impressions).
 - (b) The bid rises linearly to $1000 \times 0.02 \times 0.05 \times 50 = 50$ yuan. The target CPA is the only advertiser-supplied "value anchor" in the bidding stack: it multiplies ahead of all predicted probabilities and directly scales the entire bid — what the advertiser reports is not a bid but a value yardstick.
-- (c) The true expected eCPM is only $1000 \times 0.02 \times 0.025 \times 40 = 20$ yuan, yet the platform bids 40 and (under oCPM) bills the advertiser at the inflated convention: the advertiser's actual conversion cost doubles versus target; the platform collects more short-term but the advertiser churns. This is exactly what "prediction accuracy directly determines billing fairness" means.
+- (c) Expected conversions per thousand are $1000\times0.02\times0.025=0.5$. At the target CPA this traffic is worth 20 yuan, but the bid is 40. First-price settlement gives $40/0.5=80$ yuan per conversion, twice the target. Second-price settlement gives $30/0.5=60$.
 
 **Key points:**
 - If any single factor of the bid formula is off by a factor of two, the bid is off by a factor of two — the linear structure offers no error hedging.
-- Under oCPM, the bill for overestimated pCVR is fronted by the advertiser and repaid through the platform's retention rate.
+- Realized CPA divides actual spend by realized conversions and is undefined with zero conversions.
 
 </details>
 
@@ -223,7 +218,7 @@ A campaign has daily budget $G = 6000$ yuan and delivery period $T = 24$ hours. 
 (c) If the log-ratio error is defined as $e(t) = -\log(N(t)/r(t))$, compute $e$ at this moment.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Reference trajectory $r(t) = G \cdot t/T$, compared pointwise against the actual spend.
 
@@ -247,7 +242,7 @@ The valuation is $v = 6$ yuan. The minimum winning price distribution is discret
 (c) Discuss the behavior of $\mathbb{E}[S]$ on the interval $b \in (2, 4)$: is it constant? From this, state where the optimal bid of a discrete distribution falls, and why only the region near the peak of a continuous distribution (such as log-normal) has a "flat zone."
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Win rate = the CDF of the winning-price distribution; surplus = unit profit × win rate, computed pointwise.
 
@@ -271,7 +266,7 @@ A pacing system uses PI control: $\alpha_t = \sigma\!\big(K_p e_t + K_i \sum_{\t
 (c) From a control-theoretic angle, explain why after changing the error to the log ratio $e_t = -\log(N_t/r_t)$, the same pair $(K_p, K_i)$ can serve different campaigns whose daily budgets differ by orders of magnitude.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Analyze the dynamic characteristics of the P and I terms one by one, then examine the effect of the error-metric choice.
 
@@ -295,7 +290,7 @@ Let the minimum winning price distribution $F$ have density $f$ ($F(0)=0$, stric
 (c) Explain the economic meaning of $F(b)/f(b)$, and why it pushes $b^*$ below the valuation $v$.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Substitute the boundary values directly; for the interior extremum, differentiate $\mathbb{E}[S](b) = (v-b)F(b)$ and set it to zero.
 

@@ -1,7 +1,7 @@
 <div class="part-banner">
 <h1 style="color: white; margin: 0 0 8px 0;" font-size: 1.7rem;>📗 Part 7: Scaling — 生成式排序模型</h1>
 <p style="color: rgba(255,255,255,0.85); margin: 0;">从 HSTU 首次验证推荐界的 Scaling Law 出发，看工业界如何把生成式范式打磨成可落地、可扩展、硬件高效的排序引擎。</p>
-<p style="color: rgba(255,255,255,0.7); font-size: 0.9em; margin: 8px 0 0 0;">📚 5 节 · ⏱️ Estimated 3 weeks · 🎯 Target: 理解「更大模型=更好推荐」在排序阶段的工程实现</p>
+<p style="color: rgba(255,255,255,0.7); font-size: 0.9em; margin: 8px 0 0 0;">📚 5 节 · 约 3 周 · 学习目标 · 理解「更大模型=更好推荐」在排序阶段的工程实现</p>
 </div>
 
 传统深度学习推荐模型（DLRM）长期是深度学习 **Scaling Law（缩放定律）** 的「例外」：砸下更多参数、更多数据，指标却很快触顶。本部分沿着 Meta 的 HSTU 首次验证推荐界 Scaling Law 的脉络，逐一拆解小红书、美团、阿里、字节的后续工作，看清工业界如何把「生成式排序」从论文数字变成服务数十亿用户的现实。
@@ -10,7 +10,7 @@
 
 ## 本章涵盖
 
-| 章节 | Topic | The Big Idea |
+| 章节 | 主题 | 要解决的问题 |
 |------|-------|--------------|
 | **7.1** | HSTU：Scaling Law 的首次探索 | 把用户行为历史当作「语言」，用统一序列 + 自回归训练 + 高效架构，首次证明推荐也能 Scale |
 | **7.2** | 生成式排序总体范式（GenRank） | 自回归机制才是本质，Action-Oriented 序列组织让序列长度减半、训练提速 ~79% |
@@ -20,7 +20,7 @@
 
 ---
 
-## What You'll Be Able to Do After This Part
+## 读完后试着解释
 
 - 🟢 **解释** 为什么传统 DLRM 难以 Scale，以及 HSTU 如何用 user-level 序列建模打破瓶颈
 - 🟢 **区分** 生成式范式里「自回归机制」与「训练范式细节」各自的贡献（见 7.2）
@@ -33,7 +33,7 @@
 
 ## 核心概念
 
-| Concept | 章节 | Relevance |
+| 概念 | 章节 | 用途 |
 |----------|---------|-----------|
 | 行为序列建模（user-level） | 7.1 | 把推荐当作「语言」是 Scaling Law 的前提 |
 | Pointwise Aggregation / 相对时间偏置 | 7.1 | HSTU 针对推荐场景的三大架构创新 |
@@ -56,7 +56,7 @@
 
 ---
 
-## Tips for This Part
+## 阅读建议
 
 1. **区分「手段」与「目的」。** 生成式架构（Transformer + 序列）是强大的表征手段，但不必服务于生成式目标——这正是 7.3 MTGR 的洞见。
 2. **每个工作都在回答同一个问题** ：推荐模型如何真正享受 Scaling Law 红利？从架构、训练、特征、硬件四个角度反复对照。

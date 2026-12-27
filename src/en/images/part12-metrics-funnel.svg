@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="580" viewBox="0 0 680 580" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-metrics-funnel-title svga-metrics-funnel-desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="svga-metrics-funnel-title">From impressions to return on ad spend</title>
+  <desc id="svga-metrics-funnel-desc">CTR divides clicks by impressions. CVR divides conversions by clicks. CPA divides spend by conversions. This chapter uses the same revenue-to-spend ratio for ROAS and ROI.</desc>
+  <defs>
+    <marker id="svga-metrics-funnel-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#2563EB"/>
+    </marker>
+    <marker id="svga-metrics-funnel-green-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#059669"/>
+    </marker>
+    <filter id="svga-metrics-funnel-card-shadow" x="-10%" y="-20%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="680" height="580" fill="#F8FAFC"/>
+
+  <text x="24" y="40" font-size="18" font-weight="700" fill="#1E293B">From impressions to revenue</text>
+  <text x="24" y="60" font-size="12" fill="#475569">Trace the user events first, then connect the conversions to spend and revenue.</text>
+
+  <rect x="438" y="28" width="10" height="10" rx="2" fill="#DBEAFE" stroke="#2563EB"/>
+  <text x="454" y="38" font-size="12" fill="#475569">Events</text>
+  <rect x="538" y="28" width="10" height="10" rx="2" fill="#D1FAE5" stroke="#059669"/>
+  <text x="554" y="38" font-size="12" fill="#475569">Returns</text>
+
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0" filter="url(#svga-metrics-funnel-card-shadow)"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">CTR and CVR compare adjacent stages. CPA and ROAS add cost and revenue to the calculation.</text>
+
+  <rect x="24" y="136" width="632" height="246" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="160" font-size="13" font-weight="600" fill="#1E3A8A">User actions · Choose the correct denominator</text>
+
+  <rect x="68" y="182" width="544" height="42" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-metrics-funnel-card-shadow)"/>
+  <text x="340" y="208" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">Impressions</text>
+
+  <line x1="340" y1="224" x2="340" y2="250" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-metrics-funnel-arrow)"/>
+  <rect x="438" y="230" width="154" height="30" rx="8" fill="#FFFFFF" stroke="#7C3AED"/>
+  <text x="515" y="250" text-anchor="middle" font-size="12" font-weight="600" fill="#5B21B6">CTR = clicks / imps.</text>
+
+  <rect x="124" y="268" width="432" height="42" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-metrics-funnel-card-shadow)"/>
+  <text x="340" y="294" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">Clicks</text>
+
+  <line x1="340" y1="310" x2="340" y2="336" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-metrics-funnel-arrow)"/>
+  <rect x="438" y="316" width="154" height="30" rx="8" fill="#FFFFFF" stroke="#7C3AED"/>
+  <text x="515" y="336" text-anchor="middle" font-size="12" font-weight="600" fill="#5B21B6">CVR = actions / clicks</text>
+
+  <rect x="180" y="354" width="320" height="42" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-metrics-funnel-card-shadow)"/>
+  <text x="340" y="380" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">Conversions</text>
+
+  <rect x="24" y="402" width="632" height="118" rx="12" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="40" y="426" font-size="13" font-weight="600" fill="#065F46">Financial results · Match attribution rules</text>
+
+  <line x1="340" y1="396" x2="340" y2="442" stroke="#059669" stroke-width="1.8" marker-end="url(#svga-metrics-funnel-green-arrow)"/>
+  <rect x="72" y="450" width="164" height="46" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-metrics-funnel-card-shadow)"/>
+  <text x="154" y="471" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">CPA</text>
+  <text x="154" y="487" text-anchor="middle" font-size="12" fill="#475569">Spend / actions</text>
+
+  <rect x="258" y="450" width="164" height="46" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-metrics-funnel-card-shadow)"/>
+  <text x="340" y="471" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">ROAS</text>
+  <text x="340" y="487" text-anchor="middle" font-size="12" fill="#475569">Revenue / spend</text>
+
+  <rect x="444" y="450" width="164" height="46" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-metrics-funnel-card-shadow)"/>
+  <text x="526" y="471" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">ROI as used here</text>
+  <text x="526" y="487" text-anchor="middle" font-size="12" fill="#475569">Revenue / spend</text>
+
+  <rect x="24" y="536" width="632" height="28" rx="8" fill="#FEF3C7" stroke="#F59E0B"/>
+  <text x="40" y="555" font-size="12" fill="#92400E">Align conversion windows, deduplication, refunds and revenue recognition before comparing results.</text>
+</svg>

@@ -1,12 +1,11 @@
 <div style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~55 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Online Allocation and Traffic Management
 
-> 📝 **Before You Continue:** This chapter requires reading 12.1 (The Advertising Panorama and Ecosystem) first — where contract advertising sits in the ecosystem and how "guaranteed volume" deals came to be; as well as 12.4 (Smart Bidding and Budget Control) — the pacing multiplier and this chapter's dual variables are the same idea projected into two different markets. 12.3 (Auction Mechanisms) gives you the contrast group for this chapter: auction markets clear by price, contract markets clear by algorithm.
+> This chapter requires reading 12.1 (The Advertising Panorama and Ecosystem) first — where contract advertising sits in the ecosystem and how "guaranteed volume" deals came to be; as well as 12.4 (Smart Bidding and Budget Control) — the pacing multiplier and this chapter's dual variables are the same idea projected into two different markets. 12.3 (Auction Mechanisms) gives you the contrast group for this chapter: auction markets clear by price, contract markets clear by algorithm.
 
 What 12.4 solved was the constraint of "money": with a limited budget, how do you spend it slowly and accurately? This chapter handles its twin sibling — the constraint of "volume": brand advertisers sign contracts like "females aged 25–35, 1 million impressions over the next two weeks," and the platform must decide in real time, as traffic arrives, who gets every single impression, ultimately neither overselling (supply is finite) nor under-delivering (contracts are guaranteed). This is the **Online Allocation** problem. It was born in Guaranteed Delivery (GD) contract advertising systems that look somewhat "old-fashioned," but the framework it produced — a supply/demand bipartite graph + constrained optimization + dual-variable pricing — still powers the delivery engines of brand contract advertising today, and the mindset it trains (writing constraints into the optimization objective, explaining traffic value through dual prices) is precisely the theoretical origin of the smart bidding system in 12.4.
 
@@ -28,7 +27,7 @@ Start by distinguishing two ways of selling. **Auction advertising** (all of 12.
 
 The real complexity appears in **impression contracts**: billed by CPM, sold by audience. Now the server must decide in real time which contract every impression goes to, and must guarantee that every contract accumulates its committed volume by the deadline — such a system is called a **Guaranteed Delivery (GD) system**. As long as all contracts are satisfied, revenue is a constant (both volume and price are locked in), so the optimization objective shifts from "maximize revenue" to "allocate the traffic as well as possible subject to meeting every contract's volume." This shift turns an unconstrained ranking problem into a **constrained optimization problem**, and that is the starting point of every technique in this chapter.
 
-### 🧠 Mental Model: A Restaurant with Banquet Bookings
+### A Restaurant with Banquet Bookings
 
 > Think of an ad system as a restaurant. Auction advertising is walk-in diners: the doors open every night, whoever bids highest gets the best table, and revenue floats with the market. Contract advertising is banquet bookings: a guest books, one month in advance, "Friday 8 pm, private room upstairs, 10 tables." Bookings come with two iron rules — every table must get all its courses (contract volumes must be met), and no table can seat two parties at once (traffic cannot be oversold). What makes the booking business hard? How many diners will actually show up Friday night (traffic) — you can only guess from the past few months of foot traffic (historical logs); and after guessing, you must decide ahead of time "when 100 walk-ins arrive, which tables go to the booked guests first" (the allocation plan). Online allocation turns this whole "book ahead + dispatch on the night" procedure into mathematics.
 
@@ -73,11 +72,19 @@ The main engineering challenge: the space of possible label combinations is astr
 3. **Query**: for the input ad $a$, use its targeting conditions as the query and retrieve all supply nodes that satisfy them;
 4. **Estimate traffic**: iterate over each supply node, compute the ad's $\mathrm{eCPM} = \mu(a, u_i, c_i) \cdot \mathrm{bid}_a$ on that node, and use the histogram to convert this into the approximate traffic the ad can win at bid $\mathrm{bid}_a$.
 
+![A targeting query retrieves matching supply groups. Price histograms estimate how many impressions a bid could win.](../images/part12-traffic-forecast-index.svg)
+
+Suppose 2,000 past impressions match both the city and sports tags. If 60% of their clearing prices fall below the campaign’s eCPM threshold, the estimate is **1,200 winnable impressions** under a similar price distribution. The index answers which opportunities qualify. The histogram tells us how many the bid might buy.
+
 When logs grow too large, insert a sampling layer between steps 1 and 2 — traffic forecasting tolerates error, and controlling the index size matters more than being exact. This scheme is still used today for traffic estimation in contract selling and for ADX inquiry optimization; the modern twist is that deep models and time-series methods are now used for fine-grained traffic-curve estimation, but "aggregation by label combination + inverted index" remains the skeleton that holds up query response times in engineering.
 
 The second foundation is **frequency capping**: controlling the number of impressions for the combination $(a, u)$ within a time period. The motivation comes from an empirical pattern — as a user sees the same creative more often, click-through rate declines monotonically (traditional advertising's "three-exposure theory" held that three exposures work best; in the online environment the effectiveness curve declines monotonically with frequency, never peaking at the third exposure). When buying on a CPM basis, advertisers often demand a cap on how often one creative can be shown to a single user, to improve cost-effectiveness; this is especially salient for high-exposure products such as video.
 
 From a computational standpoint, frequency is the single biggest factor breaking the "impressions are independent, revenue is separable" assumption — and the entire framework of 12.7.1 is built on separability. Once frequency is introduced into the system as a controllable targeting condition, the problem cannot be fully solved but is greatly alleviated; in CPC auction advertising, frequency is instead fed in as one of the CTR prediction features, implicitly controlling the loss from repeated impressions.
+
+![A local count travels with a request, while a shared counter can cover several devices.](../images/part12-frequency-capping-paths.svg)
+
+Suppose the cap is three impressions per day and a phone has already recorded two. A laptop with its own local count may allow three more. With a shared user key and an up-to-date server count, only one remains. Two simultaneous requests can still read the same count before either updates it.
 
 There are two implementation routes: client-side and server-side. **The client-side scheme** records a user's frequency for a creative in the browser cookie (or local storage of a mobile SDK) and passes it to the serving machine at decision time: simple, cheap to serve, and a great choice in mobile scenarios where the SDK controls delivery; its drawback is that cookies become heavy when tracking frequencies across many advertisers, hurting response time. **The server-side scheme** runs a dedicated frequency cache in the backend: on request arrival it looks up the candidates' frequencies and updates them after actual delivery — which requires the cache to sustain both high-concurrency reads and high-concurrency writes. Fortunately, the scale of frequency storage has a natural ceiling (the total number of frequency variables within one period cannot exceed the number of impressions in that period), and the business tolerates inexact frequency capping for a tiny fraction of conflicting combinations — hashing keys with MD5 or the like suffices, and it incidentally satisfies the weak-consistency design principle of the serving process. That is why general-purpose NoSQL is actually a poor fit, and the industry universally builds lightweight in-memory key-value caches, sized small enough to sit in the local memory of the ad serving machines themselves. Cross-media frequency capping (merging frequency counts for the same user across different media) depends on unified identity resolution — a thread already developed in 12.6's open/closed loops and identity infrastructure.
 
@@ -103,7 +110,7 @@ Because the plan's storage is proportional to the number of contracts $|A|$ rath
 
 ![The online allocation solve-and-execute pipeline: logs → traffic forecasting → offline dual solution α → stateless online execution by allocation ratio](../images/part12-dual-pipeline.svg)
 
-> **Analysis:** The trade-offs among the three routes fit in one table. Direct LP: best solution quality, but $O(|E|)$ variables, infeasible solve time, and a huge plan table; compact plan: $O(|A|)$ storage, stateless, incremental — at the cost of solving one dual problem offline; HWM (next section): does not even solve the dual, pure heuristic, simplest in engineering, near-optimal in effect. The common denominator — all three compress "online decision-making" into "compute parameters offline + look up parameters online." Under the fundamental difficulty of "making real-time decisions with incomplete information," this is the only realistic system shape.
+> The trade-offs among the three routes fit in one table. Direct LP: best solution quality, but $O(|E|)$ variables, infeasible solve time, and a huge plan table; compact plan: $O(|A|)$ storage, stateless, incremental — at the cost of solving one dual problem offline; HWM (next section): does not even solve the dual, pure heuristic, simplest in engineering, near-optimal in effect. The common denominator — all three compress "online decision-making" into "compute parameters offline + look up parameters online." Under the fundamental difficulty of "making real-time decisions with incomplete information," this is the only realistic system shape.
 
 ---
 
@@ -121,36 +128,39 @@ The value of this theory today lies not in memorizing the conclusion but in two 
 
 The theoretical approaches still require solving the dual offline, which remains complex. Can we skip solving the optimization problem entirely and pin down the plan using only "each contract's tightness + one allocation ratio"? The **High Water Mark (HWM) algorithm** is exactly such a heuristic: mathematically not fully rigorous, but it retains the compact, stateless properties, performs quite well in practice, and — being simple to implement — became the scheme genuinely running inside contract advertising systems.
 
-HWM's offline planning has two steps. Step one, compute each contract's tightness $\theta_a = d_a / \sum_{i \in \Gamma(a)} s_i$ (the same demand-supply ratio as in the compact plan) and determine allocation priority in descending order of $\theta$ — the harder a contract is to satisfy, the earlier it is allocated. Step two, process contracts in priority order: contract $a$ first looks at the remaining total traffic across all its candidate supply nodes; if insufficient, all of it goes to $a$ ($\mathrm{rate}_a = 1$); otherwise $a$ receives the fraction it needs, $\mathrm{rate}_a = d_a / \sum_{i \in \Gamma(a)} s_i^{\text{remain}}$, and each candidate node's remaining traffic is scaled down by $(1 - \mathrm{rate}_a)$.
+Sort by decreasing tightness $\theta_a=d_a/\sum_{i\in\Gamma(a)}s_i$, breaking ties by ascending contract ID. For each contract let $S$ be the remaining eligible volume. If $S>0$, take the conditional fraction $r_a=\min(1,d_a/S)$ and multiply each linked balance by $1-r_a$. With no supply, allocate zero and record the shortfall. The code also assigns priority zero to contracts with no initial supply.
 
-At online serving time, for each impression: sort the candidate contracts satisfying the targeting conditions by priority and accumulate their allocation ratios; if the cumulative ratio exceeds 1, use which contract's cumulative interval the random number falls into to decide who gets the impression (probability cooperating with priority); if the sum of all candidates' allocation ratios is below 1, then with probability $1 - \sum \mathrm{rate}_a$ the impression is handed back to the server and passed to other traffic monetization channels (such as auction advertising).
+For one impression consider only matching contracts. If earlier contracts already occupy probability $p$, the next gets $(1-p)r_a$. Draw once uniformly from $[0,1)$ and serve the contract whose interval contains the draw. Return the unused tail to other channels.
 
 The following Python code implements both functions of HWM — offline planning and online decision-making — and can be run directly to verify:
 
 ```python
 import random
+from typing import Optional
 
 def hwm_plan(supplies: dict, demands: dict, links: dict) -> tuple[dict, dict]:
     """Offline planning. supplies: {supply node: traffic}; demands: {contract: committed volume};
     links: {contract: [candidate supply nodes]}. Returns (priority order, allocation ratios)."""
-    theta = {a: d / sum(supplies[i] for i in links[a]) for a, d in demands.items()}
-    orders = dict(sorted(theta.items(), key=lambda kv: -kv[1]))  # scarcer contracts go first
+    capacity = {a: sum(supplies[i] for i in links[a]) for a in demands}
+    theta = {a: d / capacity[a] if capacity[a] else 0.0
+             for a, d in demands.items()}
+    orders = {a: theta[a] for a in sorted(theta, key=lambda a: (-theta[a], a))}
     remains = dict(supplies)
     rates = {}
     for a in orders:
         total = sum(remains[i] for i in links[a])
-        rate = 1.0 if total < demands[a] else demands[a] / total   # ← KEY LINE: demand / remaining supply
+        rate = min(1.0, demands[a] / total) if total > 0 else 0.0
         rates[a] = rate
         for i in links[a]:
             remains[i] *= (1 - rate)                               # ← KEY LINE: scale down candidate nodes' remains
     return orders, rates
 
-def hwm_serve(candidates: list, orders: dict, rates: dict) -> str | None:
+def hwm_serve(candidates: list, orders: dict, rates: dict) -> Optional[str]:
     """Online decision. Returns the selected contract id, or None to hand back to other channels."""
-    cands = sorted(candidates, key=lambda a: -orders[a])           # sort by priority
+    cands = sorted(set(candidates), key=lambda a: (-orders[a], a))
     r, acc = random.random(), 0.0
     for a in cands:
-        acc += rates[a]
+        acc += (1.0 - acc) * rates[a]
         if r < acc:                                                # ← KEY LINE: random number lands in cumulative interval
             return a
     return None
@@ -159,21 +169,30 @@ supplies = {"s1": 300, "s2": 500, "s3": 200}
 demands  = {"a_men": 250, "a_geo": 300, "a_all": 200}
 links    = {"a_men": ["s1"], "a_geo": ["s2"], "a_all": ["s1", "s2", "s3"]}
 orders, rates = hwm_plan(supplies, demands, links)
-print(rates)   # {'a_men': 0.83, 'a_geo': 0.6, 'a_all': 0.3} order-of-magnitude illustration
+print({a: round(r, 6) for a, r in rates.items()})
+# {'a_men': 0.833333, 'a_geo': 0.6, 'a_all': 0.444444}
 print(hwm_serve(["a_all", "a_geo"], orders, rates))
 ```
 
-The interactive simulator below runs the whole pipeline in front of you: click "Generate traffic forecast" to see how each contract scales down the supply nodes' remaining traffic layer by layer according to priority, then "Serve impressions" one batch at a time, watching the random-interval draws and the contracts' completion progress; raise any contract's committed volume and you will see its $\theta$ rise, its priority move forward, and the entire allocation ratio table reshuffle.
+The first two contracts reserve 250 and 300, leaving 50, 200 and 200. The unrestricted contract takes $200/450=4/9$ of what remains. At s2 the regional contract gets 0.6, so the unrestricted share is $0.4\times4/9=8/45$ and $2/9$ returns.
 
-<iframe src="../viz/part12-allocation.html?embed&vizId=part12-allocation" style="width:100%; height:560px; border:none; display:block;" loading="lazy"></iframe>
+| Node | First | Second | Unrestricted | Returned |
+|---|---|---|---|---|
+| s1 | 5/6 | 0 | 2/27 | 5/54 |
+| s2 | 0 | 3/5 | 8/45 | 2/9 |
+| s3 | 0 | 0 | 4/9 | 5/9 |
 
-In the simulator, every impression's decision depends only on the pre-computed priorities and allocation ratios — no state across requests. This is exactly what 12.7.3's "weak state + low coupling across machines" looks like in engineering.
+Each row sums to 1. Weighting by supply gives $(50+200+200)\times4/9=200$ expected unrestricted impressions, 750 total deliveries and 250 returns. Raise unrestricted demand to 700 in the demo. Where will it rank?
 
-> **Analysis:** HWM's time complexity: offline planning is $O(|A|\log|A| + |E|)$ (sorting + one scale-down per edge), online decision is $O(k\log k)$ ($k$ is the number of candidates, dominated by sorting). It gives up the dual variables' fine-grained characterization of traffic value in exchange for the engineering simplicity of "deployable with one dict"; in markets where contract structures are relatively stable and traffic forecasting is accurate enough, this approximation pays off. Conversely, when contracts are strongly coupled and targeting labels overlap heavily, HWM's greedy order lets earlier-allocated contracts crowd out later ones' premium traffic — there, dual pricing of SHALE-like plans remains irreplaceable.
+<iframe title="Adjust contract demand and account for 1,000 impressions" src="../viz/part12-allocation.html?embed&vizId=part12-allocation" style="width:100%; height:560px; border:none; display:block;" loading="lazy"></iframe>
+
+Tightness becomes 0.7, between 5/6 and 0.6. The simulator shows individual draws, then batches up to 1,000. Replaying uses the same random stream. The ledger records outcomes without changing the probabilities, so realized deliveries can exceed or fall short of demand.
+
+> HWM's time complexity: offline planning is $O(|A|\log|A| + |E|)$ (sorting + one scale-down per edge), online decision is $O(k\log k)$ ($k$ is the number of candidates, dominated by sorting). It gives up the dual variables' fine-grained characterization of traffic value in exchange for the engineering simplicity of "deployable with one dict"; in markets where contract structures are relatively stable and traffic forecasting is accurate enough, this approximation pays off. Conversely, when contracts are strongly coupled and targeting labels overlap heavily, HWM's greedy order lets earlier-allocated contracts crowd out later ones' premium traffic — there, dual pricing of SHALE-like plans remains irreplaceable.
 
 ---
 
-## ⚠️ Common Mistakes in 12.7
+## Common mistakes in 12.7
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -187,7 +206,7 @@ In the simulator, every impression's decision depends only on the pre-computed p
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -195,9 +214,9 @@ In the simulator, every impression's decision depends only on the pre-computed p
 | Traffic forecasting | The inverted-index scheme: documents = traffic aggregated by label combination, queries = ad targeting conditions; eCPM histogram converts to winnable traffic | The foundation of allocation algorithms, and the supporting technique for contract selling and inquiry optimization |
 | Frequency capping | CTR declines monotonically with frequency; client-side cookie/SDK vs server-side in-memory cache; hashed keys + weak consistency | The main factor breaking per-impression separability, and the most common hard requirement brand advertisers raise |
 | Compact allocation plan | Store only contract-level dual variables $\alpha$, recover $\beta$ and $x_{ia} = \max(0, \theta_a(1+\alpha_a-\beta_i))$ via KKT relations; SHALE solves by primal-dual iteration and supports incremental contracts | Compresses an $O(|E|)$-level plan to $O(|A|)$-level, stateless, zero synchronization across machines |
-| HWM | Rank contracts by $\theta_a = d_a/\sum s_i$, scale down supply remains layer by layer to set allocation ratios; online randomized decisions by cumulative ratio | The simplest practical scheme in engineering — weak state, easy to deploy, genuinely running in contract markets |
+| HWM | Reserve supply in order of tightness | Apply conditional rates to remaining probability |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Contract advertising looks like an "outdated" format — how much of this technology is still in use today?**
 > More than you would think. In China's brand advertising market, contract selling still holds a substantial share, and the GD/scheduling engines of top media run online allocation every day; PD (Programmatic Direct) in programmatic trading likewise carries volume guarantees. More importantly, this "constrained optimization + dual pricing" framework is the theoretical bedrock of performance-oriented ad technologies such as budget bidding (12.4) and ADX inquiry optimization — learning it is not retro, it is groundwork.
@@ -208,7 +227,7 @@ In the simulator, every impression's decision depends only on the pre-computed p
 **Q3: Which should you choose — HWM or the compact plan?**
 > Look at the contract structure and your solve-cost budget. When contracts are numerous, strongly coupled, and labels overlap heavily, HWM's greedy order loses noticeably and it is worth running SHALE offline; when contracts are sparse and traffic is stable, HWM's results differ little from the optimization-based plan, at an order of magnitude lower deployment cost. A common hybrid in practice: core guaranteed contracts go through the optimization plan, long-tail contracts go through HWM.
 
-### 🔗 Connections to Other Chapters
+### Connections to Other Chapters
 
 - **12.1** (Panorama and Ecosystem): the market boundary between contract and auction advertising is the business context from which this chapter's problem arises
 - **12.4** (Smart Bidding and Budget Control): the pacing multiplier and the AdWords dual variables are the same constrained-optimization framework projected onto the auction side; budget constraint = mirror image of the demand constraint
@@ -219,25 +238,21 @@ In the simulator, every impression's decision depends only on the pre-computed p
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 12.7.1 — Computing HWM Allocation Ratios** 🟢 Easy
 
-Supply nodes: $s_{A} = 400$ (female users), $s_{B} = 600$ (Region X users), $s_{C} = 300$ (satisfying both female and Region X). Contracts: $d_1 = 300$ (female), $d_2 = 450$ (Region X), $d_3 = 200$ (female AND Region X). Determine the priority in descending order of $\theta$, and give each contract's allocation ratio.
+Supply nodes: $s_{A} = 400$ (female criterion only), $s_{B} = 600$ (Region X criterion only), $s_{C} = 300$ (satisfying both female and Region X). Contracts: $d_1 = 300$ (female), $d_2 = 450$ (Region X), $d_3 = 200$ (female AND Region X). Determine the priority in descending order of $\theta$, and give each contract's allocation ratio.
 
 **Sample Input:** Supply $\{A{:}400, B{:}600, C{:}300\}$; Demand $\{1{:}300, 2{:}450, 3{:}200\}$
 **Sample Output:** Priority $3 \to 2 \to 1$; ratios $\{3{:} 0.667,\ 2{:} 0.643,\ 1{:} 0.689\}$ (within numerical tolerance)
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** First compute each contract's total candidate supply, then $\theta = d / \text{supply}$; sort in descending order and allocate one by one, scaling down remains.
 
 - Eligible sets: $\Gamma(1) = \{A, C\}$ total supply 700; $\Gamma(2) = \{B, C\}$ total supply 900; $\Gamma(3) = \{C\}$ total supply 300.
 - $\theta_1 = 300/700 \approx 0.43$, $\theta_2 = 450/900 = 0.50$, $\theta_3 = 200/300 \approx 0.67$. Priority: $3 \to 2 \to 1$.
-- Allocate contract 3: candidate remains $C = 300 \ge 200$, $\mathrm{rate}_3 = 200/300 = 0.667$; $C$'s remain scales to $300 \times (1-0.667) = 100$.
-- Allocate contract 2: candidate remains $B + C = 600 + 100 = 700 \ge 450$, $\mathrm{rate}_2 = 450/700 \approx 0.643$; $B$ keeps $600 \times 0.357 \approx 214$, $C$ keeps $100 \times 0.357 \approx 36$.
-- Allocate contract 1: candidate remains $A + C = 400 + 36 = 436 \ge 300$, $\mathrm{rate}_1 = 300/436 \approx 0.689$.
+- Contract 3 uses C at $200/300=2/3$, leaving 100.
+- Contract 2 uses B and the rest of C at $450/700=9/14$, leaving $1500/7$ and $250/7$ respectively.
+- Contract 1 uses A and the rest of C at $300/(400+250/7)=42/61\approx0.689$.
 
 Compare with the naive proportional allocation without scale-down ($\mathrm{rate}_1 = 300/700 = 0.43$, $\mathrm{rate}_2 = 450/900 = 0.50$, $\mathrm{rate}_3 = 200/300 = 0.67$ — the three ratios on $C$ already sum above 1, which oversells): HWM's scale-down process is precisely the key to avoiding overselling — **contracts allocated earlier genuinely eat into later contracts' candidate remains**.
 **Key points:**
@@ -249,20 +264,20 @@ Compare with the naive proportional allocation without scale-down ($\mathrm{rate
 
 **Problem 12.7.2 — Recovering Allocation Rates from the Dual Relation** 🟡 Medium
 
-A market has two supply nodes ($s_1 = 100, s_2 = 100$) and two contracts ($d_1 = 60, d_2 = 80$); contract 1 can use only node 1, contract 2 can use both. Traffic forecasts are unbiased. Suppose solving the dual yields $\alpha_1 = 0.2, \alpha_2 = 0$, with $\beta_1 = 0.3, \beta_2 = -0.1$. Use the compact plan's recovery formula to compute the allocation rates $x_{ia}$, and verify the supply and demand constraints.
+Each node supplies 100. Contract 1 needs 60 from node 1 only. Contract 2 needs 80 and can use either node. Recover all four rates from the candidate multipliers below. Check supply, demand and multiplier signs.
 
 **Sample Input:** $\alpha = \{0.2, 0\}$, $\beta = \{0.3, -0.1\}$
-**Sample Output:** $x_{11} = 0.54$, $x_{12} = 0$, $x_{22} = 0.44$
+**Sample output** $(x_{11},x_{12},x_{21},x_{22})=(0.54,0.28,0,0.44)$, delivering 54 and 72.
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** First compute $\theta_a$, then substitute into $x_{ia} = \max(0, \theta_a (1 + \alpha_a - \beta_i))$.
 
 - $\theta_1 = 60/100 = 0.6$; $\theta_2 = 80/200 = 0.4$.
 - $x_{11} = \max(0, 0.6 \times (1 + 0.2 - 0.3)) = 0.6 \times 0.9 = 0.54$.
-- $x_{21} = \max(0, \cdot)$ — but there is no edge between contract 1 and node 2, so $x_{21} = 0$.
-- $x_{12} = 0$ (no edge); $x_{22} = \max(0, 0.4 \times (1 + 0 - (-0.1))) = 0.4 \times 1.1 = 0.44$.
+- Node 2 has no edge to contract 1, so $x_{21}=0$.
+- Contract 2 has two edges, $x_{12}=0.4(1-0.3)=0.28$ and $x_{22}=0.4(1+0.1)=0.44$.
 
-Verifying constraints: node 1 allocates $0.54 \le 1$ ✓; node 2 allocates $0.44 \le 1$ ✓. On the demand side: contract 1 receives $100 \times 0.54 = 54 < 60$, contract 2 receives $100 \times 0.44 = 44 < 80$ — the demand constraints are not tight, meaning the given $(\alpha, \beta)$ is not the optimal dual solution of this problem (the optimum should have $\alpha > 0$ for constrained contracts and tight demand constraints). The point of this problem: **the recovery formula is pure mechanical operation, but the dual solution fed in must genuinely come from an optimization solve** — making up a pair of numbers by hand violates the constraints.
+Utilizations are $0.54+0.28=0.82$ and $0.44$, both within supply. The contracts get $100(0.54+0)=54$ and $100(0.28+0.44)=72$, short by 6 and 8. Supply multipliers must be nonnegative, so $\beta_2=-0.1$ is infeasible. The next exercise constructs a feasible allocation.
 **Key points:**
 - In the recovery formula $x_{ia} = \max(0, \theta_a(1+\alpha_a-\beta_i))$, take 0 directly where there is no edge
 - Verifying a solution's validity requires checking the supply constraints, the demand constraints, and dual feasibility — all three, no exceptions
@@ -277,7 +292,7 @@ Write a toy version of SHALE: given supplies, demands, and links, implement the 
 **Sample Input:** $s = \{100, 100\}$, $d = \{60, 80\}$, $\Gamma(1) = \{1\}$, $\Gamma(2) = \{1, 2\}$
 **Sample Output:** After convergence $x_{11} = 0.6$, $x_{12} = 0.4$, $x_{22} = 0.4$; the two contracts receive 60 and 80 respectively — exactly sufficient
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** The core of primal-dual iteration is alternating two analytic updates (same form as 12.7.3's compact plan): with $\alpha$ fixed, each supply node solves for $\beta_i$; with $\beta$ fixed, each contract solves for $\alpha_a$; loop until convergence.
 
 ```python
@@ -327,7 +342,7 @@ alpha, beta, x = shale(s, d, links_a, links_i)
 **Key points:**
 - SHALE's essence is **alternately updating the dual variables**: $\alpha$ corresponds to contract scarcity, $\beta$ to the supply-side opportunity cost
 - In this example, starting from $\alpha = \mathbf{0}$ the iteration reaches the fixed point in one round, with the demand constraints exactly tight — the constrained contract has a large $\theta$, and the recovery formula automatically lifts its ratio to sufficiency
-- Convergence signals: constrained contracts get $\alpha_a > 0$, slack ones $\alpha_a = 0$; production implementations must also handle sampling and numerical stability
+- Complementary slackness requires a zero multiplier for a slack constraint. A binding constraint can also have zero multiplier, as it does here.
 </details>
 
 ---
@@ -339,7 +354,7 @@ A publisher's targeting dimensions are: gender 3 values, age 7 buckets, region 3
 **Sample Input:** Dimension sizes $\{3, 7, 30, 20, 3\}$; coverage 1%; contracts 5000
 **Sample Output:** Supply nodes $3.78 \times 10^6$; edges $\approx 1.89 \times 10^8$; LP variables of the same order
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** The Cartesian product is $3 \times 7 \times 30 \times 20 \times 3 = 37800$ — and that is only all five dimensions enabled; real systems allow single-dimension and combined targeting, so the label-combination space balloons on the order of $2^{d}$ (each dimension chosen or not), and counting by the subset structure of $2^5$, the node count reaches the order of $3.78 \times 10^6$.
 
 - Edges: $|E| \approx |I| \times 1\% \times |A| = 3.78 \times 10^6 \times 0.01 \times 5000 = 1.89 \times 10^8$.
@@ -360,7 +375,7 @@ You are the owner of a publisher's GD system. Two weeks after launching an HWM a
 **Sample Input:** Weekly contract completion report + impression/click logs + contract targeting configuration
 **Sample Output:** A table of root cause × metric × verification method × remediation action
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Troubleshoot along the data flow: forecasting → planning → execution → external.
 
 | Possible root cause | Observable metric | Verification method | Remediation action |

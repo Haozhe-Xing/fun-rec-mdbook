@@ -1,22 +1,21 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~34 min read</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
+  <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">约 34 分钟</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">进阶</span>
 </div>
 
 # 在线流水线
 
-> 📝 **Before You Continue:** 请先读完 [11.3](./offline-pipeline.md)，理解离线产出了什么（物品向量、编码器、用户塔/排序模型）。本节消费这些产出，把请求变成推荐列表。
+> 请先读完 [11.3](./offline-pipeline.md)，理解离线产出了什么（物品向量、编码器、用户塔/排序模型）。本节消费这些产出，把请求变成推荐列表。
 
-在线流水线要在百毫秒级延迟内完成从用户请求到推荐结果的全链路。整个流程封装在统一推荐管线中，按「冷启动检测 → 多路召回 → 精准排序 → 多样性重排」顺序执行，各阶段候选数量与启停开关由配置集中控制。
+小林的最新一条评分属于电影 20。服务器存了两行向量，该读第 0 行、第 1 行，还是编码为 2 的那一行？这一节从一条请求出发，追踪每个数字的来源。
 
 读完本章，你将能够：
 
 - 描述 `RecommendationPipeline` 与 `PipelineConfig` 如何串起全链路
 - 解释冷启动检测阈值与 UCB 探索-利用公式，并写出分数计算与状态更新代码
-- 描述三路召回（YoutubeDNN / I2I / 偏好类目）与 **Snake Merge** 融合
+- 描述三路召回（YouTubeDNN / I2I / 偏好类目）与 **Snake Merge** 融合
 - 写出 DeepFM 批量排序、特征编码复用、异步执行与降级策略
-- 解释连续打散（Consecutive Dispersion）如何保序地提升多样性
+- 同时检查类型和年代上限，解释无解时为何会少返回几部
 - 完成 5 道分层练习题
 
 ---
@@ -35,7 +34,7 @@ online/
 │   └── preferred_genre.py    # 偏好类型策略
 ├── recall/                   # 多路召回
 │   ├── service.py            # 召回服务与融合
-│   ├── youtubednn.py         # YoutubeDNN 召回
+│   ├── youtubednn.py         # YouTubeDNN 召回
 │   ├── item_based.py         # 物品相似度召回
 │   └── trending.py           # 热门召回
 ├── ranking/                  # 排序模型
@@ -46,15 +45,15 @@ online/
     └── dispersion.py         # 打散策略
 ```
 
-离线产出物（共享目录模型、Redis 特征、物品向量）是在线基础。在线需 200ms 内完成，要求推理快、访问高效、阶段协同。
+沿用 [11.3](./offline-pipeline.md) 的 `# lab` 代码。演示中 200 毫秒是整个请求的目标预算。真实延迟取决于机器、并发数和缓存状态。
 
-主流程封装在 `RecommendationPipeline`：
+小林已有 6 条评分，冷启动阈值为 5。先预测请求会走哪条路。若三路各交来 50 个电影 ID，有些还重复，最后能保证有 100 个不同的候选吗？
 
-下面用交互演示走完一次推荐请求的完整链路：从用户请求到达，经冷启动检测、多路召回、Snake Merge 融合、DeepFM 排序、多样性重排，到结果组装返回。点击「下一步」观察候选规模如何逐级缩小。
+<iframe title="逐步跟踪一次电影推荐请求和候选数" src="../viz/part11-request-flow.html?embed&vizId=part11-request-flow" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
-<iframe src="../viz/part11-request-flow.html?embed&vizId=part11-request-flow" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+6 ≥ 5，走正常流程。如果三路提交的 50 部完全相同，去重后只有 50 部。召回上限 100，排序最多取 20，重排后可能更少。
 
-注意漏斗右侧的候选计数：全库候选经召回缩到 100、排序缩到 20，整个过程目标延迟 < 200ms——这正是工业漏斗架构的工程意义。
+这是服务编排示例。工厂、数据提供器和带下划线的方法由应用提供。每个请求只取一次已验证的模型包，召回与排序都用它。
 
 ```python
 class RecommendationPipeline:
@@ -64,41 +63,41 @@ class RecommendationPipeline:
         self.reranking_service = get_reranking_service()
         self.cold_start_service = get_cold_start_service()
 
-    async def recommend(self, user_features, item_features_provider=None, config=None):
-        config = config or PipelineConfig()
-        if config.enable_cold_start and self._is_cold_start(user_features, config):
-            return await self._cold_start_recommend(user_features, item_features_provider, config)
-        candidates = await self._recall(user_features, config.recall_top_k)
-        ranked_items, ranking_strategy = await self._rank(
-            user_features, candidates, item_features_provider, config.ranking_top_k)
-        reranked_items, reranking_strategies = await self._rerank(
-            ranked_items, user_features, item_features_provider)
-        return RecommendationResult(items=reranked_items, ...)
+    async def recommend(self, user_features, bundle, item_features_provider, config):
+        if len(user_features["hist_movie_ids"]) < config.cold_start_threshold:
+            return await self._cold_start_recommend(
+                user_features, item_features_provider, config.ranking_top_k)
+        candidates = await self._recall(user_features, config.recall_top_k, bundle)
+        ranked, strategy = await self._rank(
+            user_features, candidates, item_features_provider, config.ranking_top_k, bundle)
+        return RecommendationResult(
+            items=disperse(ranked), is_cold_start=False, ranking_strategy=strategy
+        )
 ```
 
 `PipelineConfig` 集中控制各阶段行为：
 
 ```python
+from dataclasses import dataclass
+
 @dataclass
 class PipelineConfig:
-    recall_top_k: int = 100        # 召回阶段返回候选数
-    ranking_top_k: int = 20        # 排序阶段返回结果数
-    enable_ranking: bool = True    # 是否启用排序模型
-    enable_reranking: bool = True  # 是否启用重排
-    enable_cold_start: bool = True
-    cold_start_threshold: int = 5  # 交互少于此值视为冷启动用户
-    cold_start_top_k: int = 20
+    recall_top_k: int = 100
+    ranking_top_k: int = 20
+    cold_start_threshold: int = 5
 ```
 
 ---
 
 ## 11.4.1 冷启动检测与处理
 
-冷启动是经典难题：新用户无行为数据，协同过滤与向量召回都失效。本项目用独立冷启动模块处理。
+零历史用户没有可供 I2I 使用的种子电影。先利用主动选择的偏好，或给出热门列表。出现少量历史后就可以逐步引入探索。
 
 **冷启动检测** 很简单——历史交互少于阈值即冷启动用户：
 
 ```python
+from typing import Any, Dict
+
 class ColdStartDetector:
     def __init__(self, threshold: int = 5):
         self.threshold = threshold
@@ -124,9 +123,9 @@ class ColdStartService:
         ]
     async def recommend(self, user_features, top_k=20):
         applicable = [s for s in self.strategies if s.can_handle(user_features)]
-        if has_ucb_data:
+        if user_features.get("genre_ucb"):
             allocations = self._get_ucb_weighted_allocation(applicable, top_k)
-        elif has_preferences:
+        elif user_features.get("preferred_genres"):
             allocations = self._get_preference_weighted_allocation(applicable, top_k)
         else:
             allocations = self._get_fallback_allocation(applicable, top_k)
@@ -135,52 +134,44 @@ class ColdStartService:
         return self._merge_results(results, top_k)
 ```
 
-配额随用户状态动态分配：有评分记录时 UCB 获 70%；只有偏好设置时偏好策略获 80%；什么都没有则全用热门。
+例如要给出 20 部，已有结算记录时可分 14 个位置给 UCB，只有偏好设置时可分 16 个位置给偏好策略。其余名额和短缺的部分由热门补齐，最后去重。两种信息都没有就从热门开始。
 
 ![冷启动三级策略：UCB 探索 / 偏好类型 / 热门兜底，按信息量动态分配配额](../images/part11-coldstart.svg)
 
-**UCB 类型探索** 解决探索-利用（Exploration vs Exploitation）问题：
+**UCB 究竟数什么？** 假设推荐了十次，只有一次收到评分。若把“评分次数”当作“推荐次数”，会把这个类型当成只试过一次。先约定一次试验的边界。
 
-$$\text{UCB}(g) = \bar{r}_g + c \cdot \sqrt{\frac{\ln N}{n_g}}$$
+本实验只统计从线上开始记录的展示。每次实际展示归到一个选中的主类型。24 小时后结算一次，奖励为这个窗口内最后一次评分除以 10，未评分记 0。这个目标同时受评分意愿和满意度影响。未评分得到 0 奖励，不能推断用户讨厌该片。没有展示日志的 MovieLens 不能直接还原这些计数。
 
-其中 $\bar{r}_g$ 是类型 $g$ 的历史平均评分，$N$ 是总推荐次数，$n_g$ 是类型 $g$ 被推荐次数，$c$ 是探索系数。第一项 **利用** （平均分越高越好），第二项 **探索** （推荐越少的不确定越大、奖励越高）。
+对该用户，$n_g$ 为类型 $g$ 已结算的展示数，$N=\sum_g n_g$。先选择未试过的可用类型。对 $n_g>0$ 的类型，用平均奖励加探索项，$c$ 为非负系数。
 
-```python
-class UCBGenreStrategy(ColdStartStrategy):
-    def _calculate_ucb_scores(self, stats, total_n):
-        scores = {}
-        for genre in self.available_genres:
-            if genre in stats and stats[genre]["n"] > 0:
-                n = stats[genre]["n"]
-                avg_reward = stats[genre]["reward"] / n
-                exploration_bonus = self.exploration_c * math.sqrt(
-                    math.log(total_n + 1) / (n + 1e-6))            # ← KEY LINE: 探索奖励随被推荐次数递减
-                scores[genre] = avg_reward + exploration_bonus
-            else:
-                scores[genre] = 1.0 + self.exploration_c * 2       # ← KEY LINE: 未探索类型给最高探索分
-        return scores
-```
-
-UCB 统计存 Redis（键 `user:{user_id}:genre_ucb`），用户评分时更新：
+$$\mathrm{UCB}(g)=\bar r_g+c\sqrt{\frac{\ln(N+1)}{n_g}}$$
 
 ```python
-def update_ucb_genre_stats(user_id, movie_genres, rating):
-    normalized_reward = rating / 10.0
-    key = f"user:{user_id}:genre_ucb"
-    for genre in movie_genres:
-        current_raw = redis_client.hget(key, genre)
-        if current_raw:
-            current = json.loads(current_raw)
-            current["n"] = current.get("n", 0) + 1
-            current["reward"] = current.get("reward", 0) + normalized_reward
-        else:
-            current = {"n": 1, "reward": normalized_reward}
-        redis_client.hset(key, genre, json.dumps(current))        # ← KEY LINE: 增量更新类型统计
+# lab · exploration
+import math
+
+def settle(stats, genre, rating10):
+    if rating10 is not None and not 1 <= rating10 <= 10:
+        raise ValueError("expected 1 to 10 or None")
+    n, reward = stats.get(genre, (0, 0.0))
+    stats[genre] = n + 1, reward + (rating10 or 0) / 10
+
+def choose_genre(stats, genres, c=1.0):
+    if not genres:
+        return None
+    for genre in genres:
+        if not stats.get(genre, (0, 0))[0]:
+            return genre
+    total = sum(n for n, reward in stats.values())
+    def score(genre):
+        n, reward = stats[genre]
+        return reward / n + c * math.sqrt(math.log1p(total) / n)
+    return max(genres, key=score)
 ```
 
-优点：随评分增多，UCB「利用」成分增加；对未接触类型仍给机会，避免信息茧房。
+十次展示已经结算，一次打 10 分，其余无反馈。平均奖励为 1 ÷ 10 = 0.1。若十次都无反馈，均值为 0，次数仍为 10。未试类型有明确优先级，已试类型的分数即使超过 3 也不会挤掉它。
 
-**偏好类型策略** 若有 `preferred_genres`，用 Elasticsearch 查这些类型的高评分电影（`avg_rating>=6.0`、`rating_count>=20`）。
+服务中按展示 ID 去重，原子地更新每位用户的 `genre_ucb` 计数和奖励和。另记尚未结算的展示，控制重复探索。演示按给定顺序打破平局。偏好策略可在 Elasticsearch 中要求十分制均分至少 6、评分数至少 20。
 
 ---
 
@@ -188,104 +179,68 @@ def update_ucb_genre_stats(user_id, movie_genres, rating):
 
 有足够历史行为的用户进入正常流程。第一阶段召回，从全库快速筛候选。
 
-**为何多路召回** ：单一策略有局限——向量召回可能漏掉模型未捕捉的相关性（如新上映小众片样本少、表征不准）；协同过滤对小众覆盖不足；热门缺乏个性化。思路是「别把鸡蛋放一个篮子」，多策略并行再合并。
+**用户向量召回。** 用户 7 的电影历史按从早到晚写入 `[10,20,30]`。取最近十条，仍按这个方向编码。用户塔看到的最后一格是 30。在线用离线原词表，不重新排序已有编码。
 
 ```python
-class RecallService:
-    def __init__(self):
-        self.strategies = [
-            UserPreferenceRecallStrategy(),  # 用户偏好类目召回
-            ItemEmbeddingRecallStrategy(),   # 物品相似度召回
-            YouTubeDNNRecallStrategy(),      # 向量召回
-        ]
+# lab · retrieval
+def nearest(bundle, vector, k, exclude=()):
+    if k <= 0:
+        return []
+    scores = bundle.vectors @ unit_rows([vector])[0]
+    blocked = set(exclude)
+    ordered = (int(bundle.ids[i]) for i in np.argsort(-scores, kind="stable"))
+    return [movie for movie in ordered if movie not in blocked][:k]
+
+def by_user(bundle, user, history, k):
+    inputs = {"user_id": np.array([encode(bundle.vocab, "user_id", user)]),
+              "hist_movie_id": np.array([padded_history(bundle.vocab, history)])}
+    vector = bundle.tower.predict(inputs, verbose=0)[0]
+    return nearest(bundle, vector, k, history)
 ```
 
-**YoutubeDNN 向量召回** ：在线算用户向量，再在物品向量空间检索最相似电影。
+**相似电影召回。** 历史来自 Redis 的 `LRANGE` 时，先把字符串转成整数。本例把最新记录存在最右侧，所以用 `history[-1]` 取种子。电影 20 的词表编码是 2，但在 `[10,20]` 中的行号是 1。未知电影直接返回空路，由其他路径补候选。
 
 ```python
-class YouTubeDNNRecallStrategy(RecallStrategy):
-    def preprocess_user(self, user_features, max_hist_len=10):
-        inputs = {}
-        encoders = self.resource_manager.encoders
-        for feat in ["user_id", "gender", "age", "occupation", "zip_code"]:
-            raw_val = user_features.get(feat)
-            if raw_val is not None and feat in encoders:
-                try:
-                    val = encoders[feat].transform([str(raw_val)])[0] + 1   # ← KEY LINE: 复用离线编码器，+1 对齐
-                except:
-                    val = 0
-            else:
-                val = 0
-            inputs[feat] = np.array([val])
-        # 历史序列：编码电影ID + 展开类型，左填充定长
-        ...
-        return inputs
-
-    def _recall_sync(self, user_context, k):
-        model_inputs = self.preprocess_user(user_context)
-        user_emb = self.resource_manager.user_model.predict(model_inputs, verbose=0)
-        user_emb = user_emb / np.linalg.norm(user_emb, axis=1, keepdims=True)
-        scores = np.dot(user_emb, self.resource_manager.item_embedding_matrix.T)[0]  # ← KEY LINE: 内积≡余弦
-        top_indices = np.argsort(scores)[::-1][:k]
-        ...
+# lab · seed
+def by_item(bundle, history, k):
+    if not history:
+        return []
+    row = bundle.row_for.get(history[-1])
+    if row is None:
+        return []
+    return nearest(bundle, bundle.vectors[row], k, history)
 ```
 
-用户与物品向量都归一化，内积等价于余弦。库仅 3000+ 时直接内积即可；超百万时用 FAISS 加速。
+若检索向量全为 0，`unit_rows` 会拒绝计算。服务记录这一路失败，其余路径继续。预计算的矩阵在加载时已经检查过。两路都跳过用户评过的电影。
 
-**物品相似度召回（I2I）** ：用户刚看什么就推相似的——捕捉即时兴趣，复用 YoutubeDNN 物品向量（向量本身蕴含协同过滤信息）。
+**偏好类型召回。** 在用户常评的三个类型里找热门电影。它能补充向量模型未覆盖的新片。
 
-```python
-class ItemEmbeddingRecallStrategy(RecallStrategy):
-    async def recall(self, user_context, k):
-        hist_movie_ids = user_context.get("hist_movie_ids", [])
-        if not hist_movie_ids:
-            return []
-        last_movie_id = hist_movie_ids[0]                            # ← KEY LINE: 取最近观看的电影作种子
-        enc_idx = movie_le.transform([last_movie_id])[0] + 1
-        target_emb = self.resource_manager.item_embedding_matrix[enc_idx]
-        target_emb = target_emb / np.linalg.norm(target_emb)
-        scores = np.dot(self.resource_manager.item_embedding_matrix, target_emb)
-        top_indices = np.argsort(scores)[::-1][:k+2]
-        ...
-```
-
-**用户偏好类目召回** ：统计用户偏好类型（离线算 Top3 存 Redis），从这些类型召回热门。优点稳定——即使用户最近偶尔偏差，仍推长期喜欢类型。
-
-**Snake Merge 多路融合** ：简单按分合并会让某路霸榜。Snake Merge 从各路轮流取候选，确保每路有代表进排序：
+**Snake Merge。** 把每路的 ID 包装为含 `movie_id` 和来源的记录。按照 A、B、C、C、B、A 的顺序往返，每次最多读一条。第一条入选记录保留来源，后来的重复 ID 跳过。
 
 ```python
-def _merge_results_round_robin(self, results_list, top_k):
-    merged_candidates = []
-    seen_movie_ids = set()
-    sources = [r if r else [] for r in results_list]
-    source_pointers = [0] * len(sources)
-    direction = 1
-    current_idx = 0
-    while len(merged_candidates) < top_k:
-        all_exhausted = all(source_pointers[i] >= len(sources[i])
-                             for i in range(len(sources)))
-        if all_exhausted:
+# lab · merge
+def snake_merge(routes, top_k):
+    streams = [iter(route) for route in routes]
+    seen, result = set(), []
+    while len(result) < top_k:
+        advanced = False
+        for stream in streams:
+            item = next(stream, None)
+            if item is None:
+                continue
+            advanced = True
+            if item["movie_id"] not in seen:
+                result.append(item)
+                seen.add(item["movie_id"])
+                if len(result) == top_k:
+                    return result
+        if not advanced:
             break
-        src_list = sources[current_idx]
-        ptr = source_pointers[current_idx]
-        if ptr < len(src_list):
-            item = src_list[ptr]
-            source_pointers[current_idx] += 1
-            mid = item["movie_id"]
-            if mid not in seen_movie_ids:                          # ← KEY LINE: 去重，避免跨路重复
-                merged_candidates.append(item)
-                seen_movie_ids.add(mid)
-        current_idx += direction
-        if direction == 1 and current_idx >= len(sources):
-            direction = -1
-            current_idx = len(sources) - 1
-        elif direction == -1 and current_idx < 0:
-            direction = 1
-            current_idx = 0
-    return merged_candidates
+        streams.reverse()
+    return result
 ```
 
-名称来自遍历顺序：三路 A、B、C 合并顺序 A→B→C→C→B→A→A→B→C…，像蛇来回穿梭。
+试着合并 `A=[1,2]`、`B=[1,3]`、`C=[4,5]`，只取三部。A 先取 1，B 的 1 重复，C 取 4，折返时 C 再取 5。结果 `[1,4,5]` 没有 B 的独有电影。轮流读取能降低一路占满的风险。若要求每路至少一部，应另设去重后的配额。候选为空、来源重叠或名额少于路径数时，要说明配额不可满足。
 
 ![多路召回：三策略并行 + Snake Merge 蛇形融合去重](../images/part11-multirecall.svg)
 
@@ -293,286 +248,325 @@ def _merge_results_round_robin(self, results_list, top_k):
 
 ## 11.4.3 精准排序（DeepFM）
 
-召回筛约 100 候选，但其顺序由召回分决定、不够精准。排序用 DeepFM 对候选做 CTR 预估、重排。
-
-**在线推理核心是特征构造**——每用户-候选对编码成模型输入：
+召回给出的是合并后的顺序。用与训练相同的两个字段逐对打分。对用户 7 的三个候选，用户编码重复三次，电影编码各取一次。模型从评分和采样数据学习相对偏好，缺少真实曝光日志与校准，不能把 0.8 解读为 80% 的点击概率。
 
 ```python
-class DeepFMRankingStrategy(RankingStrategy):
-    def _prepare_batch_inputs(self, user_features, candidates):
-        rm = self.resource_manager
-        batch_size = len(candidates)
-        inputs = {}
-        for feat in rm.user_features:                               # ← KEY LINE: 用户特征所有候选共享，复制
-            raw_val = user_features.get(feat)
-            encoded_val = rm.encode_feature(feat, raw_val)
-            inputs[feat] = np.full(batch_size, encoded_val, dtype=np.int32)
-        for feat in rm.item_features:                               # ← KEY LINE: 物品特征每候选不同
-            encoded_values = [rm.encode_feature(feat, c.get(feat)) for c in candidates]
-            inputs[feat] = np.array(encoded_values, dtype=np.int32)
-        return inputs
+# lab · ranking inference
+def rank(bundle, user, candidates, k):
+    if not candidates or k <= 0:
+        return []
+    inputs = {
+        "user_id": np.full(len(candidates), encode(bundle.vocab, "user_id", user)),
+        "movie_id": np.array([encode(bundle.vocab, "movie_id", item["movie_id"])
+                              for item in candidates])
+    }
+    raw = bundle.ranker.predict(inputs, verbose=0)
+    scores = np.asarray(raw).reshape(-1)
+    if scores.size != len(candidates) or not np.isfinite(scores).all():
+        raise ValueError("expected one finite score per candidate")
+    ranked = [dict(item, score=float(s)) for item, s in zip(candidates, scores)]
+    return sorted(ranked, key=lambda item: -item["score"])[:k]
 ```
 
-特征编码复用离线保存的 LabelEncoder， **编码从 1 起、0 留未知** ，与训练一致：
-
-```python
-def encode_feature(self, feat_name, raw_value):
-    if raw_value is None:
-        return 0
-    encoder = self.encoders.get(feat_name)
-    if encoder is None:
-        return 0
-    try:
-        if isinstance(encoder.classes_[0], str) and not isinstance(raw_value, str):
-            raw_value = str(raw_value)
-        if raw_value in encoder.classes_:
-            return int(encoder.transform([raw_value])[0]) + 1       # ← KEY LINE: 与离线编码严格一致
-        else:
-            return 0
-    except Exception:
-        return 0
-```
-
-准备好输入后批量预测：
-
-```python
-def _rank_sync(self, user_features, candidates):
-    inputs = self._prepare_batch_inputs(user_features, candidates)
-    predictions = self.resource_manager.ranking_model.predict(
-        inputs, verbose=0, batch_size=min(len(candidates), 256))   # ← KEY LINE: 批量预测，利用向量化
-    if predictions.ndim > 1:
-        predictions = predictions.flatten()
-    ranked_results = []
-    for i, candidate in enumerate(candidates):
-        ranked_results.append({
-            "movie_id": candidate["movie_id"],
-            "score": float(predictions[i]),                        # CTR 预测分
-            "recall_score": candidate.get("score", 0.0),
-            "recall_type": candidate.get("recall_type"),
-        })
-    ranked_results.sort(key=lambda x: x["score"], reverse=True)    # ← KEY LINE: 按 CTR 分重排
-    return ranked_results
-```
-
-批量预测对 100 候选通常 10–30ms。模型推理是 CPU 密集，放线程池避免阻塞事件循环；模型不可用时 **降级** 到 `FallbackRankingStrategy`，直接用召回分排序，保证高可用。
+一次推理处理整个批次。在异步接口中可以通过 `await asyncio.to_thread(rank, bundle, user, candidates, k)` 调用同步函数。并发上限按推理框架和内存预算设置。若推理失败，可以保留蛇形合并的顺序并标明降级，不直接比较各路量纲不同的召回分。
 
 ---
 
 ## 11.4.4 多样性重排
 
-召回排序后列表可能多样性不足（如动作片占比高，排序把动作片全排前）。适度多样性提升满意度与留存。
+连续最多两部动作片。已有 `[喜剧, 动作]` 时可以再放一部动作片，此时末尾恰好两部。只有最后两部都是动作片时才要拒绝下一部。把上限改成 1，只需检查最后一部。
 
-**连续打散（Consecutive Dispersion）** ：不允许超过 $N$ 个相同属性连续出现。如 $N=2$，[动作,动作,动作,喜剧] → [动作,动作,喜剧,动作]。
-
-```python
-class ConsecutiveDispersionStrategy(RerankingStrategy):
-    def _can_add(self, item, result):
-        if len(result) < self._max_consecutive:
-            return True
-        item_key = self._feature_extractor(item)
-        if item_key is None:
-            return True
-        recent_keys = [self._feature_extractor(r)
-                       for r in result[-(self._max_consecutive - 1):]]
-        return not all(k == item_key for k in recent_keys)         # ← KEY LINE: 最近 N-1 全同则不可加
-    async def rerank(self, items, user_features=None):
-        if len(items) <= self._max_consecutive:
-            return items
-        result, deferred = [], []
-        for item in items:
-            if self._can_add(item, result):
-                result.append(item)
-                self._try_insert_deferred(result, deferred)         # ← KEY LINE: 优先插可加入的候选
-            else:
-                deferred.append(item)
-        result.extend(deferred)                                     # 剩余追加末尾
-        return result
-```
-
-预定义两类： **类型打散** （取首类型）与 **年代打散** （按 10 年分桶，如 1990s）。
+先为每个候选补上主类型 `genre` 与年代 `decade`。下例每次同时检查两列，避免年代调整又破坏类型约束。缺失值统一作为同一个类别处理。
 
 ```python
-class GenreDispersionStrategy(ConsecutiveDispersionStrategy):
-    def __init__(self, max_consecutive=2):
-        super().__init__(_extract_genre, max_consecutive, "genre_dispersion")
+# lab · diversity
+def allowed(prefix, item, limit, fields):
+    if len(prefix) < limit:
+        return True
+    return all(any(old.get(f) != item.get(f) for old in prefix[-limit:])
+               for f in fields)
 
-class DecadeDispersionStrategy(ConsecutiveDispersionStrategy):
-    def __init__(self, max_consecutive=2):
-        super().__init__(_extract_decade, max_consecutive, "decade_dispersion")
+def disperse(items, limit=2, fields=("genre", "decade")):
+    if limit < 1:
+        raise ValueError("limit must be positive")
+
+    def extend(prefix, remaining, search):
+        best = prefix
+        for i, item in enumerate(remaining):
+            if not allowed(prefix, item, limit, fields):
+                continue
+            tail = remaining[:i] + remaining[i+1:]
+            trial = extend(prefix + [item], tail, search)
+            if not search or len(trial) == len(items):
+                return trial
+            if len(trial) > len(best):
+                best = trial
+        return best
+
+    return extend([], items, search=len(items) <= 8)
 ```
 
-**策略链组合**——按顺序执行，输出作下一输入：
+**为什么可以少返回？** 对 `[A,A,A]`，上限 2 时任何排列都要少一项。不能把剩下的一项直接补到最后。至多 8 项时按原排名顺序回溯，优先完整解，否则取最先找到的最长合法列表。最坏情况下搜索接近阶乘级。更长列表只贪心选取第一个合适的候选，可能错过可行的完整排列。这里把约束放在数量之前，记录少返回的数目。
 
-```python
-class RerankingService:
-    def __init__(self):
-        self._strategies = [
-            GenreDispersionStrategy(max_consecutive=2),
-            DecadeDispersionStrategy(max_consecutive=2),
-        ]
-    async def rerank(self, items, user_features=None):
-        if not items or not self._enabled:
-            return items
-        result = items
-        for strategy in self._strategies:
-            if strategy.is_ready:
-                result = await strategy.rerank(result, user_features)
-        return result
-```
-
-重要特性是 **保序性** ：满足连续约束前提下尽量保原序，高分仍靠前、仅微调位置——既保相关性又增多样性。
-
-![排序 + 多样性重排：DeepFM 精排后连续打散保序提多样性](../images/part11-ranking-rerank.svg)
+![候选 A、B、C 都是喜剧，D 是剧情片。第三个位置改选 D，让 C 排在它后面。](../images/part11-ranking-rerank.svg)
 
 ---
 
 ## 11.4.5 API 集成与服务启动
 
-组件开发完后整合进 FastAPI，对外提供 HTTP 接口。
+### 先把磁盘上的包变成可用的对象
 
-**推荐 API** 核心逻辑：
+接上 [11.3](./offline-pipeline.md)。准备候选版本时，先检查清单、词表、矩阵和 ID。最后加载两个模型，做一次小预测，验证输入字段和输出维度。所有步骤都成功，才把新对象交给请求。
 
 ```python
-@router.post("/recommend")
-async def get_recommendations(request, db=Depends(get_db), current_user=Depends(get_current_user)):
-    pipeline = get_pipeline()
-    if not pipeline.is_ready:
-        raise HTTPException(status_code=503, detail="Recommendation service not ready")
-    user_features = await build_user_features(current_user, db)
-    async def item_features_provider(movie_ids):
-        movies = await get_movies_by_ids(db, movie_ids)
-        return {m.id: {"movie_id": m.id, "genres": m.genres.split("|") if m.genres else [],
-                       "year": m.year, "isAdult": m.is_adult} for m in movies}
-    config = PipelineConfig(recall_top_k=request.recall_top_k or 100,
-                             ranking_top_k=request.top_k or 20, enable_cold_start=True)
-    result = await pipeline.recommend(user_features=user_features,
-                                       item_features_provider=item_features_provider, config=config)
-    movie_ids = [item.movie_id for item in result.items]
-    movies = await get_movies_by_ids(db, movie_ids)
-    movie_map = {m.id: m for m in movies}
-    return {
-        "recommendations": [{
-            "movie_id": item.movie_id, "title": movie_map[item.movie_id].title,
-            "poster_url": movie_map[item.movie_id].poster_url,
-            "genres": movie_map[item.movie_id].genres, "year": movie_map[item.movie_id].year,
-            "score": item.score, "recall_type": item.recall_type,
-        } for item in result.items if item.movie_id in movie_map],
-        "is_cold_start": result.is_cold_start, "ranking_strategy": result.ranking_strategy,
-    }
+# lab · loader
+from dataclasses import dataclass
+from threading import Lock
+import logging
+
+@dataclass(frozen=True)
+class Bundle:
+    version: str
+    vocab: dict
+    ids: np.ndarray
+    vectors: np.ndarray
+    row_for: dict
+    tower: object
+    ranker: object
+
+def read_release(root, version, load_model):
+    folder = release_dir(root, version)
+    meta = json.loads((folder / "manifest.json").read_text())
+    fields = ["user_id", "movie_id"]
+    if (meta["version"] != version or meta["fields"] != fields
+            or meta["files"] != checksums(folder)):
+        raise ValueError("release mismatch")
+    vocab = json.loads((folder / "vocab.json").read_text())
+    for name in fields:
+        table = vocab[name]
+        if (not isinstance(table, dict) or not table
+                or not all(type(i) is int for i in table.values())
+                or sorted(table.values()) != list(range(1, len(table)+1))):
+            raise ValueError("invalid vocabulary")
+    ids = np.load(folder / "movie_ids.npy", allow_pickle=False)
+    vectors = np.load(folder / "item_embeddings.npy", allow_pickle=False)
+    if (ids.ndim != 1 or ids.dtype.kind not in "iu" or vectors.ndim != 2
+            or list(vectors.shape) != meta["shape"] or len(ids) != len(vectors)
+            or len(ids) != len(vocab["movie_id"])
+            or set(map(str, ids)) != set(vocab["movie_id"])
+            or not np.allclose(np.linalg.norm(vectors, axis=1), 1)):
+        raise ValueError("invalid movie export")
+    ids.flags.writeable = vectors.flags.writeable = False
+    bundle = Bundle(version, vocab, ids, vectors,
+                    {int(movie): row for row, movie in enumerate(ids)},
+                    load_model(folder / "user.keras"),
+                    load_model(folder / "ranker.keras"))
+    user = next(iter(vocab["user_id"]))
+    by_user(bundle, user, [int(ids[0])], 1)
+    rank(bundle, user, [{"movie_id": int(ids[0])}], 1)
+    return bundle
 ```
 
-要点：①用户特征从 DB+Redis 组装；②`item_features_provider` 回调 **惰性加载** 物品特征，避免召回阶段加载用不到的数据；③流程返回 ID+分，需查库补标题/海报。
-
-**资源加载与单例模式**——模型大，应在进程级共享，`RecallResourceManager` 用单例 + 惰性加载：
+一个服务进程创建一个管理器。在启动时和定时任务里调用 `refresh()`。重载任务互斥，读者只在取引用时短暂加锁。已拿到 v1 的请求即使遇到切换也一路用 v1。
 
 ```python
+# lab · reload
 class RecallResourceManager:
-    _instance = None
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._initialized = False
-        return cls._instance
-    def __init__(self):
-        if self._initialized:
-            return
-        self.user_model = None
-        self.item_embedding_matrix = None
-        self.encoders = {}
-        self._initialized = True
-    def _ensure_resources_loaded(self):
-        if self.user_model is not None:
-            return
-        self._load_from_local()                                    # ← KEY LINE: 首次使用才加载
-    def _load_from_local(self):
-        deploy_dir = Path(os.getenv("MODEL_DEPLOY_DIR"))
-        with open(deploy_dir / "model" / "user_recall" / "active.json") as f:
-            version_info = json.load(f)                            # ← KEY LINE: 读版本指针决定加载哪版
-        self.user_model = tf.keras.models.load_model(deploy_dir / version_info["path"])
-        self.item_embedding_matrix = np.load(deploy_dir / "item_embeddings.npy")
-        with open(deploy_dir / "vocab_dict.pkl", "rb") as f:
-            self.encoders = pickle.load(f)
+    def __init__(self, root, load_model):
+        self.root, self.load_model = Path(root), load_model
+        self._current = None
+        self._reload, self._access = Lock(), Lock()
+
+    def snapshot(self):
+        with self._access:
+            return self._current
+
+    def refresh(self):
+        with self._reload:
+            try:
+                pointer = self.root / "active.json"
+                desired = json.loads(pointer.read_text())["version"]
+                active = self.snapshot()
+                if active is not None and active.version == desired:
+                    return True
+                candidate = read_release(self.root, desired, self.load_model)
+                if json.loads(pointer.read_text())["version"] != desired:
+                    return False
+            except Exception:
+                logging.exception("release rejected")
+                return False
+            with self._access:
+                self._current = candidate
+            return True
 ```
 
-**健康检查** `/health` 暴露各组件状态，便于监控：
+刷新失败时保留已验证的旧对象，首次失败则保持未就绪。记录失败并重试，监控实际版本和目标版本。这里假定文件来自可信发布者，资源在发布后只读，更新按版本号区分。多个进程会各自刷新，允许短暂版本差异。
+
+### 试一试，拿走 v2 的矩阵
+
+下面用两个小函数模拟训练后的模型，读写真实的临时文件。`.keras` 文件里只放版本字符串，对应的 `fake_load` 只用于实验。接入真实模型时换成相应的 Keras 加载函数。
 
 ```python
-def get_health_status(self):
+# lab · demo
+from tempfile import TemporaryDirectory
+
+class ToyModel:
+    def predict(self, inputs, verbose=0):
+        if "hist_movie_id" in inputs:
+            return np.array([[1.0, 0.0]])
+        return np.asarray(inputs["movie_id"]) / 3
+
+def fake_load(path):
+    if path.read_text() != path.parent.name:
+        raise ValueError("wrong model version")
+    return ToyModel()
+
+def demo():
+    with TemporaryDirectory() as tmp:
+        source = Path(tmp)
+        root = source / "deployed_models"
+        vocab = make_vocab(examples([(1,7,10,3), (2,7,20,5)], cutoff=3))
+        service = RecallResourceManager(root, fake_load)
+        for version in ("v1", "v2"):
+            for file in ("user.keras", "ranker.keras"):
+                (source / file).write_text(version)
+            ids = np.array([10, 20] if version == "v1" else [20, 10])
+            vectors = np.eye(2) if version == "v1" else np.eye(2)[::-1]
+            publish(root, version, source, vocab, ids, vectors)
+            read_release(root, version, fake_load)
+        for version in ("v1", "v2", "v1"):
+            activate(root, version)
+            if not service.refresh():
+                raise RuntimeError(version)
+            live = service.snapshot()
+            print(live.version, live.row_for[20], by_item(live, [20], 1))
+
+if __name__ == "__main__":
+    demo()
+```
+
+v2 调换了两行，电影 ID 和对应向量一起移动。电影 20 的行号变化，检索结果应该相同。依次打印 `v1 1 [10]`、`v2 0 [10]`、`v1 1 [10]`。再试一次，第二轮切换前在临时目录里把 v2 的矩阵移到别处。此时 `refresh()` 返回 `False`，演示会抛出异常。在抛出前检查 `service.snapshot().version`，它仍应是 `v1`。
+
+### 把同一份请求交给前后端
+
+下面是 [FastAPI 请求体](https://fastapi.tiangolo.com/tutorial/body/)示例，使用 Pydantic 2。应用负责提供 `router`、鉴权、电影详情查询、流程和资源管理器。路由前缀为 `/api/recommendations`，客户端调用 `POST /api/recommendations/recommend`。请求体只接收数量，身份由鉴权依赖给出。
+
+```python
+from fastapi import Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+
+class RecommendRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    top_k: int = Field(default=20, ge=1, le=50)
+    recall_top_k: int = Field(default=100, ge=1, le=500)
+
+@router.post("/recommend")
+async def get_recommendations(request: RecommendRequest,
+                              current_user=Depends(get_current_user)):
+    if request.top_k > request.recall_top_k:
+        raise HTTPException(422, "top_k exceeds recall_top_k")
+    bundle = manager.snapshot()
+    if bundle is None:
+        raise HTTPException(503, "Recommendation service not ready")
+    features = await build_user_features(current_user)
+    config = PipelineConfig(recall_top_k=request.recall_top_k,
+                            ranking_top_k=request.top_k)
+    result = await get_pipeline().recommend(
+        features, bundle, item_features_provider, config)
+    items = result.items[:request.top_k]
+    movies = await item_features_provider([x["movie_id"] for x in items]) if items else {}
     return {
-        "cold_start": {"available": ..., "ready": self.is_cold_start_ready, ...},
-        "recall": {"available": ..., "strategies": len(self.recall_service.strategies)},
-        "ranking": {"available": ..., "ready": self.is_ranking_ready, ...},
-        "reranking": {"available": ..., "ready": self.is_reranking_ready, ...},
+        "recommendations": [
+            {**movies[x["movie_id"]], "movie_id": x["movie_id"],
+             "score": x.get("score"), "recall_type": x.get("recall_type")}
+            for x in items if x["movie_id"] in movies
+        ],
+        "is_cold_start": result.is_cold_start,
+        "ranking_strategy": result.ranking_strategy,
     }
 ```
 
-> **Analysis:** 在线链路的工程价值在「毫秒级 + 高可用」——批量预测、线程池异步、模型降级、单例缓存、版本指针热加载，每一处都为这两点服务。这也是论文里永远不会写、却决定系统能否上线的细节。
+请求样例
+
+```json
+{"top_k": 1, "recall_top_k": 100}
+```
+
+响应样例。`item_features_provider` 返回按整数 ID 索引的电影公开字段。候选为空时，`recommendations` 是空数组。
+
+```json
+{
+  "recommendations": [
+    {"movie_id": 10, "title": "Orbit", "score": 0.8, "recall_type": "i2i"}
+  ],
+  "is_cold_start": false,
+  "ranking_strategy": "DeepFM"
+}
+```
+
+调试时逐一排除。没有有效身份时，鉴权依赖返回 401。数量越界或附带 `user_id` 时返回 422。首次模型包尚未就绪时返回 503。服务进程存活与模型可用应分开检查。
 
 ---
 
-## ⚠️ Common Mistakes in 11.4
+## 11.4 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
-| 1 | 编码与离线不一致 | 在线用默认 LabelEncoder | 输入空间错位，预测全乱 | 复用同一编码器/词表 |
+| 1 | 线上重新拟合词表 | 电影编码错位 | 同一数字代表另一部电影 | 复用对应版本词表 |
 | 2 | 冷启动阈值乱设 | 阈值=50 | 用户久等不到个性化 | 默认 5，按业务调 |
 | 3 | 单路召回不融合 | 只用向量召回 | 覆盖/多样性不足 | 多路 + Snake Merge |
-| 4 | 排序无降级 | 模型挂就 503 | 可用性崩 | FallbackRankingStrategy |
-| 5 | 打散破坏保序 | 全局重排 | 高分被挤后 | 连续约束下保序 |
-| 6 | 每请求重载模型 | 无单例 | 内存爆炸、延迟高 | 单例 + 惰性加载 |
+| 4 | 直接比较不同来源的分数 | 热度和余弦混排 | 量纲不同 | 降级时保留合并顺序 |
+| 5 | 把剩余电影补到末尾 | 产生三连 | 跳过最后的约束检查 | 接受短列表并记录差额 |
+| 6 | 加载一半即切换 | 新旧向量混用 | 内存资源未对齐 | 验证整包后替换 |
 
 ---
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
-| 管线编排 | Pipeline + Config 串全链路 | 各阶段可控、可关 |
-| 冷启动 UCB | 利用+探索公式，Redis 增量统计 | 解决零样本探索-利用 |
-| 多路召回 | 向量/I2I/偏好 + Snake Merge | 覆盖与多样性兼得 |
-| 排序 | DeepFM 批量 CTR 预估 + 降级 | 精准且高可用 |
-| 多样性重排 | 连续打散 + 保序 | 相关性与多样性平衡 |
-| 资源单例 | 版本指针 + 惰性加载 | 毫秒级 + 热更新 |
+| 管线 | 一个请求只取一次模型包 | 避免混版 |
+| UCB | 结算后的展示与奖励 | 区分未试和试过但没有评分 |
+| 多路召回 | 蛇形合并与去重 | 让每路都有被读取的机会 |
+| 排序 | DeepFM 批量打偏好分 | 失败时保留合并顺序 |
+| 重排 | 同时检查类型和年代 | 限制连续重复 |
+| 资源管理器 | 检查版本并验证新包 | 保留可用的旧版 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: 冷启动阈值 5 是怎么定的？**
-> A: 经验值。太低用户偏好未稳就进正常流（召回/排序仍弱），太高用户久等不到个性化。按业务交互密度调，高频场景可降、低频可升。
+> 答　经验值。太低用户偏好未稳就进正常流（召回/排序仍弱），太高用户久等不到个性化。按业务交互密度调，高频场景可降、低频可升。
 
 **Q2: Snake Merge 和直接拼接去重有何不同？**
-> A: 直接拼接按分排序再截前 K，强路易霸榜；Snake Merge 轮流取，结构性保证每路都有代表进排序，多样性更好。
+> 拼接会先读完一路。蛇形合并轮流读取，但某路可能只有重复电影，或在轮到它之前名额就满了。
 
 **Q3: 排序模型挂了为什么不直接报错？**
-> A: 推荐系统可用性优先。降级用召回分排序，用户仍能拿到（质量略降的）结果，远比 503 好。这是「优雅降级」原则。
+> 已有可用候选时，可以保留合并顺序并标注降级。若连初始资源都没有，则明确返回 503。
 
-### 🔗 前后关联
+### 前后关联
 
 - **11.3** 提供物品向量、编码器、模型，是在线所有召回/排序的输入。
-- **2.3（双塔）** 与 **3.x（DeepFM）** 是召回、排序模型的算法依据。
+- **2.3（双塔）** 与 **3.2（DeepFM）** 是召回、排序模型的算法依据。
 - **4.2（多样性重排）** 解释打散策略的理论动机；本项目是其实例。
 - **11.5** 的推荐 API 即调用本节 `pipeline.recommend`。
 - **11.6** 讨论如何让这整套在线服务容器化稳定运行。
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 11.4.1 — 冷启动判定** 🟢 Easy
+**练习 11.4.1 — 冷启动判定** 基础
 
 某用户历史观影 `[101, 202, 303]`（3 部），`cold_start_threshold=5`。`is_cold_start` 返回什么？若他又评了 3 部（共 6 部）呢？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
 **答：** 3 < 5 → 返回 True（冷启动）。共 6 部时 6 >= 5 → 返回 False（走正常流程）。
 
-**Key points:**
+**要点**
 - 阈值比较是「少于阈值即冷启动」。
 - 随行为积累自然过渡到正常流。
 
@@ -580,64 +574,56 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 11.4.2 — UCB 探索项** 🟢 Easy
+**练习 11.4.2 — UCB 探索项** 基础
 
-UCB 公式中，类型 A 被推荐 100 次、类型 B 被推荐 2 次，其余相同（$N$ 大）。仅看探索项 $c\sqrt{\frac{\ln N}{n_g}}$，哪类得分更高？
+类型 A 有 100 次已结算展示，B 有 2 次。若 $c>0$，谁的探索项更大？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**答：** B 的探索项 = $c\sqrt{\ln N/2}$，A 的 = $c\sqrt{\ln N/100}$。分母小则值大，故 B 探索奖励更高。这正是「推荐少的类型给更高探索机会」，避免信息茧房。
-
-**Key points:**
-- 探索项随 $n_g$ 增大而减小。
-- 未探索类型（n=0）给最高探索分。
+**答**　B。共同因子为 $c\sqrt{\ln(N+1)}$，B 的探索项是 A 的 $\sqrt{100/2}=\sqrt{50}$ 倍。次数为 0 时先试用，不套用除法公式。
 
 </details>
 
 ---
 
-**Problem 11.4.3 — Snake Merge 顺序** 🟡 Medium
+**练习 11.4.3 — Snake Merge 顺序** 进阶
 
 三路召回 A、B、C 各返回候选 [a1,a2]、[b1,b2]、[c1,c2]，top_k=4，且所有 movie_id 不重复。Snake Merge 合并的前 4 个（去重后）依次是什么？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
 **答：** 顺序 A→B→C→C→B→A…。取 a1,b1,c1，再返回 C 取 c2。前 4 个 = [a1, b1, c1, c2]。
 
-**Key points:**
-- 蛇形在末端反向，保证各路轮流。
+**要点**
+- 蛇形在端点折返，重复 ID 也消耗一次读取机会。
 - 去重避免跨路重复进排序。
 
 </details>
 
 ---
 
-**Problem 11.4.4 — 编码一致性** 🟡 Medium
+**练习 11.4.4 — 编码一致性** 进阶
 
-离线 LabelEncoder 对 gender 类别为 `["F","M"]`（transform 得 0/1，+1 后 1/2）。在线收到原始值 `"M"`，`encode_feature` 返回什么？若收到训练未见过的 `"X"` 呢？
+用户词表为 `{"7": 1, "9": 2}`。输入整数 9、字符串 `"9"` 和未见过的 12，`encode` 分别返回什么？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**答：** `"M"` → transform 得 1，+1 后返回 2（与离线一致）。`"X"` 不在 classes_ → 返回 0（未知值），与离线 padding 语义一致，模型不会崩。
-
-**Key points:**
-- 在线必须复用离线同一编码器，+1 对齐。
-- 未知值统一编 0，保证鲁棒。
+**答**　依次为 2、2、0。先统一成字符串键，再读取保存的编码。若整个用户词表丢失，应拒绝加载该版本。
 
 </details>
 
 ---
 
-**🏆 Challenge: 设计降级链** 🔴 Hard
+**挑战题 · 设计降级链** 挑战
 
-若某次请求中召回正常、但排序模型加载失败、且用户非冷启动。请描述系统应走哪条路径、返回质量如何，并指出一个可能比「直接召回分排序」更好的降级方案（150 字内）。
+旧包可用，新包加载失败。若旧包随后又遇到一次排序推理异常，请分两步说明如何处理。
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
-路径：冷启动检测 False → 多路召回得候选 → 排序失败触发 FallbackRankingStrategy（按召回分排序）→ 重排 → 返回。质量：相关性下降（无 CTR 精排）但可用。更好方案：用 I2I/偏好召回分作粗排权重，或对未失败的小模型（如逻辑回归）兜底，而非纯召回分，提升个性化。
+加载失败时保留旧包，记录版本与错误。若一次排序推理失败，保留已去重的召回顺序，截取所需数量，重排后返回并标明降级。对比正常请求与降级请求的表现，再决定是否启用备用排序模型。
 
 </details>

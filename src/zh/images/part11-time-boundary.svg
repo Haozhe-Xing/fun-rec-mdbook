@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 350" width="840" height="350" role="img" aria-labelledby="heading description" font-family="Inter, Arial, PingFang SC, sans-serif">
+  <title id="heading">12:30 预测时，哪些数据已经可见？</title>
+  <desc id="description">电影 60 是当时小林尚未评分的唯一候选。电影 50 到 13:00 才出现。</desc>
+  <defs>
+    <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#3b5873"/></marker>
+    <marker id="err" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#b74134"/></marker>
+  </defs>
+  <rect width="840" height="350" rx="15" fill="#f5f8fc"/>
+  <text x="30" y="37" text-anchor="start" font-size="21" fill="#172d4a" font-weight="700">12:30 预测时，哪些数据已经可见？</text>
+  <rect x="24" y="60" width="408" height="213" rx="10" fill="#e4f5ef" stroke="#bdddd5"/>
+  <rect x="462" y="60" width="352" height="213" rx="10" fill="#ebeff5" stroke="#d6deea"/>
+  <text x="45" y="89" text-anchor="start" font-size="17" fill="#006d64" font-weight="700">先遮住右侧，只用过去的记录</text>
+  <text x="483" y="89" text-anchor="start" font-size="17" fill="#475d72" font-weight="700">等待揭晓的结果</text>
+  <path d="M48 125 H795" fill="none" stroke-width="2" stroke-linejoin="round" stroke="#3b5873" marker-end="url(#arr)"/>
+  <circle cx="116" cy="125" r="5" fill="#183654"/>
+  <text x="116" y="115" text-anchor="middle" font-size="15" fill="#183654" font-weight="700">更早</text>
+  <circle cx="276" cy="125" r="5" fill="#183654"/>
+  <text x="276" y="115" text-anchor="middle" font-size="15" fill="#183654" font-weight="700">截至 12:29</text>
+  <circle cx="447" cy="125" r="5" fill="#2452aa"/>
+  <text x="447" y="115" text-anchor="middle" font-size="15" fill="#183654" font-weight="700">12:30</text>
+  <circle cx="694" cy="125" r="5" fill="#183654"/>
+  <text x="694" y="115" text-anchor="middle" font-size="15" fill="#183654" font-weight="700">13:00</text>
+  <path d="M447 135V278" stroke="#295baa" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="46" y="160" text-anchor="start" font-size="15" fill="#006d64" font-weight="600">小林的历史</text>
+  <text x="46" y="189" text-anchor="start" font-size="15" fill="#006d64" font-weight="600">个人均值</text>
+  <text x="46" y="218" text-anchor="start" font-size="15" fill="#006d64" font-weight="600">已有记录</text>
+  <text x="46" y="248" text-anchor="start" font-size="15" fill="#006d64" font-weight="600">可抽样电影</text>
+  <text x="205" y="160" text-anchor="start" font-size="16" fill="#183654" font-weight="600">10, 20, 30</text>
+  <text x="205" y="189" text-anchor="start" font-size="16" fill="#183654" font-weight="600">(3 + 3 + 3) ÷ 3 = 3</text>
+  <text x="205" y="218" text-anchor="start" font-size="16" fill="#183654" font-weight="600">10, 20, 30, 60</text>
+  <text x="205" y="248" text-anchor="start" font-size="16" fill="#183654" font-weight="600">60</text>
+  <text x="483" y="160" text-anchor="start" font-size="16" fill="#475d72" font-weight="600">12:30　电影 40 得到 2 星</text>
+  <text x="483" y="189" text-anchor="start" font-size="16" fill="#475d72" font-weight="600">13:00　电影 50 首次出现</text>
+  <text x="483" y="225" text-anchor="start" font-size="16" fill="#475d72" font-weight="600">50 不能放入左侧的抽样池。</text>
+  <path d="M705 244 V292 H331 V252" fill="none" stroke-width="2" stroke-linejoin="round" stroke="#b74134" stroke-dasharray="6 4" marker-end="url(#err)"/>
+  <text x="420" y="328" text-anchor="middle" font-size="16" fill="#ad362d" font-weight="650">泄漏　用 13:00 的信息改写 12:30 的样本</text>
+</svg>

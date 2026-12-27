@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~32 min read</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
+  <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">约 32 分钟</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">进阶</span>
 </div>
 
 # 基于扩散的数据增强
 
-> 📝 **Before You Continue:** 先读完 [10.1](./diffusion-basics.md) 的前向/反向过程、条件生成与引导——本节的 DiffuASR、Diff-MSR 都是把「去噪生成」当作增强工具。
+> 先读完 [10.1](./diffusion-basics.md) 的前向/反向过程、条件生成与引导——本节的 DiffuASR、Diff-MSR 都是把「去噪生成」当作增强工具。
 
 推荐系统面临的核心挑战是 **数据稀疏性** ：交互数据天然长尾分布——少数热门物品积累大量交互，绝大多数物品记录极少。对新用户（冷启动）和低活跃用户，历史匮乏使偏好建模困难。传统增强（随机裁剪、重排）生成的样本质量有限，难捕捉潜在兴趣模式。
 
@@ -28,7 +27,7 @@
 
 扩散模型的优势：它不是简单变换已有样本，而是 **学习分布后生成新样本**——生成的伪交互在语义上与真实历史一致，却补充了缺失的「前序」信息。
 
-### 🧠 Mental Model: 补写回忆录
+### 补写回忆录
 
 > 短序列用户像只记得最近几页的日记。DiffuASR 不是把现有页复印几份，而是读懂这几页的文风与主题，帮你**补写前面可能经历的几页**——补写内容与现有日记连贯，却让传记更完整。
 
@@ -85,7 +84,7 @@ $$\hat{\boldsymbol{\epsilon}} = (1 + \gamma) \cdot \boldsymbol{\epsilon}_\theta(
 
 **训练** ：从原数据集选长度 > $M$ 的序列，前 $M$ 个作增强目标，其余作 $S_{\text{raw}}$，用真实前序监督扩散学习。**增强** ：每用户序列执行引导反向去噪，生成前序 $\hat{S}_{\text{aug}}$，与原序列拼接形成增强训练数据 $\mathcal{D}_A$。DiffuASR 生成的序列可直接训练任何序列推荐模型，无需改架构，通用性强。
 
-> **Analysis:** DiffuASR 的价值在于「高质量 + 通用」——生成的伪序列语义一致，且与下游模型解耦。代价是需训练扩散+舍入，且生成质量依赖条件引导的强度 γ。
+> DiffuASR 的价值在于「高质量 + 通用」——生成的伪序列语义一致，且与下游模型解耦。代价是需训练扩散+舍入，且生成质量依赖条件引导的强度 γ。
 
 ---
 
@@ -106,13 +105,13 @@ Diff-MSR 的洞察来自 CV： **一张模糊的狗图可能像猫**。在推荐
 
 分类阶段是关键：对丰富场景嵌入 $\boldsymbol{z}_0$ 不同程度加噪得 $\boldsymbol{z}_t$，若被误判为冷启动，说明这「模糊」样本在嵌入空间与冷启动相似——用冷启动扩散模型对 $\boldsymbol{z}_t$ 去噪，即得高质量冷启动样本。Diff-MSR 设计 **分段噪声策略** ：前几步保持 $\beta_t$ 较小以保留结构，之后线性增长——轻度加噪仍保留场景特征供判断，重度加噪确保收敛到高斯。
 
-> 💡 **Key Insight:** 两类方法共同点——用扩散生成高质量伪交互数据，并用**条件控制**保证语义一致性。DiffuASR 借历史条件生成前序，Diff-MSR 借场景分布借力跨域。下一节看扩散在特征与多样性上的应用。
+> 两类方法共同点——用扩散生成高质量伪交互数据，并用**条件控制**保证语义一致性。DiffuASR 借历史条件生成前序，Diff-MSR 借场景分布借力跨域。下一节看扩散在特征与多样性上的应用。
 
 ---
 
-## ⚠️ Common Mistakes in 10.2
+## 10.2 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 以为扩散增强=复制样本 | 「把短序列复制几份当增强」 | 复制不增信息，难补前序 | 用扩散生成语义一致的新前序 |
 | 2 | 忽略舍入步骤 | 直接用连续嵌入当推荐 | 下游模型要离散物品 ID | 用 Rounding 映射最近物品 |
@@ -123,9 +122,9 @@ Diff-MSR 的洞察来自 CV： **一张模糊的狗图可能像猫**。在推荐
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | DiffuASR | 前向/反向/引导三组件 + SU-Net + Rounding | 生成前序序列扩充短序列用户 |
 | SU-Net | 序列当多通道图像 + 条件/时间步加性融合 | 保留序列维度信息 |
@@ -133,18 +132,18 @@ Diff-MSR 的洞察来自 CV： **一张模糊的狗图可能像猫**。在推荐
 | Diff-MSR | 四阶段 + 分段噪声 + 「狗像猫」迁移 | 跨场景借力缓解冷启动 |
 | 共同主线 | 生成伪交互 + 条件控语义 | 数据增强型扩散应用 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: DiffuASR 生成的「前序」有什么用？**
-> A: 短序列用户历史不足，预测下一物品难。生成语义一致的前序 $S_{\text{aug}}$ 与原序列拼接，得到更长历史，提升下游序列推荐效果，且不与下游模型耦合。
+> 答　短序列用户历史不足，预测下一物品难。生成语义一致的前序 $S_{\text{aug}}$ 与原序列拼接，得到更长历史，提升下游序列推荐效果，且不与下游模型耦合。
 
 **Q2: 为什么舍入（Rounding）必要？**
-> A: 扩散在连续嵌入空间去噪，但推荐要离散物品 ID 才能进下游模型。Rounding 取嵌入空间最近物品，把连续结果转回可解释 ID。
+> 答　扩散在连续嵌入空间去噪，但推荐要离散物品 ID 才能进下游模型。Rounding 取嵌入空间最近物品，把连续结果转回可解释 ID。
 
 **Q3: Diff-MSR 为何用「误判」筛选？**
-> A: 丰富场景样本加噪后若被分类器误判为冷启动，说明其轮廓与该场景相似——这样的样本去噪后才是高质量冷启动伪样本，避免直接跨域的负迁移。
+> 答　丰富场景样本加噪后若被分类器误判为冷启动，说明其轮廓与该场景相似——这样的样本去噪后才是高质量冷启动伪样本，避免直接跨域的负迁移。
 
-### 🔗 前后关联
+### 前后关联
 
 - **10.1** （基础）DiffuASR 的引导、SU-Net 的条件注入、Diff-MSR 的扩散均建立在 10.1 机制上。
 - **10.3** （应用）从「增强数据」转向「增强特征与多样性」。
@@ -152,13 +151,9 @@ Diff-MSR 的洞察来自 CV： **一张模糊的狗图可能像猫**。在推荐
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 10.2.1 — 框架归类** 🟢 Easy
+**练习 10.2.1 — 框架归类** 基础
 
 把下列组件归入 DiffuASR 三组件（前向 / 反向 / 引导）之一：
 - (a) 把物品嵌入矩阵逐步加噪
@@ -166,35 +161,35 @@ Work through all problems in order — they get progressively harder. Each has a
 - (c) 舍入映射回离散物品 ID
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 对照三组件职责。
+**思路** 对照三组件职责。
 
 - (a) 前向过程
 - (b) 引导过程（条件来自原始序列聚合）
 - (c) 反向过程（去噪后 Rounding）
 
-**Key points:**
+**要点**
 - 前向=加噪；反向=去噪+舍入；引导=控语义一致。
 
 </details>
 
 ---
 
-**Problem 10.2.2 — 舍入计算** 🟢 Easy
+**练习 10.2.2 — 舍入计算** 基础
 
 去噪得某位置连续嵌入 $\hat{\boldsymbol{e}}_j$，物品词表 $\mathcal{V}$ 中三个候选的余弦相似度为：$\text{sim}(\hat{\boldsymbol{e}}_j, \boldsymbol{e}_A)=0.91$、$\text{sim}(\hat{\boldsymbol{e}}_j, \boldsymbol{e}_B)=0.62$、$\text{sim}(\hat{\boldsymbol{e}}_j, \boldsymbol{e}_C)=0.78$。请写出 Rounding 选出的物品。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 取相似度最大的候选。
+**思路** 取相似度最大的候选。
 
 $$v_j = \arg\max_{v_i} \text{sim}(\hat{\boldsymbol{e}}_j, \boldsymbol{e}_i)$$
 
 最大值 0.91 对应 $\boldsymbol{e}_A$ → 输出物品 A。
 
-**Key points:**
+**要点**
 - Rounding = 在词表中找最近邻。
 - 把连续嵌入「解码」为离散 ID。
 
@@ -202,14 +197,14 @@ $$v_j = \arg\max_{v_i} \text{sim}(\hat{\boldsymbol{e}}_j, \boldsymbol{e}_i)$$
 
 ---
 
-**Problem 10.2.3 — SU-Net 设计** 🟡 Medium
+**练习 10.2.3 — SU-Net 设计** 进阶
 
 标准 U-Net 直接用于序列嵌入会丢什么？SU-Net 如何通过「序列当通道」与「嵌入重塑」解决？请说明条件与时间步如何注入。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 对照 SU-Net 设计。
+**思路** 对照 SU-Net 设计。
 
 **问题：** U-Net 为图像设计，直接吃序列嵌入 $\boldsymbol{x}_t\in\mathbb{R}^{M\times d}$ 会丢失序列（位置）维度信息。
 
@@ -219,7 +214,7 @@ $$v_j = \arg\max_{v_i} \text{sim}(\hat{\boldsymbol{e}}_j, \boldsymbol{e}_i)$$
 
 **注入：** 时间步 $t$ 的正弦位置编码 $\boldsymbol{t}$ 与条件 $\boldsymbol{c}$ 加性融合 $\boldsymbol{z}=\boldsymbol{c}+\boldsymbol{t}$，经线性变换加到各 ResNet 块输入，控制去噪方向。
 
-**Key points:**
+**要点**
 - 核心是「保序列维度」。
 - 条件/时间步加性融合贯穿各层。
 
@@ -227,14 +222,14 @@ $$v_j = \arg\max_{v_i} \text{sim}(\hat{\boldsymbol{e}}_j, \boldsymbol{e}_i)$$
 
 ---
 
-**Problem 10.2.4 — 设计跨场景增强** 🔴 Hard
+**练习 10.2.4 — 设计跨场景增强** 挑战
 
 某平台有「热门电商」与「新上线二手车」两场景，二手车数据极稀疏。请用 Diff-MSR 思路写四阶段流程，并说明「分段噪声策略」为何重要、以及用哪类伪样本微调冷启动模型。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 套用 Diff-MSR 四阶段。
+**思路** 套用 Diff-MSR 四阶段。
 
 1. **预训练** ：全场景训 MMoE 得共享嵌入层。
 2. **扩散** ：为二手车场景训正/负样本两个扩散模型，输入为用户+物品属性拼接嵌入。
@@ -243,7 +238,7 @@ $$v_j = \arg\max_{v_i} \text{sim}(\hat{\boldsymbol{e}}_j, \boldsymbol{e}_i)$$
 
 **分段噪声重要性：** 前期小 β 保留结构使分类器能判「轮廓」，后期线性增长确保最终收敛高斯——否则轻度加噪不足以产生可迁移样本、或重度加噪破坏结构。
 
-**Key points:**
+**要点**
 - 「狗像猫」：电商加噪误判为二手车即可借力。
 - 伪样本 + 真实数据共同微调，防负迁移。
 
@@ -251,12 +246,12 @@ $$v_j = \arg\max_{v_i} \text{sim}(\hat{\boldsymbol{e}}_j, \boldsymbol{e}_i)$$
 
 ---
 
-**🏆 Challenge: 增强质量评估**
+**挑战题 · 增强质量评估**
 
 DiffuASR 生成的伪序列若引导强度 γ 过大，可能过度贴合 $S_{\text{raw}}$ 而缺乏多样性；γ 过小则语义不一致。请写一段 200 字内，设计两个可计算的指标来评估增强数据质量（一个测语义一致性、一个测多样性），并说明如何据此调 γ。
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
 一致性：生成前序与 $S_{\text{raw}}$ 在嵌入空间的相似度（如平均余弦），或下游模型在「原+增强」上相对于「仅原」的精度提升。多样性：增强序列间的两两差异（如去重率、嵌入方差），或生成前序不同于训练集中已有前序的比例。γ 过大→一致性高但多样性低，γ 过小→反之；在两者 Pareto 前沿选平衡点的 γ。
 </details>

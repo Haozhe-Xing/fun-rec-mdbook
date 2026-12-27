@@ -10,7 +10,7 @@
 
   <rect x="0" y="0" width="800" height="500" rx="8" fill="#f8f9fc"/>
   <text x="400" y="34" text-anchor="middle" font-size="17" font-weight="bold" fill="#1e293b">受众定向技术分类总览</text>
-  <text x="400" y="56" text-anchor="middle" font-size="12" fill="#64748b">定向 = 对广告 a、用户 u、上下文 c 提取特征（标签）的过程 · 标签进入 eCPM = μ(a,u,c) × bid 参与排序</text>
+  <text x="400" y="56" text-anchor="middle" font-size="12" fill="#64748b">点击率 μ 由广告 a、用户 u 和上下文 c 预测。按点击出价时，eCPM = 1000 × μ(a,u,c) × 每次点击出价。</text>
 
   <!-- Column 1: t(c) -->
   <g filter="url(#shadow)">
@@ -34,7 +34,7 @@
     <text x="400" y="158" text-anchor="middle" font-size="12" fill="#64748b">根据历史行为数据挖掘</text>
     <text x="310" y="188" font-size="13" fill="#1e293b">· 行为定向（兴趣分类）</text>
     <text x="310" y="214" font-size="13" fill="#1e293b">· 人口属性预测（性别/年龄）</text>
-    <text x="310" y="240" font-size="13" fill="#1e293b">· "where on earth" 居住地</text>
+    <text x="310" y="240" font-size="13" fill="#1e293b">· 可能的常住地区</text>
     <text x="310" y="266" font-size="13" fill="#1e293b">· 行为来源：浏览 / 搜索 /</text>
     <text x="322" y="288" font-size="13" fill="#1e293b">广告点击 / 购买等</text>
     <text x="400" y="324" text-anchor="middle" font-size="12" fill="#10b981" font-weight="bold">技术方案：GLM 建模 + 打分阈值</text>
@@ -50,7 +50,7 @@
     <text x="558" y="214" font-size="13" fill="#1e293b">· 新客推荐（Look-alike）</text>
     <text x="558" y="240" font-size="13" fill="#1e293b">标签数与广告主数成正比，</text>
     <text x="558" y="262" font-size="13" fill="#1e293b">适合程序化交易中由需求方</text>
-    <text x="558" y="284" font-size="13" fill="#1e293b">直接提供（DSP，见 16 章）</text>
+    <text x="558" y="284" font-size="13" fill="#1e293b">直接提供（通过 DSP）</text>
     <text x="648" y="324" text-anchor="middle" font-size="12" fill="#f59e0b" font-weight="bold">数据加工见 12.10（DMP）</text>
   </g>
 

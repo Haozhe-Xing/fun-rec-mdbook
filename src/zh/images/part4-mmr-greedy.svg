@@ -1,53 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" font-family="Arial, sans-serif">
-  <defs>
-    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1e293b" flood-opacity="0.12"/>
-    </filter>
-    <marker id="arrow" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto">
-      <path d="M0,0 L7,3 L0,6 Z" fill="#64748b"/>
-    </marker>
-  </defs>
-
-  <!-- formula banner -->
-  <rect x="40" y="30" width="720" height="56" rx="8" fill="#fff7ed" stroke="#f97316" stroke-width="2" filter="url(#sh)"/>
-  <text x="400" y="58" text-anchor="middle" font-size="16" font-weight="700" fill="#ea580c">MR(i) = λ·Rel(i) − (1−λ)·maxⱼ∈S Sim(i, j)</text>
-  <text x="400" y="78" text-anchor="middle" font-size="12" fill="#64748b">每步贪心选 MR 最大的物品：既要自身相关，又要避开与已选最相似的</text>
-
-  <!-- Step 1 -->
-  <text x="40" y="125" font-size="14" font-weight="700" fill="#1e293b">步骤 1 · 选首物品（最高 Rel）</text>
-  <rect x="40" y="138" width="720" height="48" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
-  <g font-size="13" fill="#1e293b">
-    <rect x="60" y="150" width="90" height="26" rx="6" fill="#e8ecff"/><text x="105" y="168" text-anchor="middle">A Rel=0.95</text>
-    <rect x="170" y="150" width="90" height="26" rx="6" fill="#f8f9fc"/><text x="215" y="168" text-anchor="middle">B Rel=0.90</text>
-    <rect x="280" y="150" width="90" height="26" rx="6" fill="#f8f9fc"/><text x="325" y="168" text-anchor="middle">C Rel=0.85</text>
-    <rect x="390" y="150" width="90" height="26" rx="6" fill="#f8f9fc"/><text x="435" y="168" text-anchor="middle">D Rel=0.80</text>
-    <rect x="500" y="150" width="90" height="26" rx="6" fill="#f8f9fc"/><text x="545" y="168" text-anchor="middle">E Rel=0.75</text>
-    <text x="620" y="168" fill="#10b981" font-weight="700">→ 选 A</text>
-  </g>
-
-  <!-- Step 2 -->
-  <text x="40" y="218" font-size="14" font-weight="700" fill="#1e293b">步骤 2 · 算 MR（λ=0.7），S={A}</text>
-  <rect x="40" y="231" width="720" height="64" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
-  <g font-size="12.5" fill="#1e293b">
-    <rect x="60" y="248" width="150" height="30" rx="6" fill="#f8f9fc"/><text x="135" y="268" text-anchor="middle">B: .90−.7·.2=0.76</text>
-    <rect x="225" y="248" width="150" height="30" rx="6" fill="#f8f9fc"/><text x="300" y="268" text-anchor="middle">C: .85−.7·.8=0.29</text>
-    <rect x="390" y="248" width="150" height="30" rx="6" fill="#f8f9fc"/><text x="465" y="268" text-anchor="middle">D: .80−.7·.1=0.73</text>
-    <rect x="555" y="248" width="150" height="30" rx="6" fill="#f8f9fc"/><text x="630" y="268" text-anchor="middle">E: .75−.7·.3=0.54</text>
-    <text x="135" y="298" font-size="11" fill="#64748b">max Sim 取自与 A 的相似度</text>
-    <text x="720" y="268" fill="#10b981" font-weight="700">→ 选 B</text>
-  </g>
-
-  <!-- Step 3 -->
-  <text x="40" y="325" font-size="14" font-weight="700" fill="#1e293b">步骤 3 · 算 MR，S={A,B}</text>
-  <rect x="40" y="338" width="720" height="48" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
-  <g font-size="12.5" fill="#1e293b">
-    <rect x="60" y="350" width="190" height="26" rx="6" fill="#f8f9fc"/><text x="155" y="368" text-anchor="middle">C: .85−.7·max(.8,.1)=0.29</text>
-    <rect x="270" y="350" width="190" height="26" rx="6" fill="#f8f9fc"/><text x="365" y="368" text-anchor="middle">D: .80−.7·max(.1,.7)=0.31</text>
-    <rect x="480" y="350" width="190" height="26" rx="6" fill="#f8f9fc"/><text x="575" y="368" text-anchor="middle">E: .75−.7·max(.3,.4)=0.47</text>
-    <text x="700" y="368" fill="#10b981" font-weight="700">→ 选 E</text>
-  </g>
-
-  <!-- result -->
-  <rect x="40" y="402" width="720" height="28" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
-  <text x="400" y="421" text-anchor="middle" font-size="13" fill="#0c8f6a" font-weight="700">最终列表 [A, B, E] · 对比纯精排 [A, B, C]，多样性显著提升</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="496" viewBox="0 0 800 496" role="img" aria-labelledby="name description" lang="zh">
+<title id="name">MMR 每轮都要重新计算相似度惩罚</title>
+<desc id="description">先选 A，第二轮 B 的得分最高，为 0.570。B 入选后，第三轮 E 得分 0.405，超过其余候选。</desc>
+<defs><marker id="blue" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#2b52b4"/></marker><marker id="sea" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#096d61"/></marker><marker id="orange" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#9a461e"/></marker><marker id="muted" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#405976"/></marker></defs>
+<g font-family="Arial, sans-serif">
+<rect x="1" y="1" width="798" height="494" fill="#f5f8fd" rx="14" stroke="#cfdbec" stroke-width="1.3"/><text x="400" y="36" fill="#193153" font-size="21" font-weight="700" text-anchor="middle">MMR 每轮都要重新计算相似度惩罚</text>
+<text x="400" y="67" fill="#2b52b4" font-size="18" font-weight="700" text-anchor="middle">MR(i) = 0.7 × Rel(i) − 0.3 × max { Sim(i, j) | j ∈ S }</text><rect x="20" y="86" width="760" height="47" fill="#e3ecff" rx="9" stroke="none" stroke-width="1.3"/><text x="400" y="116" fill="#2b52b4" font-size="17" font-weight="700" text-anchor="middle">第一轮    A 的相关性最高（0.95），先选 A。</text><rect x="20" y="151" width="368" height="250" fill="#fff" rx="14" stroke="#cfdbec" stroke-width="1.3"/><text x="204" y="180" fill="#193153" font-size="18" font-weight="700" text-anchor="middle">第二轮    S = {A}</text><text x="61" y="210" fill="#405976" font-size="15" font-weight="500" text-anchor="middle">物品</text><text x="185" y="210" fill="#405976" font-size="15" font-weight="500" text-anchor="middle">相关性项 − 惩罚项</text><text x="326" y="210" fill="#405976" font-size="15" font-weight="500" text-anchor="middle">得分</text><rect x="32" y="221" width="344" height="36" fill="#dbf4ed" rx="7" stroke="none" stroke-width="1.3"/><text x="61" y="245" fill="#096d61" font-size="17" font-weight="700" text-anchor="middle">B</text><text x="184" y="245" fill="#193153" font-size="16" font-weight="500" text-anchor="middle">0.7 × 0.90 − 0.3 × 0.2</text><text x="326" y="245" fill="#096d61" font-size="17" font-weight="700" text-anchor="middle">0.570</text>
+<rect x="32" y="263" width="344" height="36" fill="#f2f5fa" rx="7" stroke="none" stroke-width="1.3"/><text x="61" y="287" fill="#193153" font-size="17" font-weight="700" text-anchor="middle">C</text><text x="184" y="287" fill="#193153" font-size="16" font-weight="500" text-anchor="middle">0.7 × 0.85 − 0.3 × 0.8</text><text x="326" y="287" fill="#193153" font-size="17" font-weight="500" text-anchor="middle">0.355</text>
+<rect x="32" y="305" width="344" height="36" fill="#f2f5fa" rx="7" stroke="none" stroke-width="1.3"/><text x="61" y="329" fill="#193153" font-size="17" font-weight="700" text-anchor="middle">D</text><text x="184" y="329" fill="#193153" font-size="16" font-weight="500" text-anchor="middle">0.7 × 0.80 − 0.3 × 0.1</text><text x="326" y="329" fill="#193153" font-size="17" font-weight="500" text-anchor="middle">0.530</text>
+<rect x="32" y="347" width="344" height="36" fill="#f2f5fa" rx="7" stroke="none" stroke-width="1.3"/><text x="61" y="371" fill="#193153" font-size="17" font-weight="700" text-anchor="middle">E</text><text x="184" y="371" fill="#193153" font-size="16" font-weight="500" text-anchor="middle">0.7 × 0.75 − 0.3 × 0.3</text><text x="326" y="371" fill="#193153" font-size="17" font-weight="500" text-anchor="middle">0.435</text>
+<rect x="412" y="151" width="368" height="250" fill="#fff" rx="14" stroke="#cfdbec" stroke-width="1.3"/><text x="596" y="180" fill="#193153" font-size="18" font-weight="700" text-anchor="middle">第三轮    S = {A, B}</text><text x="453" y="210" fill="#405976" font-size="15" font-weight="500" text-anchor="middle">物品</text><text x="577" y="210" fill="#405976" font-size="15" font-weight="500" text-anchor="middle">相关性项 − 惩罚项</text><text x="718" y="210" fill="#405976" font-size="15" font-weight="500" text-anchor="middle">得分</text><text x="596" y="245" fill="#405976" font-size="15" font-weight="500" text-anchor="middle">B 已入选</text>
+<rect x="424" y="263" width="344" height="36" fill="#f2f5fa" rx="7" stroke="none" stroke-width="1.3"/><text x="453" y="287" fill="#193153" font-size="17" font-weight="700" text-anchor="middle">C</text><text x="576" y="287" fill="#193153" font-size="16" font-weight="500" text-anchor="middle">0.7 × 0.85 − 0.3 × 0.8</text><text x="718" y="287" fill="#193153" font-size="17" font-weight="500" text-anchor="middle">0.355</text>
+<rect x="424" y="305" width="344" height="36" fill="#f2f5fa" rx="7" stroke="none" stroke-width="1.3"/><text x="453" y="329" fill="#193153" font-size="17" font-weight="700" text-anchor="middle">D</text><text x="576" y="329" fill="#193153" font-size="16" font-weight="500" text-anchor="middle">0.7 × 0.80 − 0.3 × 0.7</text><text x="718" y="329" fill="#193153" font-size="17" font-weight="500" text-anchor="middle">0.350</text>
+<rect x="424" y="347" width="344" height="36" fill="#dbf4ed" rx="7" stroke="none" stroke-width="1.3"/><text x="453" y="371" fill="#096d61" font-size="17" font-weight="700" text-anchor="middle">E</text><text x="576" y="371" fill="#193153" font-size="16" font-weight="500" text-anchor="middle">0.7 × 0.75 − 0.3 × 0.4</text><text x="718" y="371" fill="#096d61" font-size="17" font-weight="700" text-anchor="middle">0.405</text><text x="400" y="429" fill="#405976" font-size="16" font-weight="500" text-anchor="middle">加入 B 后，D 的最高相似度从 0.1 升到 0.7，得分下降 0.180。</text><text x="400" y="469" fill="#096d61" font-size="18" font-weight="700" text-anchor="middle">最终列表  [A, B, E]    ·    平均两两相似度  0.367 → 0.300</text></g>
 </svg>

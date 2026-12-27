@@ -39,13 +39,14 @@
 
     var sidebar = document.createElement("nav");
     sidebar.className = "iptoc-sidebar";
-    sidebar.setAttribute("aria-label", "章节内目录");
+    var zh = document.documentElement.lang.startsWith("zh");
+    sidebar.setAttribute("aria-label", zh ? "章节内目录" : "On this page");
     wrapper.appendChild(sidebar);
 
     // ── 标题栏 ──
     var header = document.createElement("div");
     header.className = "iptoc-header";
-    header.textContent = "本节目录";
+    header.textContent = zh ? "本节目录" : "On this page";
     sidebar.appendChild(header);
 
     // ── 列表 ──

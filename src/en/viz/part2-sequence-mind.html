@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MIND 多兴趣检索 · 交互演示</title>
+<title>Multi-interest retrieval with MIND · Interactive demo</title>
 <style>
   :root{
     --c-bg:#0f172a; --c-panel:#1e293b; --c-primary:#4A6CF7; --c-success:#10b981;
@@ -15,7 +15,7 @@
   header h1{font-size:16px;margin:0;font-weight:700;}
   .controls{display:flex;gap:8px;flex-wrap:wrap;}
 
-  /* ── embed 模式：隐藏独立页面的 header/footer，紧凑布局 ── */
+  /* ── Compact layout for embedding ── */
   body.embed header,
   body.embed footer{ display:none !important; }
   body.embed .stage{
@@ -25,14 +25,14 @@
   }
   body.embed .panel{ min-height:200px; }
 
-  /* 控制栏（embed 时浮在内容区顶部） */
+  /* Embedded controls */
   .inline-controls{
     display:none;
     gap:8px;
     flex-wrap:wrap;
     margin-bottom:10px;
   }
-  body.embed .inline-controls{ display:flex; }
+  body.embed .inline-controls{ display:flex; grid-column:1/-1; align-items:center; }
 
   button{background:var(--c-primary);color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;}
   button.sec{background:#334155;}
@@ -62,48 +62,63 @@
   #code pre{background:#0f172a;border-radius:8px;padding:12px;font-family:"Courier New",monospace;font-size:12.5px;color:#e2e8f0;line-height:1.7;margin:0;white-space:pre-wrap;}
   #code .hl{background:rgba(74,108,247,.25);display:block;border-left:3px solid var(--c-primary);padding-left:8px;}
   footer{padding:8px 20px;font-size:12px;color:var(--c-light);border-top:1px solid #334155;}
+  .stage { grid-auto-rows: auto; min-height: 420px; }
+  .stage > * { min-width: 0; }
+  #state .k { color: #a6c7ff; }
+  #state p:first-of-type { font-weight: 700; }
+  #code pre, .panel { overflow-wrap: anywhere; }
+  .inline-controls { grid-column: 1 / -1; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  @media(max-width: 520px) {
+    .stage, body.embed .stage { padding: 10px; gap: 10px; }
+    .panel { padding: 12px; }
+    header { padding: 12px; }
+    button { font-size: 12px; padding: 7px 9px; }
+    body.embed .panel { min-height: 0; }
+  }
+  button:focus-visible, input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px;}
 </style>
 </head>
 <body>
 <header>
-  <h1>🧠 MIND：多兴趣向量检索</h1>
+  <h1>How MIND retrieves items for several interests</h1>
   <div class="controls">
-    <button id="prev" class="sec">◀ 上一步</button>
-    <button id="next">下一步 ▶</button>
-    <button id="auto" class="sec">⏯ 自动播放</button>
-    <button id="reset" class="sec">↺ 重置</button>
+    <button id="prev" class="sec">◀ Back</button>
+    <button id="next">Next ▶</button>
+    <button id="auto" class="sec">⏯ Play</button>
+    <button id="reset" class="sec">↺ Reset</button>
   </div>
 </header>
 
 <div class="stage">
    <div class="inline-controls" id="inlineCtrl">
-      <button id="prev2" class="sec">◀ 上一步</button>
-      <button id="next2">下一步 ▶</button>
-      <button id="auto2" class="sec">⏯ 自动播放</button>
-      <button id="reset2" class="sec">↺ 重置</button>
+      <button id="prev2" class="sec">◀ Back</button>
+      <button id="next2">Next ▶</button>
+      <button id="auto2" class="sec">⏯ Play</button>
+      <button id="reset2" class="sec">↺ Reset</button>
     </div>
   
  <div class="panel">
-    <h3>行为 → 兴趣胶囊 → 检索</h3>
-    <div style="font-size:12px;color:var(--c-light)">历史行为</div>
+    <h3>Events, capsules and retrieval</h3>
+    <div style="font-size:12px;color:var(--c-light)">Recent activity</div>
     <div class="behaviors" id="behaviors">
-      <span class="beh">📘 编程书</span><span class="beh">⌨️ 机械键盘</span>
-      <span class="beh">👟 跑鞋</span><span class="beh">🏃 跑步机</span>
-      <span class="beh">☕ 咖啡豆</span>
+      <span class="beh">📘 Coding book</span><span class="beh">⌨️ Keyboard</span>
+      <span class="beh">👟 Shoes</span><span class="beh">🏃 Treadmill</span>
+      <span class="beh">☕ Coffee beans</span>
     </div>
-    <div style="font-size:12px;color:var(--c-light);margin-top:12px">兴趣胶囊 (动态路由)</div>
+    <div style="font-size:12px;color:var(--c-light);margin-top:12px">Interest capsules after routing</div>
     <div class="caps" id="caps">
-      <div class="cap c1" id="cap1"><div class="name">兴趣① 编程</div><div class="members">书 + 键盘</div></div>
-      <div class="cap c2" id="cap2"><div class="name">兴趣② 运动</div><div class="members">跑鞋 + 跑步机</div></div>
-      <div class="cap c3" id="cap3"><div class="name">兴趣③ 美食</div><div class="members">咖啡豆</div></div>
+      <div class="cap c1" id="cap1"><div class="name">① Coding</div><div class="members">Book + keyboard</div></div>
+      <div class="cap c2" id="cap2"><div class="name">② Fitness</div><div class="members">Shoes + Treadmill</div></div>
+      <div class="cap c3" id="cap3"><div class="name">③ Food</div><div class="members">Coffee beans</div></div>
     </div>
-    <div class="merged" id="merged">合并召回候选：—</div>
+    <div class="merged" id="merged">Candidate pool · —</div>
   </div>
-  <div class="panel" id="state">
-    <h3>当前阶段状态</h3>
+  <div class="panel" id="state" aria-live="polite" aria-atomic="true">
+    <h3>Walkthrough</h3>
   </div>
   <div class="panel" id="code">
-    <h3>伪代码</h3>
+    <h3>Pseudocode</h3>
     <pre id="codepre"></pre>
   </div>
 </div>
@@ -111,32 +126,32 @@
 
 <script>
 
-// ── embed 模式检测 ──
+// ── Detect the embedded view ──
 if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
 
 const stages = [
-  { name:"① 输入：用户行为序列",
-    desc:"MIND 接收用户的历史交互序列（书籍、键盘、跑鞋、跑步机、咖啡豆）。这些异质兴趣若压成单向量会互相抵消。",
-    code:["behaviors = [书, 键盘, 跑鞋,","            跑步机, 咖啡豆]","# 异质兴趣，单向量会平均掉"],
+  { name:"① Read the history",
+    desc:"The same person looked at a programming book, a keyboard, shoes, a treadmill and coffee beans. One average vector can blur these distinct interests.",
+    code:["events = [book, keyboard, shoes,","          treadmill, beans]","# Keep each event separate."],
     hl:1, caps:[], merged:"—", beh:[] },
-  { name:"② 动态路由 (B2I)",
-    desc:"路由迭代约 3 次：行为经共享矩阵 S 变换，按 softmax 权重软聚类到兴趣胶囊，squash 压缩模长到 [0,1)。行为被分到最相关的兴趣。",
-    code:["for it in 3 iterations:","    w = softmax(b)          # 路由权重","    z = Σ wᵢⱼ S eᵢ        # 聚合","    u = squash(z)        # 压缩","    b += uᵀ S eᵢ         # 更新"],
+  { name:"② Route each event",
+    desc:"Transform each event embedding with a shared matrix S. Softmax routes a fraction to each capsule. Squash limits vector lengths and agreement updates the routing scores.",
+    code:["for step in range(3):","    w = softmax(b)  # per event","    z_j = Σ_i w_ij S e_i","    u_j = squash(z_j)","    b_ij += u_jᵀ S e_i"],
     hl:2, caps:[1,2,3], merged:"—", beh:[1,1,2,2,3] },
-  { name:"③ 多兴趣胶囊就绪",
-    desc:"得到 K 个兴趣胶囊（自适应 K），每个代言一类兴趣：编程、运动、美食。它们在同一向量空间，可分别检索。",
-    code:["capsules = route(behaviors)","# → [编程向量, 运动向量, 美食向量]","K = max(1, min(Kmax, log2|I|))"],
+  { name:"③ Read three capsules",
+    desc:"We fix K at 3 to illustrate routing. The adaptive rule in the text would give two capsules for five events with a cap of at least two.",
+    code:["capsules = route(events)","# Coding, fitness and food","K = len(capsules)  # 3"],
     hl:1, caps:[1,2,3], merged:"—", beh:[1,1,2,2,3] },
-  { name:"④ 各胶囊分别检索",
-    desc:"每个兴趣胶囊独立去物品库做近邻检索 Top-K。编程胶囊找书/IDE，运动胶囊找鞋/护具，美食胶囊找咖啡器具。",
-    code:["for cap in capsules:","    topk = ann_search(cap, K=50)","# 每兴趣各自检索"],
+  { name:"④ Search per capsule",
+    desc:"Use each capsule as its own query. The coding capsule retrieves a book and an IDE. The fitness and food capsules retrieve their own neighbors.",
+    code:["for cap in capsules:","    results[cap] = ann_search(cap, k=50)","# Up to 50 items per interest"],
     hl:1, caps:[1,2,3],
-    merged:"<b>兴趣①</b>→ 编程书/IDE<br><b>兴趣②</b>→ 跑鞋/护具<br><b>兴趣③</b>→ 咖啡豆/器具", beh:[1,1,2,2,3] },
-  { name:"⑤ 合并去重 → 召回候选",
-    desc:"把各胶囊的 Top-K 合并、按物品去重、再按多样性截断，得到覆盖多元兴趣的召回候选集。相比单向量，长尾兴趣不再被淹没。",
-    code:["candidates = merge_dedup(capsules)","# 多向量检索 > 单向量平均","# 交排序/重排阶段"],
+    merged:"<b>Coding</b>→ Coding book/IDE<br><b>Fitness</b>→ Shoes/Sports gear<br><b>Food</b>→ Coffee beans/brewer", beh:[1,1,2,2,3] },
+  { name:"⑤ Merge and remove duplicates",
+    desc:"Combine the search results by item ID. Limit the list while preserving variety so a smaller interest can still reach the ranker.",
+    code:["pool = deduplicate(results)","candidates = trim_for_diversity(pool)","# Send the pool to ranking."],
     hl:1, caps:[1,2,3],
-    merged:"<b>合并</b>：编程书 · IDE · 跑鞋 · 护具 · 咖啡器具<br><b>去重+截断</b> → 召回候选", beh:[1,1,2,2,3] }
+    merged:"<b>Combined</b> · Coding book · IDE · Shoes · Sports gear · Coffee gear<br><b>Deduplicate and trim</b> → candidates", beh:[1,1,2,2,3] }
 ];
 
 let cur = 0, timer = null;
@@ -151,32 +166,45 @@ function render(){
   const s = stages[cur];
   capsEl.forEach((el,i)=> el.classList.toggle("on", s.caps.includes(i+1)));
   behEls.forEach((el,i)=>{ el.className = "beh" + (s.beh[i] ? " r"+s.beh[i] : ""); });
-  mergedEl.innerHTML = s.merged === "—" ? "合并召回候选：—" : "合并召回候选：<br>"+s.merged;
-  stateEl.innerHTML = "<h3>当前阶段状态</h3><p><span class='k'>阶段：</span>"+s.name+"</p><p>"+s.desc+"</p>";
+  mergedEl.innerHTML = s.merged === "—" ? "Candidate pool · —" : "Candidate pool · <br>"+s.merged;
+  stateEl.innerHTML = "<h3>Walkthrough</h3><p>"+s.name+"</p><p>"+s.desc+"</p>";
   codePre.innerHTML = s.code.map((l,i)=> i===s.hl ? "<span class='hl'>"+escapeHtml(l)+"</span>" : escapeHtml(l)).join("\n");
-  foot.textContent = "步骤 "+(cur+1)+" / "+stages.length+" — "+s.name;
+  foot.textContent = "Step "+(cur+1)+" / "+stages.length+" — "+s.name;
   parent.postMessage({type:"viz-step", step:cur, id:getParam("vizId")}, "*");
 }
 function escapeHtml(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function getParam(k){const p=new URLSearchParams(location.search);return p.get(k);}
 function next(){ if(cur<stages.length-1){cur++;render();} else stopAuto(); }
 function prev(){ if(cur>0){cur--;render();} }
-function reset(){ cur=0; render(); }
-function startAuto(){ if(timer) return; timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },2000); }
-function stopAuto(){ if(timer){clearInterval(timer);timer=null;} }
+function reset(){ stopAuto(); cur=0; render(); }
+function setPlayLabel(active){
+  for(const id of ["auto","auto2"]){
+    const button = document.getElementById(id);
+    if(button) button.textContent = active ? "⏸ Pause" : "⏯ Play";
+  }
+}
+function startAuto(){ if(timer) return; setPlayLabel(true); timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },2000); }
+function stopAuto(){ if(timer){clearInterval(timer);timer=null;} setPlayLabel(false); }
 
-document.getElementById("next").onclick=next;
-document.getElementById("prev").onclick=prev;
+document.getElementById("next").onclick=()=>{ stopAuto(); next(); };
+document.getElementById("prev").onclick=()=>{ stopAuto(); prev(); };
 document.getElementById("reset").onclick=reset;
 document.getElementById("auto").onclick=()=>{ timer?stopAuto():startAuto(); };
 
-// embed 内联按钮复用同一组函数
-document.getElementById("next2")?.addEventListener("click",next);
-document.getElementById("prev2")?.addEventListener("click",prev);
+// The embedded controls use the same handlers.
+document.getElementById("next2")?.addEventListener("click",()=>{ stopAuto(); next(); });
+document.getElementById("prev2")?.addEventListener("click",()=>{ stopAuto(); prev(); });
 document.getElementById("reset2")?.addEventListener("click",reset);
 document.getElementById("auto2")?.addEventListener("click",()=>{ timer?stopAuto():startAuto(); });
 
-document.addEventListener("keydown",e=>{ if(e.key==="ArrowRight")next(); if(e.key==="ArrowLeft")prev(); });
+document.addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target instanceof Element && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.preventDefault();
+  stopAuto();
+  if (e.key === "ArrowRight") next(); else prev();
+});
 render();
 </script>
 </body>

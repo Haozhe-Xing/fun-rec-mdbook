@@ -1,35 +1,30 @@
-<svg width="800" height="260" viewBox="0 0 800 260" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 284" width="840" height="284" role="img" aria-labelledby="heading description" font-family="Inter, Arial, PingFang SC, sans-serif">
+  <title id="heading">切换版本前，先验证整套文件</title>
+  <desc id="description">切换指针后还要检查资源，若文件缺失仍然使用 v1。</desc>
   <defs>
-    <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-      <path d="M0,0 L8,3 L0,6 Z" fill="#4A6CF7"/>
-    </marker>
-    <marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-      <path d="M0,0 L8,3 L0,6 Z" fill="#10b981"/>
-    </marker>
-    <marker id="aw" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-      <path d="M0,0 L8,3 L0,6 Z" fill="#f59e0b"/>
-    </marker>
-    <marker id="ae" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-      <path d="M0,0 L8,3 L0,6 Z" fill="#ef4444"/>
-    </marker>
-    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
-      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1e293b" flood-opacity="0.12"/>
-    </filter>
+    <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#3b5873"/></marker>
+    <marker id="err" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#b74134"/></marker>
   </defs>
-  <rect x="0" y="0" width="800" height="260" fill="#f8f9fc" rx="12"/>
-  <text x="400" y="32" text-anchor="middle" font-family="Arial" font-size="16" font-weight="bold" fill="#1e293b">模型部署：共享目录 + active.json 版本指针热更新</text>
-  <rect x="60" y="70" width="240" height="70" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="2" filter="url(#sh)"/>
-  <text x="180" y="101" text-anchor="middle" font-family="Arial" font-size="13" font-weight="bold" fill="#10b981">共享目录</text>
-  <text x="180" y="119" text-anchor="middle" font-family="Arial" font-size="11" fill="#64748b">deployed_models/</text>
-  <rect x="330" y="70" width="180" height="70" rx="8" fill="#e8ecff" stroke="#4A6CF7" stroke-width="2" filter="url(#sh)"/>
-  <text x="420" y="101" text-anchor="middle" font-family="Arial" font-size="13" font-weight="bold" fill="#1e293b">active.json</text>
-  <text x="420" y="119" text-anchor="middle" font-family="Arial" font-size="11" fill="#64748b">版本指针</text>
-  <line x1="300" y1="105" x2="330" y2="105" stroke="#4A6CF7" stroke-width="2" marker-end="url(#ar)"/>
-  <rect x="540" y="70" width="200" height="70" rx="8" fill="#ffffff" stroke="#f59e0b" stroke-width="2" filter="url(#sh)"/>
-  <text x="640" y="101" text-anchor="middle" font-family="Arial" font-size="13" font-weight="bold" fill="#f59e0b">在线加载</text>
-  <text x="640" y="119" text-anchor="middle" font-family="Arial" font-size="11" fill="#64748b">读指针→模型</text>
-  <line x1="720" y1="105" x2="740" y2="105" stroke="#4A6CF7" stroke-width="2" marker-end="url(#ar)"/>
-  <rect x="60" y="180" width="680" height="50" rx="8" fill="#ffffff" stroke="#4A6CF7" stroke-width="2" filter="url(#sh)"/>
-  <text x="400" y="205" text-anchor="middle" font-family="Arial" font-size="12" font-weight="bold" fill="#1e293b">先部署 v2 文件 → 再翻指针 → 无感知热更新 / 回滚</text>
-  <rect x="0" y="230" width="800" height="30" fill="#1e293b" opacity="0.06" rx="0 0 12 12"/>
+  <rect width="840" height="284" rx="15" fill="#f5f8fc"/>
+  <text x="30" y="37" text-anchor="start" font-size="21" fill="#172d4a" font-weight="700">切换版本前，先验证整套文件</text>
+  <rect x="26" y="63" width="220" height="103" rx="10" fill="#fff" stroke="#cddbeb"/>
+  <text x="136" y="93" text-anchor="middle" font-size="18" fill="#006d64" font-weight="700">发布 v2</text>
+  <text x="136" y="121" text-anchor="middle" font-size="15" fill="#475d72" font-weight="500">模型、向量、电影 ID</text>
+  <text x="136" y="146" text-anchor="middle" font-size="15" fill="#475d72" font-weight="500">词表和清单</text>
+  <rect x="310" y="63" width="220" height="103" rx="10" fill="#fff" stroke="#cddbeb"/>
+  <text x="420" y="93" text-anchor="middle" font-size="18" fill="#2452aa" font-weight="700">active.json</text>
+  <text x="420" y="121" text-anchor="middle" font-size="15" fill="#475d72" font-weight="500">目标版本</text>
+  <text x="420" y="146" text-anchor="middle" font-size="15" fill="#475d72" font-weight="500">v2</text>
+  <rect x="594" y="63" width="220" height="103" rx="10" fill="#fff" stroke="#cddbeb"/>
+  <text x="704" y="93" text-anchor="middle" font-size="18" fill="#183654" font-weight="700">服务刷新</text>
+  <text x="704" y="121" text-anchor="middle" font-size="15" fill="#475d72" font-weight="500">校验文件与维度</text>
+  <text x="704" y="146" text-anchor="middle" font-size="15" fill="#475d72" font-weight="500">试跑一次预测</text>
+  <path d="M246 114 H307" fill="none" stroke-width="2" stroke-linejoin="round" stroke="#3b5873" marker-end="url(#arr)"/>
+  <path d="M530 114 H591" fill="none" stroke-width="2" stroke-linejoin="round" stroke="#3b5873" marker-end="url(#arr)"/>
+  <path d="M704 166 V183 H614 V200" fill="none" stroke-width="2" stroke-linejoin="round" stroke="#3b5873" marker-end="url(#arr)"/>
+  <path d="M704 166 V183 H214 V200" fill="none" stroke-width="2" stroke-linejoin="round" stroke="#b74134" stroke-dasharray="6 4" marker-end="url(#err)"/>
+  <rect x="27" y="203" width="370" height="54" rx="10" fill="#fce9e5" stroke="#eed0cb"/>
+  <rect x="420" y="203" width="394" height="54" rx="10" fill="#ddf4ed" stroke="#baded4"/>
+  <text x="212" y="236" text-anchor="middle" font-size="16" fill="#ad362d" font-weight="700">缺少矩阵　保留内存中的 v1</text>
+  <text x="617" y="236" text-anchor="middle" font-size="16" fill="#006d64" font-weight="700">验证通过　新请求使用 v2</text>
 </svg>

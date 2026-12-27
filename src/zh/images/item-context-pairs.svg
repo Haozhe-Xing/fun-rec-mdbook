@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 306" width="640" height="306" role="img" aria-labelledby="title desc">
+<title id="title">窗口宽度改变了哪些训练对？</title>
+<desc id="desc">半径一时 C 只看到 B 和 D，半径二再加 A 和 E。</desc>
+<rect x="1" y="1" width="638" height="304" rx="18" fill="#fbfcff" stroke="#d3dfed" stroke-width="2"/>
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" fill="#142945" stroke-linecap="round" stroke-linejoin="round">
+<text x="27" y="83" text-anchor="start" font-weight="620" font-size="21" fill="#546883">m = 1</text>
+<rect x="124" y="46" width="66" height="62" rx="11" fill="#eff3f9" stroke="none" stroke-width="1.5"/>
+<text x="157" y="86" text-anchor="middle" font-weight="680" font-size="26" fill="#546883">A</text>
+<rect x="227" y="46" width="66" height="62" rx="11" fill="#d7f5eb" stroke="none" stroke-width="1.5"/>
+<text x="260" y="86" text-anchor="middle" font-weight="680" font-size="26" fill="#057568">B</text>
+<path d="M363 42 Q311.5 3 260 39" stroke="#057568" stroke-width="2.2" fill="none" stroke-dasharray="none"/>
+<path d="M271 39H260v-10" stroke="#057568" stroke-width="2.3" fill="none" stroke-dasharray="none"/>
+<rect x="330" y="46" width="66" height="62" rx="11" fill="#2753c4" stroke="none" stroke-width="1.5"/>
+<text x="363" y="86" text-anchor="middle" font-weight="680" font-size="26" fill="#fff">C</text>
+<rect x="433" y="46" width="66" height="62" rx="11" fill="#d7f5eb" stroke="none" stroke-width="1.5"/>
+<text x="466" y="86" text-anchor="middle" font-weight="680" font-size="26" fill="#057568">D</text>
+<path d="M363 42 Q414.5 3 466 39" stroke="#057568" stroke-width="2.2" fill="none" stroke-dasharray="none"/>
+<path d="M455 39H466v-10" stroke="#057568" stroke-width="2.3" fill="none" stroke-dasharray="none"/>
+<rect x="536" y="46" width="66" height="62" rx="11" fill="#eff3f9" stroke="none" stroke-width="1.5"/>
+<text x="569" y="86" text-anchor="middle" font-weight="680" font-size="26" fill="#546883">E</text>
+<text x="363" y="141" text-anchor="middle" font-weight="540" font-size="20" fill="#142945">(C, B)   (C, D)</text>
+<text x="27" y="218" text-anchor="start" font-weight="620" font-size="21" fill="#546883">m = 2</text>
+<rect x="124" y="181" width="66" height="62" rx="11" fill="#d7f5eb" stroke="none" stroke-width="1.5"/>
+<text x="157" y="221" text-anchor="middle" font-weight="680" font-size="26" fill="#057568">A</text>
+<path d="M363 177 Q260.0 119 157 174" stroke="#057568" stroke-width="2.2" fill="none" stroke-dasharray="none"/>
+<path d="M168 174H157v-10" stroke="#057568" stroke-width="2.3" fill="none" stroke-dasharray="none"/>
+<rect x="227" y="181" width="66" height="62" rx="11" fill="#d7f5eb" stroke="none" stroke-width="1.5"/>
+<text x="260" y="221" text-anchor="middle" font-weight="680" font-size="26" fill="#057568">B</text>
+<path d="M363 177 Q311.5 138 260 174" stroke="#057568" stroke-width="2.2" fill="none" stroke-dasharray="none"/>
+<path d="M271 174H260v-10" stroke="#057568" stroke-width="2.3" fill="none" stroke-dasharray="none"/>
+<rect x="330" y="181" width="66" height="62" rx="11" fill="#2753c4" stroke="none" stroke-width="1.5"/>
+<text x="363" y="221" text-anchor="middle" font-weight="680" font-size="26" fill="#fff">C</text>
+<rect x="433" y="181" width="66" height="62" rx="11" fill="#d7f5eb" stroke="none" stroke-width="1.5"/>
+<text x="466" y="221" text-anchor="middle" font-weight="680" font-size="26" fill="#057568">D</text>
+<path d="M363 177 Q414.5 138 466 174" stroke="#057568" stroke-width="2.2" fill="none" stroke-dasharray="none"/>
+<path d="M455 174H466v-10" stroke="#057568" stroke-width="2.3" fill="none" stroke-dasharray="none"/>
+<rect x="536" y="181" width="66" height="62" rx="11" fill="#d7f5eb" stroke="none" stroke-width="1.5"/>
+<text x="569" y="221" text-anchor="middle" font-weight="680" font-size="26" fill="#057568">E</text>
+<path d="M363 177 Q466.0 119 569 174" stroke="#057568" stroke-width="2.2" fill="none" stroke-dasharray="none"/>
+<path d="M558 174H569v-10" stroke="#057568" stroke-width="2.3" fill="none" stroke-dasharray="none"/>
+<text x="363" y="276" text-anchor="middle" font-weight="540" font-size="20" fill="#142945">(C, A)   (C, B)   (C, D)   (C, E)</text>
+</g>
+</svg>

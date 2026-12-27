@@ -15,45 +15,51 @@
   header h1{font-size:16px;margin:0;font-weight:700;}
   .controls{display:flex;gap:8px;flex-wrap:wrap;}
 
-  /* ── embed 模式：隐藏独立页面的 header/footer，紧凑布局 ── */
-  body.embed header,
-  body.embed footer{ display:none !important; }
-  body.embed .stage{
-    height:auto;
-    min-height:480px;
-    padding:14px 16px;
-  }
-  body.embed .panel{ min-height:200px; }
-
-  /* 控制栏（embed 时浮在内容区顶部） */
-  .inline-controls{
-    display:none;
-    gap:8px;
-    flex-wrap:wrap;
-    margin-bottom:10px;
-  }
-  body.embed .inline-controls{ display:flex; }
-
-  button{background:var(--c-primary);color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;}
-  button.sec{background:#334155;}
-  button:hover{opacity:.88;}
-  .stage{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px;padding:16px 20px;height:calc(100vh - 130px);}
-  @media(max-width:780px){.stage{grid-template-columns:1fr;height:auto;}}
-  .panel{background:var(--c-panel);border-radius:12px;padding:16px;overflow:auto;}
-  .panel h3{margin:0 0 10px;font-size:13px;color:var(--c-light);text-transform:uppercase;letter-spacing:.05em;}
+  .inline-controls{display:none}
+  .embed header,.embed footer{display:none}
+  .embed .inline-controls{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1;align-items:center}
+  .inline-controls::after{content:attr(data-step);font-size:12px;color:#cbd5e1;margin-left:auto}
+  button{background:#3857d3;color:white;border:0;padding:9px 13px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600}
+  button.sec{background:#334155}
+  button:hover{filter:brightness(1.2)}
+  .stage{display:grid;grid-template-columns:minmax(235px,1fr) minmax(0,1.15fr);gap:12px;padding:14px;}
+  .panel{background:var(--c-panel);border-radius:12px;padding:16px;min-width:0}
+  .panel:nth-child(2){grid-row:span 2}
+  .panel h3{margin:0 0 10px;font-size:13px;color:#cbd5e1;letter-spacing:.03em}
   .flow{display:flex;flex-direction:column;gap:10px;margin-top:10px;}
   .node{border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;transition:all .35s;}
   .node.off{background:rgba(16,185,129,.15);border:1px solid #10b981;color:#bbf7d0;}
   .node.bridge{background:rgba(245,158,11,.15);border:1px solid #f59e0b;color:#fde68a;text-align:center;}
   .node.on{background:rgba(74,108,247,.15);border:1px solid #4A6CF7;color:#bfdbfe;}
-  .node.dim{opacity:.35;}
+  .node.dim{opacity:.8;}
   .node.hot{box-shadow:0 0 0 2px #fff inset;}
   .arrowd{text-align:center;color:var(--c-light);font-size:18px;}
   #state p{margin:6px 0;font-size:14px;line-height:1.6;}
-  #state .k{color:var(--c-primary);font-weight:600;}
+  #state .k{color:#9dc3ff;font-weight:600;}
   #code pre{background:#0f172a;border-radius:8px;padding:12px;font-family:"Courier New",monospace;font-size:12.5px;color:#e2e8f0;line-height:1.7;margin:0;white-space:pre-wrap;}
   #code .hl{background:rgba(74,108,247,.25);display:block;border-left:3px solid var(--c-primary);padding-left:8px;}
   footer{padding:8px 20px;font-size:12px;color:var(--c-light);border-top:1px solid #334155;}
+  #code pre{overflow-wrap:anywhere}
+  #code .hl{display:inline}
+  @media(max-width:620px){
+    .stage{grid-template-columns:1fr;gap:7px;padding:8px}
+    .embed .inline-controls{gap:4px}
+    button{font-size:12px;padding:8px 6px}
+    .panel{padding:9px 11px}
+    .panel h3{margin:0 0 5px;font-size:12px}
+    .panel:nth-child(2){grid-row:auto}
+    .funnel{gap:2px}
+    .tier{grid-template-columns:minmax(0,1fr) 32px 19%;align-items:center;gap:3px;padding:3px 4px;font-size:12px}
+    .track{grid-column:3}
+    .count{text-align:right;padding-right:4px}
+    .flow{gap:2px;margin:0}
+    .node{padding:5px 7px;text-align:center}
+    .arrowd{line-height:13px;font-size:13px}
+    #state h3,#code h3{display:none}
+    #state p{margin:2px 0;font-size:13px;line-height:1.4}
+    #code pre{padding:6px;font-size:12px;line-height:1.5}
+  }
+  button:focus-visible, input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px;}
 </style>
 </head>
 <body>
@@ -79,7 +85,7 @@
     <h3>离线 → 在线 数据通路</h3>
     <div class="flow" id="flow"></div>
   </div>
-  <div class="panel" id="state">
+  <div class="panel" id="state" aria-live="polite" aria-atomic="true">
     <h3>当前阶段状态</h3>
   </div>
   <div class="panel" id="code">
@@ -95,34 +101,79 @@
 if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
 
 const stages = [
-  { focus:"off", title:"① 原始评分数据",
-    desc:"离线起点：MovieLens-1M 的 users / movies / ratings 三张表（约 100 万评分、3883 电影、6040 用户）。",
-    code:["df_movies = pd.read_pickle('movies.pkl')","df_ratings = pd.read_pickle('ratings.pkl')","df_users = pd.read_pickle('users.pkl')","# 离线专属：全量历史"],
-    hl:0 },
-  { focus:"off", title:"② 特征工程",
-    desc:"构造训练样本：类别编码（从 1 起）、滑动窗口序列样本、左填充定长；排序样本定义标签与负采样。",
-    code:["feat = LabelEncoder().fit_transform(x) + 1","samples = sliding_window(ratings)  # 前k→k+1","neg = hard:random = 1:2  # 总 1:3","# 产出训练字典"],
-    hl:0 },
-  { focus:"off", title:"③ 模型训练",
-    desc:"训练 YoutubeDNN 双塔与 DeepFM 排序。YoutubeDNN 返回完整/用户塔/物品塔三模型。",
-    code:["user_model, item_model = train_youtubednn()","ranking_model = train_deepfm()","user_model.save('user_model')","item_model.save('item_model')"],
-    hl:0 },
-  { focus:"off", title:"④ 物品向量预计算",
-    desc:"离线用物品塔预测全量电影向量并归一化，存 item_embeddings.npy —— 在线向量检索的前提。",
-    code:["emb = item_model.predict(all_ids)","emb = emb / norm(emb, axis=1)  # 归一化","np.save('item_embeddings.npy', emb)","# 内积 ≡ 余弦"],
-    hl:0 },
-  { focus:"bridge", title:"⑤ 存储层交接",
-    desc:"离线产出写入共享存储：模型/向量入共享目录，用户画像与行为序列入 Redis（Hash/List + Pipeline），active.json 记版本。",
-    code:["redis.hset('user:{id}:profile', ...)","redis.rpush('user:{id}:history', ...)","shutil.copy('item_embeddings.npy', deploy)","json.dump({'version':'v1'}, 'active.json')"],
-    hl:1 },
-  { focus:"on", title:"⑥ 在线加载资源",
-    desc:"在线服务以单例 + 惰性加载，读 active.json 版本指针决定加载哪版模型/向量/编码器，资源只加载一次。",
-    code:["with open('active.json') as f:","    ver = json.load(f)  # 读指针","user_model = load_model(ver['path'])","emb = np.load('item_embeddings.npy')"],
-    hl:0 },
-  { focus:"on", title:"⑦ 实时推荐服务",
-    desc:"用户请求到达，在线消费离线产出：算用户向量检索、DeepFM 排序、多样性重排，毫秒级返回个性化列表。",
-    code:["user_emb = user_model.predict(features)","scores = user_emb @ emb.T  # 内积","ranked = deepfm.predict(cands)","return rerank(ranked)  # <200ms"],
-    hl:3 }
+  {
+    "focus": "off",
+    "title": "原始评分",
+    "desc": "先定训练截止时间，不能从未评分推断没点。",
+    "code": [
+      "rows = read_ratings()",
+      "cutoff = training_end"
+    ],
+    "hl": 0
+  },
+  {
+    "focus": "off",
+    "title": "生成样本",
+    "desc": "只用更早的记录算历史和均值。每条训练正例最多抽 3 部当时已知的未评电影。",
+    "code": [
+      "samples = list(examples(rows, cutoff))",
+      "vocab = make_vocab(samples)"
+    ],
+    "hl": 0
+  },
+  {
+    "focus": "off",
+    "title": "训练模型",
+    "desc": "用户塔和排序模型将随版本发布。物品塔负责离线导出。",
+    "code": [
+      "user.save(models / \"user.keras\")",
+      "ranker.save(models / \"ranker.keras\")"
+    ],
+    "hl": 0
+  },
+  {
+    "focus": "off",
+    "title": "导出向量",
+    "desc": "归一化向量和原始电影 ID 按相同行序保存。",
+    "code": [
+      "ids, vectors = export_vectors(item, vocab)",
+      "assert len(ids) == len(vectors)"
+    ],
+    "hl": 0
+  },
+  {
+    "focus": "bridge",
+    "title": "写入磁盘",
+    "desc": "先写文件和清单，试载通过后切换指针。此时旧进程仍可能使用 v1。",
+    "code": [
+      "publish(root, \"v2\", models,",
+      "        vocab, ids, vectors)",
+      "read_release(root, \"v2\", load_model)",
+      "activate(root, \"v2\")"
+    ],
+    "hl": 0
+  },
+  {
+    "focus": "on",
+    "title": "验证并切换",
+    "desc": "逐进程复查。若 v2 文件损坏，保留可用的 v1。",
+    "code": [
+      "ok = manager.refresh()",
+      "bundle = manager.snapshot()"
+    ],
+    "hl": 0
+  },
+  {
+    "focus": "on",
+    "title": "处理请求",
+    "desc": "同一次请求只取一份快照。启动时没有任何有效版本，则返回 503。",
+    "code": [
+      "if bundle is None:",
+      "    raise HTTPException(503)",
+      "return serve(bundle)"
+    ],
+    "hl": 0
+  }
 ];
 
 let cur = 0, timer = null;
@@ -159,6 +210,7 @@ function render(){
   stateEl.innerHTML = "<h3>当前阶段状态</h3><p><span class='k'>阶段：</span>"+s.title+"</p><p>"+s.desc+"</p>";
   codePre.innerHTML = s.code.map((l,i)=> i===s.hl ? "<span class='hl'>"+escapeHtml(l)+"</span>" : escapeHtml(l)).join("\n");
   foot.textContent = "步骤 "+(cur+1)+" / "+stages.length+" — "+s.title;
+  document.getElementById("inlineCtrl").dataset.step=(cur+1)+" / "+stages.length;
   parent.postMessage({type:"viz-step", step:cur, id:getParam("vizId")}, "*");
 }
 
@@ -166,22 +218,35 @@ function escapeHtml(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").repla
 function getParam(k){const p=new URLSearchParams(location.search);return p.get(k);}
 function next(){ if(cur<stages.length-1){cur++;render();} else stopAuto(); }
 function prev(){ if(cur>0){cur--;render();} }
-function reset(){ cur=0; render(); }
-function startAuto(){ if(timer) return; timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },1900); }
-function stopAuto(){ if(timer){clearInterval(timer);timer=null;} }
+function reset(){ stopAuto(); cur=0; render(); }
+function setPlayLabel(active){
+  for(const id of ["auto","auto2"]){
+    const button = document.getElementById(id);
+    if(button) button.textContent = active ? "⏸ 暂停" : "⏯ 自动播放";
+  }
+}
+function startAuto(){ if(timer) return; setPlayLabel(true); timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },1900); }
+function stopAuto(){ if(timer){clearInterval(timer);timer=null;} setPlayLabel(false); }
 
-document.getElementById("next").onclick=next;
-document.getElementById("prev").onclick=prev;
+document.getElementById("next").onclick=()=>{ stopAuto(); next(); };
+document.getElementById("prev").onclick=()=>{ stopAuto(); prev(); };
 document.getElementById("reset").onclick=reset;
 document.getElementById("auto").onclick=()=>{ timer?stopAuto():startAuto(); };
 
 // embed 内联按钮复用同一组函数
-document.getElementById("next2")?.addEventListener("click",next);
-document.getElementById("prev2")?.addEventListener("click",prev);
+document.getElementById("next2")?.addEventListener("click",()=>{ stopAuto(); next(); });
+document.getElementById("prev2")?.addEventListener("click",()=>{ stopAuto(); prev(); });
 document.getElementById("reset2")?.addEventListener("click",reset);
 document.getElementById("auto2")?.addEventListener("click",()=>{ timer?stopAuto():startAuto(); });
 
-document.addEventListener("keydown",e=>{ if(e.key==="ArrowRight")next(); if(e.key==="ArrowLeft")prev(); });
+document.addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target instanceof Element && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.preventDefault();
+  stopAuto();
+  if (e.key === "ArrowRight") next(); else prev();
+});
 render();
 </script>
 </body>

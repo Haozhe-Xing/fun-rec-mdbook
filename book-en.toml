@@ -1,6 +1,6 @@
 [book]
-title = "RecSys Auto Research KB"
-description = "From cascading architectures to generative paradigms — a systematic guide to recommender systems"
+title = "Recommender Systems"
+description = "How a saved article becomes a recommendation, from retrieval to ranking and experiments."
 authors = ["Datawhale", "WorkBuddy Rewrite Edition"]
 language = "en"
 src = "src/en"
@@ -13,7 +13,7 @@ create-missing = false
 default-theme = "light"
 preferred-dark-theme = "navy"
 additional-css = ["styles/website.css"]
-additional-js = ["scripts/viz-expand.js", "scripts/in-page-toc.js", "scripts/callouts.js"]
+additional-js = ["scripts/reader.js", "scripts/viz-expand.js", "scripts/in-page-toc.js", "scripts/callouts.js", "scripts/edition.js"]
 
 [output.html.search]
 enable = true
@@ -22,4 +22,7 @@ enable = true
 enable = true
 
 [preprocessor.katex]
+command = "python3 scripts/katex_filter.py"
+output = "mathml"
+no-css = true
 after = ["links"]

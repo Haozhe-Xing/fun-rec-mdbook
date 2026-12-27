@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="485" viewBox="0 0 640 485" role="img" aria-labelledby="title">
+<title id="title">SKAN 4 · 从首次启动开始计时</title>
+<defs>
+<marker id="m0" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#3156cd"/></marker>
+<marker id="m1" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#047857"/></marker>
+<marker id="m2" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#b45309"/></marker>
+<marker id="m3" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#475569"/></marker>
+<marker id="m4" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#b91c1c"/></marker>
+</defs>
+<rect width="640" height="485" fill="#f8fafc" rx="14"/>
+<g font-family="Arial, PingFang SC, sans-serif" text-anchor="middle">
+<text x="320.0" y="32" font-size="21" fill="#475569" font-weight="700">SKAN 4 · 从首次启动开始计时</text>
+<rect x="22.0" y="57" width="184" height="60" rx="10" fill="#edf2ff" stroke="#3156cd" stroke-width="1.5"/>
+<text x="114" y="80.78" font-size="17" fill="#3156cd" font-weight="600">观察窗口 1</text>
+<text x="114" y="104.78" font-size="17" fill="#3156cd" font-weight="500">第 0–2 天</text>
+<path d="M114 117v32" stroke="#3156cd" stroke-width="2.4" fill="none" marker-end="url(#m0)"/>
+<rect x="22.0" y="149" width="184" height="60" rx="10" fill="#fff6e3" stroke="#b45309" stroke-width="1.5"/>
+<text x="114" y="172.78" font-size="17" fill="#b45309" font-weight="600">随机延迟</text>
+<text x="114" y="196.78" font-size="17" fill="#b45309" font-weight="500">24–48 h</text>
+<rect x="228.0" y="57" width="184" height="60" rx="10" fill="#edf2ff" stroke="#3156cd" stroke-width="1.5"/>
+<text x="320" y="80.78" font-size="17" fill="#3156cd" font-weight="600">观察窗口 2</text>
+<text x="320" y="104.78" font-size="17" fill="#3156cd" font-weight="500">第 3–7 天</text>
+<path d="M320 117v32" stroke="#3156cd" stroke-width="2.4" fill="none" marker-end="url(#m0)"/>
+<rect x="228.0" y="149" width="184" height="60" rx="10" fill="#fff6e3" stroke="#b45309" stroke-width="1.5"/>
+<text x="320" y="172.78" font-size="17" fill="#b45309" font-weight="600">随机延迟</text>
+<text x="320" y="196.78" font-size="17" fill="#b45309" font-weight="500">24–144 h</text>
+<rect x="434.0" y="57" width="184" height="60" rx="10" fill="#edf2ff" stroke="#3156cd" stroke-width="1.5"/>
+<text x="526" y="80.78" font-size="17" fill="#3156cd" font-weight="600">观察窗口 3</text>
+<text x="526" y="104.78" font-size="17" fill="#3156cd" font-weight="500">第 8–35 天</text>
+<path d="M526 117v32" stroke="#3156cd" stroke-width="2.4" fill="none" marker-end="url(#m0)"/>
+<rect x="434.0" y="149" width="184" height="60" rx="10" fill="#fff6e3" stroke="#b45309" stroke-width="1.5"/>
+<text x="526" y="172.78" font-size="17" fill="#b45309" font-weight="600">随机延迟</text>
+<text x="526" y="196.78" font-size="17" fill="#b45309" font-weight="500">24–144 h</text>
+<text x="320" y="244" font-size="18" fill="#475569" font-weight="500">窗口结束或提前锁定后开始延迟</text>
+<rect x="95.0" y="268" width="450" height="49" rx="10" fill="#edf2ff" stroke="#3156cd" stroke-width="1.5"/>
+<text x="320" y="298.62" font-size="18" fill="#3156cd" font-weight="600">设备发送安装验证回传</text>
+<path d="M320 317V343H163V370" stroke="#047857" stroke-width="2.4" fill="none" marker-end="url(#m1)"/>
+<rect x="20.0" y="370" width="286" height="64" rx="10" fill="#e6faf2" stroke="#047857" stroke-width="1.5"/>
+<text x="163" y="395.62" font-size="18" fill="#047857" font-weight="600">广告网络</text>
+<text x="163" y="420.62" font-size="18" fill="#047857" font-weight="500">接收回传</text>
+<path d="M320 317V343H477V370" stroke="#b45309" stroke-width="2.4" fill="none" marker-end="url(#m2)" stroke-dasharray="6 4"/>
+<rect x="334.0" y="370" width="286" height="64" rx="10" fill="#fff6e3" stroke="#b45309" stroke-width="1.5"/>
+<text x="477" y="395.62" font-size="18" fill="#b45309" font-weight="600">开发者端点</text>
+<text x="477" y="420.62" font-size="18" fill="#b45309" font-weight="500">可选 · 获胜副本</text>
+<text x="320" y="466" font-size="17" fill="#475569" font-weight="500">Tier 0 只发第一次，无转化值</text>
+</g>
+</svg>

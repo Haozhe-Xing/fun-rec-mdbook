@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~30 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Streaming Index Retrieval
 
-> 📝 **Before You Continue:** It is recommended that you first read the two-tower model in [2.3](./two-tower.md) and multi-interest in [2.4](./sequence-recall.md). This chapter steps outside the "compress history into vectors inside the model" paradigm, instead using the **index structure** itself to preserve full interests and update in real time.
+> It is recommended that you first read the two-tower model in [2.3](./two-tower.md) and multi-interest in [2.4](./sequence-recall.md). This chapter steps outside the "compress history into vectors inside the model" paradigm, instead using the **index structure** itself to preserve full interests and update in real time.
 
 The previous four sections all answer "how to encode users/items into better vectors". But there is an overlooked problem: **models learning online tend to fit recent samples, gradually forgetting long-term, long-tail interests**; meanwhile, traditional vector indexes require periodic rebuilds and cannot keep up with fast-moving content platforms.
 
@@ -50,7 +49,7 @@ $$L = \sum_p \sum_{\boldsymbol{A}\in\{\boldsymbol{x},\boldsymbol{e}^1_{\hat{j}},
 
 Cluster centroids are updated with **exponential moving average (EMA)** (weighted average of member item embeddings), smoothly adapting to distribution shifts. Because long-term behavior sequences are used simultaneously, recent and early items are treated equally — **temporally unbiased**, never over-favoring recent samples.
 
-### 🧠 Mental Model: Ballot Boxes for Interests
+### Ballot Boxes for Interests
 
 > Think of each cluster as a ballot box, and the user's historical behaviors as votes cast into the corresponding boxes. As long as the user once acted on that kind of content, the count in the box is non-zero — it can never be "forgotten". Trinity merely counts the votes per box and decides which interests to awaken by vote count. Compressing into a single model vector is like crumpling all the votes into one ball, drowning out the rare ones.
 
@@ -68,7 +67,7 @@ Trinity accordingly designs three complementary retrievers:
 
 Multi-vector methods like MIND also capture diverse interests, but have flaws: different heads may redundantly retrieve popular content (efficiency drops as heads grow), semantics are unclear and hard to control, and extending to long-tail/long-term is hard. Trinity assigns items **exclusively** to clusters, so adding interest topics costs only linear overhead; each cluster has clear semantics (education/travel/tech), and the histogram **never forgets** — as long as relevant behavior exists in history, the corresponding count is non-zero.
 
-> **Analysis:** Trinity explicitly preserves full interests with statistical histograms, curing interest amnesia, with interpretable semantics and easy control; the cost is maintaining two-level cluster centroids with EMA updates, making index construction more complex than a single-vector two-tower. It represents the "organization outside the index" route.
+> Trinity explicitly preserves full interests with statistical histograms, curing interest amnesia, with interpretable semantics and easy control; the cost is maintaining two-level cluster centroids with EMA updates, making index construction more complex than a single-vector two-tower. It represents the "organization outside the index" route.
 
 ---
 
@@ -112,13 +111,13 @@ At serving time, the item embedding is decomposed into a personalization part an
 
 $$\text{score} = \boldsymbol{u}^T\cdot Q(\boldsymbol{v}_{emb}) + v_{bias}$$
 
-$v_{bias}$ is a global popularity bias, while $Q(\boldsymbol{v}_{emb})$ carries the personalized matching. Clusters stay "grouped by semantics" without being skewed by popularity, and within each cluster $v_{bias}$ provides the initial ranking. Use **max-heap K-way merge sort**: first rank at the cluster level by $\boldsymbol{u}^T Q(\boldsymbol{v}_{emb})$, then rank within each cluster by $v_{bias}$, guaranteeing every cluster a chance to contribute candidates.
+Items in one cluster share the personalized score $\boldsymbol u^T Q(v)$. Sort each list by decreasing popularity bias $v_{bias}$. Put the head of each nonempty list in a **max heap** keyed by the sum of both scores. After each pop, push the next item from that list. Stop at K distinct items or an empty heap.
 
-> **Analysis:** Streaming VQ keeps the index adapting to distributions in real time, repairable and balanced, with merge sort at serving time guaranteeing candidate diversity; the cost is real-time mapping writes to the parameter server + EMA maintenance, a heavier engineering pipeline than a static index. It complements Trinity: Trinity handles "interests never forgotten", Streaming VQ handles "the index never goes stale".
+> With scores 9 and 8 in one cluster and 7 in another, both winners come from the first cluster. Streaming VQ adapts the index at the cost of live mapping updates and EMA maintenance. Trinity uses histograms to preserve past interests.
 
 ---
 
-## ⚠️ Common Mistakes in 2.5
+## Common mistakes in 2.5
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -132,16 +131,16 @@ $v_{bias}$ is a global popularity bias, while $Q(\boldsymbol{v}_{emb})$ carries 
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
 | Interest amnesia | Online learning forgets sparse long-tail interests | Motivates organization outside the index |
 | Trinity histogram | Behaviors → cluster-count histogram → three retrievers | Explicitly preserves full interests, never forgets |
 | Streaming VQ | L_aux replaces L_sim + real-time EMA updates | Index adapts in real time, repairable |
-| Merge sort | score=uᵀQ(v)+v_bias, K-way merge | Guarantees candidate diversity and balance |
+| Heap merge | Personalized score + popularity bias | All lists compete on total score |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Trinity and MIND both address "diverse interests" — what is the fundamental difference?**
 > A: MIND is **inside the model** with multiple interest vectors (online learning easily forgets sparse interests); Trinity is **outside the index** with statistical histograms explicitly preserving per-cluster counts — naturally never forgetting, with interpretable semantics and easy control.
@@ -150,9 +149,9 @@ $v_{bias}$ is a global popularity bias, while $Q(\boldsymbol{v}_{emb})$ carries 
 > A: L_sim locks items into old assignments "close to current centroids", blocking clusters from changing dynamically as data drifts; L_aux lets item vectors update independently first, then L_ind adjusts centroids — achieving "items-first" adaptation.
 
 **Q3: What does merge sort do at serving time?**
-> A: It splits the score into "cluster-level personalization + within-cluster popularity", using K-way merge to give every cluster a chance to contribute candidates, preventing popular clusters from monopolizing and guaranteeing retrieval diversity.
+> Each nonempty list competes. For a minimum of one item per source, assign duplicates to a single source by priority before reserving slots. Release quotas for empty lists. If K is smaller than the number of remaining sources, specify which sources take priority.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **2.4 (Sequential Retrieval)** is the "multi-vector inside the model" route, complementary to this chapter's "statistics outside the index"; the two can be combined.
 - **2.3 (Two-Tower)** the index step of Streaming VQ is exactly two-tower + quantization, carrying forward its vector outputs.
@@ -162,16 +161,12 @@ $v_{bias}$ is a global popularity bias, while $Q(\boldsymbol{v}_{emb})$ carries 
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 2.5.1 — Reading the Histogram** 🟢 Easy
 
 Trinity converts a user's behavior sequence into a primary cluster histogram with descending counts $[50,20,20,4,2,0,0,0]$, corresponding to cluster indices $[10,33,100,91,62,21,5,83]$. Identify which clusters correspond to the dominant interest, diverse interests, and exploratory interests.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Stratify by count.
 
@@ -193,7 +188,7 @@ Trinity converts a user's behavior sequence into a primary cluster histogram wit
 Streaming VQ quantization formula: $k^*_o=\arg\min_k\lVert\boldsymbol{e}^k-\boldsymbol{v}_o\rVert^2$. Given item $o$ with vector $\boldsymbol{v}_o=[1,0]$ and three cluster centroids $\boldsymbol{e}^1=[0,0]$, $\boldsymbol{e}^2=[1,1]$, $\boldsymbol{e}^3=[1,0]$. Find $k^*_o$.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Compute squared distances to each centroid.
 
@@ -216,7 +211,7 @@ The minimum is 0 → $k^*_o = 3$.
 A user's long-term behavior contains lots of "classical music", but the last 3 months include only popular "variety shows". An online-learning model gradually forgets the classical music interest. Explain: (a) why a two-tower single vector forgets; (b) why a Trinity histogram does not.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Compare how the two representations retain information.
 
@@ -237,7 +232,7 @@ A user's long-term behavior contains lots of "classical music", but the last 3 m
 Streaming VQ serving score: $\text{score}=\boldsymbol{u}^T Q(\boldsymbol{v}_{emb})+v_{bias}$. Given the inner product of the user vector with an item's quantized vector as 0.6, and the item's popularity bias $v_{bias}=0.3$, compute the total score. Also explain: if two items have inner products 0.6 and 0.4 but $v_{bias}$ values 0.1 and 0.5, how does merge sort use these two terms at the "cluster level" and "within cluster" respectively.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Substitute and explain the two-level ranking.
 
@@ -245,11 +240,12 @@ Total score $=0.6+0.3=0.9$.
 
 Two items: A (inner product 0.6, bias 0.1) → 0.7; B (inner product 0.4, bias 0.5) → 0.9.
 
-**Answer:** Merge sort first ranks at the **cluster level** by the personalization term $\boldsymbol{u}^T Q(v)$ (selecting clusters that best match the user's personalization), then ranks **within each cluster** by $v_{bias}$. This way clusters stay "grouped by semantics" (not skewed by popularity bias), while within clusters the global popularity provides the initial ranking. B, weak in personalization but high in popularity, ranks high within its cluster; A, strong in personalization, wins in another cluster-level ranking — every cluster gets a chance to contribute, guaranteeing diversity.
+**Answer** The personalized term sets each cluster’s baseline. Bias orders items within it. If A and B head their lists, B wins 0.9 to 0.7. Compare A with the next item from B’s list.
 
 **Key points:**
 - The decomposition decouples "semantic grouping" from "popularity".
-- K-way merge guarantees candidates cover multiple clusters in balance.
+- Even round-robin can miss a source. Take one turn per list in order from A `[1,2]`, B `[1,3]`, C `[4,5]`. Skip duplicates without retrying that turn. The first three results are `[1,4,2]`, so B’s unique item 3 misses out.
+- Now assign duplicates by priority A, B, C and reserve one slot per nonempty source in that order. Item 1 belongs to A. Three slots give `[1,3,4]`. Two slots give `[1,3]`, leaving C out. If B is empty and there are three slots, take `[1,4]` first and give the spare slot to the highest-scoring remaining item.
 
 </details>
 
@@ -260,7 +256,7 @@ Two items: A (inner product 0.6, bias 0.1) → 0.7; B (inner product 0.4, bias 0
 A short-video platform's trends churn every minute, with an enormous long tail and drifting user interests. In about 150 words, explain how to **combine** Trinity (histogram multi-retriever) and Streaming VQ (real-time quantization index) to build retrieval: what each compensates for, how the index is maintained in real time, and why this beats a pure two-tower for this scenario.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Trinity's three histogram retrievers explicitly preserve diverse/long-tail/long-term interests, curing two-tower forgetting; Streaming VQ uses L_aux+EMA to let the cluster index adapt to trend churn in real time, repairable and balanced. Item mappings are written to the parameter server in real time; two-tower-produced vectors enter the index via quantization. Better than a pure two-tower because: the long tail isn't drowned, trends don't go stale, and the index follows distribution drift without periodic rebuilds.
 

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>扩散模型前向/反向过程 · 步进演示</title>
+<title>Diffusion step by step</title>
 <style>
   :root{
     --c-bg:#0f172a; --c-panel:#1e293b; --c-primary:#4A6CF7; --c-success:#10b981;
@@ -49,38 +49,39 @@
   #code pre{background:#0f172a;border-radius:8px;padding:12px;font-family:"Courier New",monospace;font-size:12.5px;color:#e2e8f0;line-height:1.7;margin:0;white-space:pre-wrap;}
   #code .hl{background:rgba(74,108,247,.25);display:block;border-left:3px solid var(--c-primary);padding-left:8px;}
   footer{padding:8px 20px;font-size:12px;color:var(--c-light);border-top:1px solid #334155;}
+  button:focus-visible, input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px;}
 </style>
 </head>
 <body>
 <header>
-  <h1>🌫️ 扩散模型：前向加噪 → 反向去噪（以用户交互向量为例）</h1>
+  <h1>Adding and removing noise from a reading history</h1>
   <div class="controls">
-    <button id="prev" class="sec">◀ 上一步</button>
-    <button id="next">下一步 ▶</button>
-    <button id="auto" class="sec">⏯ 自动播放</button>
-    <button id="reset" class="sec">↺ 重置</button>
+    <button id="prev" class="sec">◀ Back</button>
+    <button id="next">Next ▶</button>
+    <button id="auto" class="sec">⏯ Play</button>
+    <button id="reset" class="sec">↺ Reset</button>
   </div>
 </header>
 
 <div class="stage">
    <div class="inline-controls" id="inlineCtrl">
-      <button id="prev2" class="sec">◀ 上一步</button>
-      <button id="next2">下一步 ▶</button>
-      <button id="auto2" class="sec">⏯ 自动播放</button>
-      <button id="reset2" class="sec">↺ 重置</button>
+      <button id="prev2" class="sec">◀ Back</button>
+      <button id="next2">Next ▶</button>
+      <button id="auto2" class="sec">⏯ Play</button>
+      <button id="reset2" class="sec">↺ Reset</button>
     </div>
   
  <div class="panel">
-    <h3>交互向量可视化（8×8 信号格）</h3>
+    <h3>Interaction vector · 8 × 8 grid</h3>
     <div id="grid"></div>
     <div id="bar"></div>
-    <div id="barcap" style="text-align:center;font-size:12px;color:var(--c-light);">信号强度</div>
+    <div id="barcap" style="text-align:center;font-size:12px;color:var(--c-light);">Signal strength</div>
   </div>
-  <div class="panel" id="state">
-    <h3>当前阶段状态</h3>
+  <div class="panel" id="state" aria-live="polite" aria-atomic="true">
+    <h3>Current state</h3>
   </div>
   <div class="panel" id="code">
-    <h3>公式 / 机制</h3>
+    <h3>How it works</h3>
     <pre id="codepre"></pre>
   </div>
 </div>
@@ -105,24 +106,24 @@ function noiseAt(r,c,seed){
 function lerp(a,b,t){return a+(b-a)*t;}
 
 const stages = [
-  { name:"① x₀ 原始交互向量", ratio:0.0, dir:"fwd",
-    desc:"干净的「用户-物品」交互向量。1 表示该用户与对应物品有交互，是推荐要恢复/预测的目标信号。",
-    code:["# 前向扩散起点","x0 = user_item_interaction","# 信号清晰, 含协同结构","# 推荐目标: 恢复 x0 并排序"] },
-  { name:"② xₜ 轻加噪 (t 小)", ratio:0.3, dir:"fwd",
-    desc:"前向过程按 q(xₜ|xₜ₋₁) 加入少量高斯噪声。信号主体仍在，但已有噪声扰动——对应 βₜ 较小的早期步。",
-    code:["# 单步加噪","x_t ~ N(√αₜ x_{t-1}, βₜ I)","# αₜ=1-βₜ, 噪声仍弱","# 信号主导"] },
-  { name:"③ xₜ 重加噪 (t 中)", ratio:0.65, dir:"fwd",
-    desc:"随 t 增大，噪声占比上升。交互结构变得模糊，但仍有可辨识的残影。任意 t 可由 x₀ 直接采样。",
-    code:["# 任意 t 直接采样(重参数化)","x_t = √ᾱₜ·x0 + √(1-ᾱₜ)·ε","ε ~ N(0, I)","# ᾱₜ = ∏αᵢ, 噪声渐强"] },
-  { name:"④ x_T 近纯高斯噪声", ratio:1.0, dir:"fwd",
-    desc:"T 步后信号几乎完全被噪声淹没，x_T ≈ N(0,I)。推荐特殊设计会用噪声尺度 s 限制最大强度，保留部分个性化。",
-    code:["# 前向终点","x_T ≈ N(0, I)  # 推荐中受 s 限制","# 反向去噪的起点","# 也可从 x_T' (T'<T) 出发"] },
-  { name:"⑤ 反向去噪 xₜ→xₜ₋₁", ratio:0.4, dir:"rev",
-    desc:"训练好的去噪网络 p_θ(xₜ₋₁|xₜ) 逐步去除噪声、恢复信号。每步由均值 μ_θ 与（可选）随机 z 决定。",
-    code:["# 反向一步(以 ε-pred 为例)","x_{t-1} = 1/√(1-βₜ) (x_t -","    βₜ/√(1-ᾱₜ) ε_θ(x_t,t)) + σₜ z","# 学的是 去噪 而非 加噪"] },
-  { name:"⑥ x₀ 恢复的交互向量", ratio:0.0, dir:"rev",
-    desc:"完成 T 步反向去噪，得到恢复的 x₀——在推荐中即预测的交互分数，用作排序推荐。推荐常选用 x₀-prediction 直接输出。",
-    code:["# 反向终点 = 生成样本","x0_hat = x0_prediction(x_t, t)","# 排序: score = x0_hat","# 比 ε-pred 更贴合推荐"] }
+  { name:"① The initial vector x₀", ratio:0.0, dir:"fwd",
+    desc:"A 1 marks an item this user interacted with. Look at the pattern now so you can compare it with the noisy versions.",
+    code:["# Start the forward process","x0 = user_item_interaction","# Interaction structure is clear","# Estimate x0 and rank items"] },
+  { name:"② A little noise", ratio:0.3, dir:"fwd",
+    desc:"One forward step adds Gaussian noise. With a small early variance βₜ, most of the original pattern remains visible.",
+    code:["# One noise step","x_t ~ N(√αₜ x_{t-1}, βₜ I)","# αₜ = 1 − βₜ","# The signal dominates"] },
+  { name:"③ More noise", ratio:0.65, dir:"fwd",
+    desc:"The structure gets harder to see. We can sample this state directly from x₀ without calculating every intermediate step.",
+    code:["# Sample at any time t","x_t = √ᾱₜ·x0 + √(1-ᾱₜ)·ε","ε ~ N(0, I)","# ᾱₜ = ∏αᵢ"] },
+  { name:"④ Almost pure noise", ratio:1.0, dir:"fwd",
+    desc:"A long schedule can wash out almost all the signal. Some recommenders limit the noise scale to preserve part of the user history.",
+    code:["# End of forward diffusion","x_T ≈ N(0, I)  # full noise","# Begin denoising","# Or start earlier"] },
+  { name:"⑤ One step back", ratio:0.4, dir:"rev",
+    desc:"A trained network estimates a less noisy sample. Its predicted mean and an optional random term determine the next step. This visualisation illustrates the process.",
+    code:["# Predict the noise","x_{t-1} = 1/√(1-βₜ) (x_t -","    βₜ/√(1-ᾱₜ) ε_θ(x_t,t)) + σₜ z","# Learn to remove noise"] },
+  { name:"⑥ Reconstruct the scores", ratio:0.0, dir:"rev",
+    desc:"Use the estimated clean vector to rank items. The demo illustrates a restored pattern. Real model predictions can differ from the original vector.",
+    code:["# Final estimate","x0_hat = x0_prediction(x_t, t)","# Rank by x0_hat","# Predict scores directly"] }
 ];
 
 let cur = 0, timer = null;
@@ -158,31 +159,44 @@ function renderGrid(ratio){
 function render(){
   const s = stages[cur];
   renderGrid(s.ratio);
-  stateEl.innerHTML = "<h3>当前阶段状态</h3><p><span class='k'>阶段：</span>"+s.name+"</p><p>"+s.desc+"</p>";
+  stateEl.innerHTML = "<h3>Current state</h3><p><span class='k'>Stage </span>"+s.name+"</p><p>"+s.desc+"</p>";
   codePre.innerHTML = s.code.map((l,i)=> i===0 ? "<span class='hl'>"+escapeHtml(l)+"</span>" : escapeHtml(l)).join("\n");
-  foot.textContent = "步骤 "+(cur+1)+" / "+stages.length+" — "+s.name+"  ["+(s.dir==="fwd"?"前向加噪":"反向去噪")+"]";
+  foot.textContent = "Step "+(cur+1)+" / "+stages.length+" — "+s.name+"  ["+(s.dir==="fwd"?"Add noise":"Denoise")+"]";
   parent.postMessage({type:"viz-step", step:cur, id:getParam("vizId")}, "*");
 }
 function escapeHtml(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function getParam(k){const p=new URLSearchParams(location.search);return p.get(k);}
 function next(){ if(cur<stages.length-1){cur++;render();} else stopAuto(); }
 function prev(){ if(cur>0){cur--;render();} }
-function reset(){ cur=0; render(); }
-function startAuto(){ if(timer) return; timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },1800); }
-function stopAuto(){ if(timer){clearInterval(timer);timer=null;} }
+function reset(){ stopAuto(); cur=0; render(); }
+function setPlayLabel(active){
+  for(const id of ["auto","auto2"]){
+    const button = document.getElementById(id);
+    if(button) button.textContent = active ? "⏸ Pause" : "⏯ Play";
+  }
+}
+function startAuto(){ if(timer) return; setPlayLabel(true); timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },1800); }
+function stopAuto(){ if(timer){clearInterval(timer);timer=null;} setPlayLabel(false); }
 
-document.getElementById("next").onclick=next;
-document.getElementById("prev").onclick=prev;
+document.getElementById("next").onclick=()=>{ stopAuto(); next(); };
+document.getElementById("prev").onclick=()=>{ stopAuto(); prev(); };
 document.getElementById("reset").onclick=reset;
 document.getElementById("auto").onclick=()=>{ timer?stopAuto():startAuto(); };
 
 // embed 内联按钮复用同一组函数
-document.getElementById("next2")?.addEventListener("click",next);
-document.getElementById("prev2")?.addEventListener("click",prev);
+document.getElementById("next2")?.addEventListener("click",()=>{ stopAuto(); next(); });
+document.getElementById("prev2")?.addEventListener("click",()=>{ stopAuto(); prev(); });
 document.getElementById("reset2")?.addEventListener("click",reset);
 document.getElementById("auto2")?.addEventListener("click",()=>{ timer?stopAuto():startAuto(); });
 
-document.addEventListener("keydown",e=>{ if(e.key==="ArrowRight")next(); if(e.key==="ArrowLeft")prev(); });
+document.addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target instanceof Element && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.preventDefault();
+  stopAuto();
+  if (e.key === "ArrowRight") next(); else prev();
+});
 render();
 </script>
 </body>

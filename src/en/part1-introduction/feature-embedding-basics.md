@@ -1,16 +1,15 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~65 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Feature and Embedding Basics
 
-> 📝 **Before You Continue:** Please first read the user—item—context triple in [1.1](./recommender-system-basics.md) and the technology map in [1.2](./book-overview.md). You need to be able to read basic C++ and know that a hash function can map a string to an integer deterministically; no machine learning background is required.
+> Please first read the user—item—context triple in [1.1](./recommender-system-basics.md) and the technology map in [1.2](./book-overview.md). You need to be able to read basic C++ and know that a hash function can map a string to an integer deterministically; no machine learning background is required.
 
 What a recommender system ultimately processes is not an abstract "user interest," but a set of concrete fields: `gender=male`, `city=Beijing`, `ad_id=10001`, `estimated_ctr=0.073`. Business code understands these fields, but a neural network only accepts numeric tensors. A bridge is missing between the two.
 
-That bridge is **feature processing**. It turns raw business fields into `slotId + featureSign + value`, and the model service then looks up the meaningless IDs to obtain learnable **Embedding vectors**. This pipeline looks like nothing more than a data-format conversion, yet it determines what the model can see, how it generalizes, and whether training and online serving stay consistent.
+That bridge is **feature processing**. It turns raw business fields into `slot_id + feature_sign + value`, and the model service then looks up the meaningless IDs to obtain learnable **Embedding vectors**. This pipeline looks like nothing more than a data-format conversion, yet it determines what the model can see, how it generalizes, and whether training and online serving stay consistent.
 
 ---
 
@@ -31,18 +30,23 @@ All of this model-usable information is collectively called a **feature**. But r
 
 The figure above shows the full division of responsibilities: the business service generates features, while the model service looks up Embeddings, combines features, and performs the network computation. The two are connected by a stable feature protocol.
 
-> 💡 **Key Insight:** Feature processing is not just "turning things into numbers." It must simultaneously preserve **categorical identity, numeric magnitude, and engineering stability**, while ensuring that offline training and online prediction see the same representation.
+> Feature processing is not just "turning things into numbers." It must simultaneously preserve **categorical identity, numeric magnitude, and engineering stability**, while ensuring that offline training and online prediction see the same representation.
 
 ---
 
-## 1.3.1 The Triple: `slotId / featureSign / value`
+## 1.3.1 The Triple: `slot_id / feature_sign / value`
 
 Industrial systems typically organize a feature as the following record:
 
 ```cpp
+#include <cstdint>
+#include <string>
+
+enum Slot : uint32_t { SEX = 1, AD_ETR_DENSE = 2 };
+static uint64_t gen_feasign_string(uint64_t, const std::string&);
 struct FeatureInfo {
-  int slotId;              // which field or feature group this feature belongs to
-  int64_t featureSign;     // lookup key for the specific value
+  uint32_t slot_id;
+  uint64_t feature_sign;
   float value;             // numeric value or weight
 };
 ```
@@ -51,16 +55,16 @@ Each of the three fields manages one thing:
 
 | Field | Meaning | Library Analogy |
 |------|------|------------|
-| `slotId` | What type of feature this is | Which shelf |
-| `featureSign` | The ID of this specific value | The index number of a book on that shelf |
+| `slot_id` | What type of feature this is | Which shelf |
+| `feature_sign` | The ID of this specific value | The index number of a book on that shelf |
 | `value` | The numeric value or weight for this occurrence | How strongly the book is used this time |
 
 For example, when the user's gender is male, it can be expressed as:
 
 ```cpp
 FeatureInfo sex_feature{
-  .slotId = SEX,
-  .featureSign = gen_feasign_string(SEX, "male"),
+  .slot_id = SEX,
+  .feature_sign = gen_feasign_string(SEX, "male"),
   .value = 1.0F
 };
 ```
@@ -71,34 +75,43 @@ Continuous features divide the labor differently. If the estimated click-through
 
 ```cpp
 FeatureInfo ctr_feature{
-  .slotId = AD_ETR_DENSE,
-  .featureSign = 1,
+  .slot_id = AD_ETR_DENSE,
+  .feature_sign = 1,
   .value = 0.073F
 };
 ```
 
-Here `featureSign=1` is just a fixed placeholder; the real information lives in `value`. Keep this contrast in mind:
+Here `feature_sign=1` is just a fixed placeholder; the real information lives in `value`. Keep this contrast in mind:
 
-| Feature Representation | What Goes in `featureSign` | What Goes in `value` | Where the Information Lives |
+| Feature Representation | What Goes in `feature_sign` | What Goes in `value` | Where the Information Lives |
 |----------|----------------------|----------------|------------------|
-| Sparse / bucketed | The ID of the category or bucket | Usually `1.0` | `featureSign` |
+| Sparse / bucketed | The ID of the category or bucket | Usually `1.0` | `feature_sign` |
 | Dense continuous | A fixed key, commonly `1` | The true normalized value | `value` |
 
-> ⚠️ **Warning:** `featureSign` should be treated as an opaque 64-bit key. If it is generated as `uint64_t` and then stored in an `int64_t`, values with the highest bit set will appear negative under common two's-complement implementations. As long as downstream lookups use the same bit pattern, this is usually harmless — but never perform magnitude comparisons, `abs()`, or signed modulo on it.
+> Use `uint64_t` throughout generation, storage and lookup. Designated initializers require C++20. List initialization cannot narrow a runtime unsigned key to `int64_t`. Slot `0x80000000u` and value 7 must look up `0x8000000000000007ULL`. Never take the absolute value of a key.
 
 ---
 
-## 1.3.2 How `featureSign` Is Generated
+## 1.3.2 How `feature_sign` Is Generated
 
-One common design places `slotId` in the high 32 bits and the ID of the specific value in the low 32 bits:
+One common design places `slot_id` in the high 32 bits and the ID of the specific value in the low 32 bits:
 
-![The high/low 32-bit layout of featureSign](../images/part1-feature-sign-layout.svg)
+![The high/low 32-bit layout of feature_sign](../images/part1-feature-sign-layout.svg)
 
-This way, even if the low-bit IDs of two fields happen to coincide, as long as their `slotId`s differ, the final keys still differ.
+This way, even if the low-bit IDs of two fields happen to coincide, as long as their `slot_id`s differ, the final keys still differ.
 
 ### String Values: Hash First, Then Combine
 
+This simple byte hash illustrates the interface. Use identical byte encodings and algorithms offline and online. Compile the later eCPM example separately.
+
 ```cpp
+static uint32_t gen_hash_new(const char* data, std::size_t size) {
+  uint32_t h = 0;
+  for (std::size_t i = 0; i < size; ++i)
+    h = h * 31u + static_cast<unsigned char>(data[i]);
+  return h;
+}
+
 static uint64_t gen_feasign_string(
     uint64_t slot_id,
     const std::string& value) {
@@ -116,7 +129,7 @@ This code works in three steps:
 
 For example, even if the low-bit hashes of `SEX=male` and `AGE_BUCKET=20` both equal `111`, the final keys remain `[SEX][111]` and `[AGE_BUCKET][111]` respectively. **Slot segmentation isolates different fields from each other.**
 
-> 💡 **Key Insight:** `featureSign` works like "class number + student number." The student number only distinguishes students within a class; the class number in the high bits keeps identical student numbers from different classes from colliding.
+> `feature_sign` works like "class number + student number." The student number only distinguishes students within a class; the class number in the high bits keeps identical student numbers from different classes from colliding.
 
 ### Integer Values: Encode Directly When Possible, Skip the Hash
 
@@ -157,13 +170,13 @@ After two distinct values collide, they share one Embedding, and the model can n
 
 This is the most easily confused — and most critical — point of the chapter:
 
-> 💡 **Key Insight:** **`featureSign` is the key for looking up an Embedding; it is not the Embedding itself.** It is responsible for stably indicating "which category this is," but not for expressing how this category relates to other categories.
+> **`feature_sign` is the key for looking up an Embedding; it is not the Embedding itself.** It is responsible for stably indicating "which category this is," but not for expressing how this category relates to other categories.
 
 The difference between the two:
 
 | Object | Example | Trained? | Essence |
 |------|------|----------|------|
-| `featureSign` | `500111` | No | A stable, discrete index key |
+| `feature_sign` | `500111` | No | A stable, discrete index key |
 | Embedding | `[0.12, -0.03, 0.88, 0.21]` | Yes | Vector parameters learned by the model from data |
 | Embedding Table | `key → vector` | Yes | A parameter table that stores and updates vectors by key |
 
@@ -183,16 +196,16 @@ The Embedding layer can be viewed as a large matrix $E \in \mathbb{R}^{N \times 
 
 $$\underbrace{[0,\ldots,1,\ldots,0]}_{N\text{-dim One-Hot}} E = E_i \in \mathbb{R}^{d}$$
 
-So in practice you never actually construct the One-Hot. Just pass in the `featureSign` of the category and directly look up $E_i$. This saves computation and lets the model, through training, pull categories with similar behavior into nearby regions of the vector space.
+So in practice you never actually construct the One-Hot. Just pass in the `feature_sign` of the category and directly look up $E_i$. This saves computation and lets the model, through training, pull categories with similar behavior into nearby regions of the vector space.
 
-### Why You Can't Use `featureSign` Directly as an Embedding
+### Why You Can't Use `feature_sign` Directly as an Embedding
 
 Suppose there are three ads:
 
 ```text
-Sneaker ad    -> featureSign = 105
-Basketball ad -> featureSign = 980001
-Baby formula  -> featureSign = 106
+Sneaker ad    -> feature_sign = 105
+Basketball ad -> feature_sign = 980001
+Baby formula  -> feature_sign = 106
 ```
 
 If the sign were used directly as a scalar input, the model would be handed absurd geometric relationships: the distance between sneakers `105` and baby formula `106` is only 1, while the semantically closer basketball ad `980001` is nearly a million away. This distance is determined entirely by chance of numbering or hashing, and represents nothing about behavioral similarity.
@@ -210,7 +223,7 @@ An Embedding instead provides a set of **trainable parameters** for each key. If
 
 ### A Complete Lookup
 
-Suppose `SEX=male` generates `featureSign=500111`, and the Embedding table currently stores:
+Suppose `SEX=male` generates `feature_sign=500111`, and the Embedding table currently stores:
 
 ```text
 E[500111] = [ 0.12, -0.03, 0.45]
@@ -222,13 +235,13 @@ During the forward pass, the model uses `500111` to look up the first row `[0.12
 This shows the strict separation of responsibilities:
 
 ```text
-featureSign: stably locates parameters; unchanged before and after training
+feature_sign: stably locates parameters; unchanged before and after training
 Embedding:   carries learnable semantics; continuously updated during training
 ```
 
 ### Why the Same Value Shares One Embedding
 
-Two users who both have `SEX=male` generate the same `featureSign` and therefore look up the same Embedding. This does not make the two users indistinguishable, because the model sees a combination of many slots:
+Two users who both have `SEX=male` generate the same `feature_sign` and therefore look up the same Embedding. This does not make the two users indistinguishable, because the model sees a combination of many slots:
 
 | User | Gender | Age Bucket | City | GUID |
 |------|------|--------|------|------|
@@ -254,18 +267,18 @@ The larger the dimension, the stronger the representational capacity, but the hi
 
 ## 1.3.4 How Sparse and Dense Features Are Encoded
 
-Both sparse and dense features fit into `slotId + featureSign + value`, but the field that "actually carries the information" is completely different on the two paths:
+Both sparse and dense features fit into `slot_id + feature_sign + value`, but the field that "actually carries the information" is completely different on the two paths:
 
 ![The two encoding paths for sparse and dense features](../images/part1-sparse-dense-encoding.svg)
 
-A sparse feature uses `featureSign` to select "which row of parameters"; a dense feature usually fixes the sign and uses `value` to determine "how much to scale the same set of parameters."
+A sparse feature uses `feature_sign` to select "which row of parameters"; a dense feature usually fixes the sign and uses `value` to determine "how much to scale the same set of parameters."
 
 | Aspect | Sparse Features (Categorical) | Dense Features (Continuous / Numerical) |
 |--------|---------------------------------|--------------------------------------|
 | Question answered | Which category is it? | Exactly how much? |
 | Typical values | Beijing, male, ad 10001, network type 4 | CTR 0.073, duration 3600 seconds, amount 57 yuan |
 | Arithmetic relations | Magnitude and distance usually meaningless | Addition/subtraction, magnitude, and differences usually meaningful |
-| Location of information | `featureSign` | `value` |
+| Location of information | `feature_sign` | `value` |
 | Typical model handling | Look up Embedding by sign | Fed in directly or projected into a vector |
 
 ### Sparse Features: Encoding "Which Category"
@@ -275,17 +288,17 @@ A sparse feature uses `featureSign` to select "which row of parameters"; a dense
 A sparse feature typically goes through five steps:
 
 1. **Normalize the raw value.** Unify encoding, casing, whitespace, and missing values — for example, map an empty city to `__UNKNOWN__`.
-2. **Choose the slot.** `CITY`, `SEX`, and `AD_ID` each have their own `slotId`.
+2. **Choose the slot.** `CITY`, `SEX`, and `AD_ID` each have their own `slot_id`.
 3. **Generate the sign.** Strings are hashed first; small integers can be encoded directly into the low 32 bits.
 4. **Set the weight.** Single-valued categories usually use `value=1.0`.
 5. **Look up the Embedding.** The model uses the sign to select one row in the parameter table.
 
 #### Example 1: String Category `SEX=male`
 
-Suppose `SEX` has `slotId=12`, and assume `hash("male")=0x3A91F20B`. Then:
+Suppose `SEX` has `slot_id=12`, and assume `hash("male")=0x3A91F20B`. Then:
 
 ```text
-High 32 bits: slotId = 12       -> 0x0000000C00000000
+High 32 bits: slot_id = 12       -> 0x0000000C00000000
 Low 32 bits:  hash("male")      -> 0x000000003A91F20B
 Final sign                      -> 0x0000000C3A91F20B
 ```
@@ -351,7 +364,7 @@ After looking up the three Embeddings, the model usually applies `sum`, `mean`, 
 Dense features have two common implementations across frameworks:
 
 1. **Direct scalar input.** Concatenate the normalized $x$ with other vectors and feed it into the MLP.
-2. **Unified slot protocol.** Use a fixed `featureSign=1` to look up a parameter vector $W$, and output $xW$.
+2. **Unified slot protocol.** Use a fixed `feature_sign=1` to look up a parameter vector $W$, and output $xW$.
 
 This chapter's engineering uses the second. It is mathematically equivalent to projecting a one-dimensional scalar into $d$ dimensions through a bias-free linear layer:
 
@@ -361,7 +374,7 @@ A dense feature typically goes through four steps:
 
 1. **Validate and fall back.** Handle missing values, `NaN`, `inf`, and illegal negatives.
 2. **Transform and normalize.** Depending on the distribution, use it directly, `log1p`, Min-Max, Z-Score, or quantile transformation.
-3. **Fix the sign.** The slot uniformly uses `featureSign=1`, meaning only one set of projection parameters is needed.
+3. **Fix the sign.** The slot uniformly uses `feature_sign=1`, meaning only one set of projection parameters is needed.
 4. **Put the number into value.** `value=x`; the model computes `x × E[1]`.
 
 #### Example 1: Already-Normalized `CTR=0.073`
@@ -480,7 +493,7 @@ uint32_t safe_cut_bucket(
 
 | Aspect | Bucketed Sparse | Dense Continuous |
 |------|----------|------------|
-| `featureSign` | Bucket ID | Fixed key |
+| `feature_sign` | Bucket ID | Fixed key |
 | `value` | `1.0` | The true normalized value |
 | Number of parameter rows | One per bucket | One for the whole slot |
 | Good at | Non-linearity, interval effects | Exact magnitude, continuous variation |
@@ -498,7 +511,7 @@ The main memory of an Embedding table can be roughly estimated as:
 
 $$\text{Memory} \approx \sum_{slot} \left(|V_{slot}| \times d_{slot} \times 4\text{ bytes}\right)$$
 
-where $|V_{slot}|$ is the number of unique `featureSign`s in that slot, and $d_{slot}$ is the Embedding dimension. Real systems must also account for hash-table metadata, keys, pointers, and optimizer states; optimizers like Adam may additionally store one or two same-sized copies of state.
+where $|V_{slot}|$ is the number of unique `feature_sign`s in that slot, and $d_{slot}$ is the Embedding dimension. Real systems must also account for hash-table metadata, keys, pointers, and optimizer states; optimizers like Adam may additionally store one or two same-sized copies of state.
 
 Table size does not directly depend on request volume. If a billion users have only three genders, the `SEX` slot still needs only a handful of entries; but `GUID` is nearly "one value per user," so its scale grows with the user base.
 
@@ -518,7 +531,7 @@ High-cardinality slots keep producing new keys, so production systems must const
 
 Embeddings are part of the recommendation model, trained jointly with the upper network:
 
-1. The forward pass looks up vectors by `featureSign`.
+1. The forward pass looks up vectors by `feature_sign`.
 2. Multiple vectors are concatenated or pooled with dense features.
 3. The DNN outputs click-through rate, conversion rate, or a ranking score.
 4. Prediction error back-propagates, updating both the Embeddings and the network parameters.
@@ -530,7 +543,7 @@ Only keys covered by training samples receive effective updates. Long-tail featu
 This is the most hidden and most common source of incidents in feature engineering. Training samples and online requests must be strictly aligned:
 
 - Hash algorithm, seeds, and string encoding;
-- `slotId` enum values and candidate-position offsets;
+- `slot_id` enum values and candidate-position offsets;
 - Bucket boundaries, bucket widths, and top buckets;
 - Normalization statistics;
 - Missing-value, outlier, and casing rules;
@@ -601,7 +614,7 @@ void append_ecpm_features(double raw_ecpm,
 
 With input `raw_ecpm=57`, the two features express:
 
-| Slot | `featureSign` | `value` | Information the Model Gets |
+| Slot | `feature_sign` | `value` | Information the Model Gets |
 |------|---------------|---------|------------------|
 | `AD_ECPM_BUCKET` | `[slot][2]` | `1.0` | eCPM falls in bucket 2 |
 | `AD_ECPM_DENSE` | `1` | `log1p(57)` | The compressed exact magnitude |
@@ -611,6 +624,19 @@ With input `raw_ecpm=57`, the two features express:
 > - **Parameter cost:** the bucket slot has at most 101 parameter rows; the dense slot has a single vector.
 > - **Consistency requirement:** the offline side must use the same bucket width, top bucket, `log1p`, and abnormal-value fallback.
 > - **Launch check:** snapshot-test the triple for normal values, negatives, `NaN`, and extreme values respectively.
+
+### What was known at prediction time?
+
+Show B at 12:30. Earlier, the viewer rated A a 3 and D a 5. A, B and D are available. At 12:35 the viewer rates B a 1. C arrives at 13:00. Cover the right side and write down the history, personal mean and catalog at prediction time.
+
+![Offline replay and live prediction share a 12:30 cutoff](../images/part1-time-snapshot.svg)
+
+<details>
+<summary>Check your three snapshots</summary>
+
+The history is A and D, the mean is 4 and the catalog is A, B and D. Filtering out seen films leaves B. Its rating of 1 is for later evaluation. Including it early would lower the mean to 3. C cannot be a sampled negative before release. If simultaneous events have no known order, hold the group for the next prediction. Apply the same availability cutoff in offline replay.
+
+</details>
 
 When adding a real feature, confirm each item on this checklist:
 
@@ -627,28 +653,28 @@ When adding a real feature, confirm each item on this checklist:
 
 ---
 
-## ⚠️ Common Mistakes in 1.3
+## Common mistakes in 1.3
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|----------------|-----|
-| 1 | Treating `featureSign` as an Embedding | "Convert the hash value to a float and feed it to the DNN" | IDs create spurious ordering and distances; converting a 64-bit integer to `float32` also loses key precision | Use the sign to look up an independent, trainable vector |
+| 1 | Treating `feature_sign` as an Embedding | "Convert the hash value to a float and feed it to the DNN" | IDs create spurious ordering and distances; converting a 64-bit integer to `float32` also loses key precision | Use the sign to look up an independent, trainable vector |
 | 2 | Believing hashes never collide | Using a 32-bit hash for high-cardinality GUIDs without monitoring | Distinct values end up sharing parameters | Estimate cardinality and collisions; widen or filter if needed |
 | 3 | Feeding raw dense values into the model | Writing a timestamp into `value` | The magnitude overwhelms other features and amplifies gradients | Normalize, clamp, and unify statistics |
 | 4 | Not validating before bucketing | Casting negatives, `NaN`, `inf` directly to `uint32_t` | Produces wrong buckets or unreliable behavior | Check finiteness, non-negativity, and bucket width |
 | 5 | Not setting a top bucket | Extreme values keep creating new buckets | Sparse parameters and uncontrolled table growth | `min(bucket, MAX_BUCKET)` |
 | 6 | Writing separate logic online and offline | Python and C++ bucket boundaries differ | Looks up wrong-but-legal Embeddings, hard to alert on | Share a library/config and run feature diffs |
 | 7 | Ignoring OOV behavior | New keys auto-insert into the table without admission | High-cardinality features quickly bloat memory | Confirm OOV, admission, and eviction before launch |
-| 8 | Doing arithmetic on signed signs | Calling `abs()` on a negative `featureSign` for sharding | Changes the bit pattern or triggers boundary issues | Treat as unsigned keys/byte strings |
+| 8 | Doing arithmetic on signed signs | Calling `abs()` on a negative `feature_sign` for sharding | Changes the bit pattern or triggers boundary issues | Treat as unsigned keys/byte strings |
 
 ---
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|------------|----------------|
-| Feature triple | `slotId` manages the type, `featureSign` manages the value, `value` manages the number/weight | The protocol between business services and model services |
+| Feature triple | `slot_id` manages the type, `feature_sign` manages the value, `value` manages the number/weight | The protocol between business services and model services |
 | Feature Hashing | Strings map deterministically into a finite key space; collisions are unavoidable | Buys vocabulary-free, scalable online processing |
 | Embedding | The sign only indexes; the Embedding is a vector trained on supervised signal | Lets category relations be learned from data, not dictated by hash IDs |
 | Sparse | Normalize category → generate sign → `value=1.0` → look up an independent vector | Expresses "which category" without spurious magnitude |
@@ -657,12 +683,12 @@ When adding a real feature, confirm each item on this checklist:
 | Table scale | Determined by unique key count × dimension | High-cardinality features require memory governance |
 | Engineering consistency | Hash, slots, buckets, normalization, and missing-value rules must be aligned | Prevents "service healthy, performance degraded" silent incidents |
 
-### ❓ FAQ
+### Common questions
 
-**Q1: Why can't we just use `featureSign` as the Embedding?**
+**Q1: Why can't we just use `feature_sign` as the Embedding?**
 > A: Because the sign is an arbitrary ID — its magnitude and distances carry no business semantics, and converting a 64-bit sign to `float32` may also lose precision. An Embedding is a set of independent trainable parameters looked up by sign; similarity between categories is learned from data such as clicks and conversions, not determined by hash values.
 
-**Q2: Why do dense features also need a `featureSign`?**
+**Q2: Why do dense features also need a `feature_sign`?**
 > A: Under the unified slot protocol, it still has to locate the slot's set of weights. The fixed key means all samples share that set of parameters, scaled by different `value`s.
 
 **Q3: Should a continuous value be bucketed or dense?**
@@ -674,7 +700,7 @@ When adding a real feature, confirm each item on this checklist:
 **Q5: Why does changing the bucket width usually require retraining the model?**
 > A: After the width changes, the same business value maps to a different key, and the old Embeddings' semantics no longer line up. Rule changes must ship together with a new model.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **Section 2.3** (two-tower models) aggregates multiple groups of user and item Embeddings into the two side vectors, then uses them for large-scale retrieval.
 - **Section 3.1** (Wide & Deep) feeds sparse Embeddings and continuous features into the Deep part, establishing the ranking model's generalization capability.
@@ -692,14 +718,14 @@ Work through them in order. Later problems progressively add scale, outliers, an
 
 **Problem 1.3.1 — Dividing Labor in the Triple** 🟢 Easy
 
-Given `CITY=Beijing` and `estimated_ctr=0.08`, explain for each whether the key information should go in `featureSign` or `value`.
+Given `CITY=Beijing` and `estimated_ctr=0.08`, explain for each whether the key information should go in `feature_sign` or `value`.
 
 <details>
-<summary>💡 Suggested Answer (click to reveal)</summary>
+<summary>Suggested answer</summary>
 
 **Reasoning:** City is a category; CTR is a continuous value — the two have different representation goals.
 
-**Answer:** The categorical identity of `CITY=Beijing` goes in `featureSign`, with `value` usually `1.0`; CTR uses a fixed sign, with `0.08` placed in `value`.
+**Answer:** The categorical identity of `CITY=Beijing` goes in `feature_sign`, with `value` usually `1.0`; CTR uses a fixed sign, with `0.08` placed in `value`.
 
 **Key points:**
 - Sparse answers "which category."
@@ -710,10 +736,10 @@ Given `CITY=Beijing` and `estimated_ctr=0.08`, explain for each whether the key 
 
 **Problem 1.3.2 — Telling Keys from Vectors** 🟢 Easy
 
-Suppose `hash("male") = hash("20") = 111`. Would `SEX=male` and `AGE_BUCKET=20` get the same `featureSign`? And can the final sign be used directly as a model vector?
+Suppose `hash("male") = hash("20") = 111`. Would `SEX=male` and `AGE_BUCKET=20` get the same `feature_sign`? And can the final sign be used directly as a model vector?
 
 <details>
-<summary>💡 Suggested Answer (click to reveal)</summary>
+<summary>Suggested answer</summary>
 
 **Reasoning:** The full key is jointly determined by the high-32-bit slot and the low-32-bit value ID; the key only locates parameters and does not express category semantics.
 
@@ -732,7 +758,7 @@ Suppose `hash("male") = hash("20") = 111`. Would `SEX=male` and `AGE_BUCKET=20` 
 You need to add "purchase amount over the last 30 days," with an extremely long-tailed distribution. You want to preserve the magnitude, but also suspect non-monotonic effects across spending intervals. Design the feature representation.
 
 <details>
-<summary>💡 Suggested Answer (click to reveal)</summary>
+<summary>Suggested answer</summary>
 
 **Reasoning:** A single representation cannot simultaneously achieve continuous precision and free interval effects.
 
@@ -751,11 +777,11 @@ You need to add "purchase amount over the last 30 days," with an extremely long-
 A new model's offline AUC is normal, and the online service reports no errors, yet performance drops markedly. Investigation finds that offline Python hashes after `value.strip().lower()`, while the online C++ hashes the raw string directly. Explain the cause and design a fix plus a recurrence-prevention plan.
 
 <details>
-<summary>💡 Suggested Answer (click to reveal)</summary>
+<summary>Suggested answer</summary>
 
 **Reasoning:** The two sides generated different keys for the same business value, so the online service looked up parameters that were never updated during training.
 
-**Answer:** Unify string normalization and the hash implementation, rebuild the training samples, and retrain the model; before launch, run the offline and online feature logic on the same batch of real requests and diff `slotId/featureSign/value` field by field. Put normalization rules and hash seeds in a shared library or a single versioned configuration.
+**Answer:** Unify string normalization and the hash implementation, rebuild the training samples, and retrain the model; before launch, run the offline and online feature logic on the same batch of real requests and diff `slot_id/feature_sign/value` field by field. Put normalization rules and hash seeds in a shared library or a single versioned configuration.
 
 **Key points:**
 - This is feature misalignment, not a model-structure problem.
@@ -770,7 +796,7 @@ A new model's offline AUC is normal, and the online service reports no errors, y
 An `AD_ID` slot has 50 million active keys, an Embedding dimension of 16, using FP32. How much memory do the vectors alone require? If training additionally keeps two same-sized optimizer states, what is the minimum total? Then explain why actual deployment is even larger.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 First compute $50{,}000{,}000 \times 16 \times 4$ bytes, then multiply by the copies for parameters and optimizer states. Don't forget hash-table keys, pointers, alignment, and load factor.
 </details>

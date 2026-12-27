@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="528" viewBox="0 0 680 528" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-two-title svga-two-desc" font-family="Segoe UI, PingFang SC, Noto Sans SC, Microsoft YaHei, system-ui, sans-serif">
+  <title id="svga-two-title">双塔模型的训练与线上检索闭环</title>
+  <desc id="svga-two-desc">训练阶段用户塔与物品塔并行编码，向量 u 和 v 分别送入对比损失；服务阶段在线用户塔产生查询向量 u，经 ANN 索引检索后返回 Top-K 候选，离线物品塔持续向索引供给向量。</desc>
+  <defs>
+    <marker id="svga-two-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#2563EB"/></marker>
+    <marker id="svga-two-green-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#059669"/></marker>
+    <filter id="svga-two-shadow" x="-10%" y="-20%" width="120%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/></filter>
+  </defs>
+  <rect width="680" height="528" fill="#F8FAFC"/>
+  <text x="24" y="40" font-size="18" font-weight="700" fill="#1E293B">双塔模型：训练时对齐，服务时拆分</text>
+  <text x="24" y="61" font-size="12" fill="#475569">两塔只在向量相似度处交互，物品侧因此可以完全离线计算。</text>
+
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0" filter="url(#svga-two-shadow)"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">关键结论：同一批训练好的编码器，在线只需实时跑用户塔。</text>
+
+  <!-- ===== 训练阶段 ===== -->
+  <rect x="24" y="136" width="632" height="190" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="160" font-size="13" font-weight="600" fill="#1E3A8A">训练：两塔并行编码，向量送入同一对比损失</text>
+
+  <!-- 用户塔 -->
+  <rect x="44" y="196" width="128" height="72" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-two-shadow)"/>
+  <text x="108" y="224" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">用户塔</text>
+  <text x="108" y="246" text-anchor="middle" font-size="12" fill="#475569">画像 + 行为序列</text>
+
+  <!-- 物品塔 -->
+  <rect x="212" y="196" width="128" height="72" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-two-shadow)"/>
+  <text x="276" y="224" text-anchor="middle" font-size="14" font-weight="600" fill="#065F46">物品塔</text>
+  <text x="276" y="246" text-anchor="middle" font-size="12" fill="#475569">ID + 类目 + 属性</text>
+
+  <!-- 损失框 -->
+  <rect x="408" y="186" width="224" height="116" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5" filter="url(#svga-two-shadow)"/>
+  <text x="520" y="210" text-anchor="middle" font-size="14" font-weight="600" fill="#92400E">对比学习损失</text>
+  <text x="520" y="232" text-anchor="middle" font-size="12" fill="#475569">拉近正样本 u · v⁺</text>
+  <text x="520" y="252" text-anchor="middle" font-size="12" fill="#475569">推远负样本 v⁻</text>
+  <text x="520" y="272" text-anchor="middle" font-size="12" fill="#475569">Sampled Softmax / 温度 τ</text>
+
+  <!-- u: 用户塔输出，绕行上方从左进入损失框 -->
+  <path d="M172 232 V178 H394 V208 H408" fill="none" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="186" y="226" font-size="12" font-weight="600" fill="#1E3A8A">u</text>
+
+  <!-- v+: 物品塔输出 -->
+  <path d="M340 232 H372 V250 H408" fill="none" stroke="#059669" stroke-width="1.8"/>
+  <text x="354" y="226" font-size="12" font-weight="600" fill="#065F46">v⁺</text>
+
+  <!-- v-: 负样本，红虚线 -->
+  <path d="M276 268 V288 H408" fill="none" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text x="304" y="284" font-size="12" font-weight="600" fill="#991B1B">v⁻</text>
+
+  <!-- ===== 服务阶段 ===== -->
+  <rect x="24" y="338" width="632" height="150" rx="12" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="40" y="362" font-size="13" font-weight="600" fill="#065F46">服务：物品向量离线供给，用户查询在线检索（主路径从左到右）</text>
+
+  <!-- 离线物品塔（在 ANN 正上方供给） -->
+  <rect x="200" y="372" width="140" height="36" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-two-shadow)"/>
+  <text x="270" y="395" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">离线物品塔 v₁…vₙ</text>
+  <line x1="270" y1="408" x2="270" y2="414" stroke="#059669" stroke-width="1.8" marker-end="url(#svga-two-green-arrow)"/>
+
+  <!-- 在线主链：用户塔 -> ANN -> Top-K -->
+  <rect x="40" y="416" width="124" height="60" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-two-shadow)"/>
+  <text x="102" y="441" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">在线用户塔</text>
+  <text x="102" y="461" text-anchor="middle" font-size="12" fill="#475569">当前上下文 → u</text>
+
+  <rect x="200" y="416" width="140" height="60" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-two-shadow)"/>
+  <text x="270" y="441" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">ANN 向量索引</text>
+  <text x="270" y="461" text-anchor="middle" font-size="12" fill="#475569">HNSW / IVF / PQ</text>
+
+  <rect x="500" y="416" width="136" height="60" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5" filter="url(#svga-two-shadow)"/>
+  <text x="568" y="441" text-anchor="middle" font-size="13" font-weight="600" fill="#92400E">Top-K 候选</text>
+  <text x="568" y="461" text-anchor="middle" font-size="12" fill="#475569">送入排序模型</text>
+
+  <line x1="164" y1="446" x2="196" y2="446" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-two-arrow)"/>
+  <line x1="340" y1="446" x2="496" y2="446" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-two-arrow)"/>
+  <text x="418" y="438" text-anchor="middle" font-size="12" fill="#475569">用 u 检索最近物品向量</text>
+
+  <text x="24" y="510" font-size="12" fill="#64748B">* 蓝色为在线主路径；绿色为离线物品侧；红虚线为训练中的负样本约束。</text>
+</svg>

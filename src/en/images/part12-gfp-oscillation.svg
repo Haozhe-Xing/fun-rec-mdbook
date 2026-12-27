@@ -5,8 +5,8 @@
     </filter>
   </defs>
 
-  <text x="400" y="34" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">GFP 一价拍卖的出价震荡：追逐 → 逼近估值 → 崩落 → 再爬升</text>
-  <text x="400" y="56" text-anchor="middle" font-size="12" fill="#64748b">两人单坑位：蓝线 = A 出价（v_A = 1.10），黄线 = B 出价（v_B = 1.05），单位：元/点击</text>
+  <text x="400" y="34" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">How repeated first-price bids can oscillate</text>
+  <text x="400" y="56" text-anchor="middle" font-size="12" fill="#64748b">Two bidders compete for one slot. A values a click at ¥1.10 and B at ¥1.05.</text>
 
   <!-- plot frame -->
   <rect x="90" y="90" width="650" height="240" fill="#f8f9fc" stroke="#e8ecff" stroke-width="1"/>
@@ -28,8 +28,8 @@
   <!-- axes -->
   <line x1="90" y1="90" x2="90" y2="330" stroke="#64748b" stroke-width="2"/>
   <line x1="90" y1="330" x2="740" y2="330" stroke="#64748b" stroke-width="2"/>
-  <text x="40" y="215" text-anchor="middle" font-size="12" fill="#64748b" transform="rotate(-90 40 215)">出价</text>
-  <text x="415" y="350" text-anchor="middle" font-size="12" fill="#64748b">竞拍轮次</text>
+  <text x="40" y="215" text-anchor="middle" font-size="12" fill="#64748b" transform="rotate(-90 40 215)">Bid</text>
+  <text x="65" y="345" text-anchor="middle" font-size="12" fill="#64748b">Round</text>
   <g font-size="10" fill="#64748b" text-anchor="middle">
     <text x="110" y="344">1</text><text x="167" y="344">2</text><text x="224" y="344">3</text>
     <text x="281" y="344">4</text><text x="338" y="344">5</text><text x="395" y="344">6</text>
@@ -67,7 +67,7 @@
 
   <!-- legend / explanation box -->
   <rect x="60" y="362" width="680" height="66" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5" filter="url(#sh)"/>
-  <text x="76" y="384" font-size="12" fill="#1e293b">① 落后者只需比对手高一丁点（+0.01）即可抢位　　② B 贴到估值 1.05 无利可图，崩落回撤 0.90</text>
-  <text x="76" y="406" font-size="12" fill="#1e293b">③ A 无需高价，回落到刚好压制 B（0.91）　　　　④ 循环重启，锯齿震荡永不收敛</text>
-  <text x="76" y="424" font-size="12.5" font-weight="700" fill="#dc2626">⇒ 无纯策略纳什均衡：任何出价组合下，赢家可微降省钱、输家可微升抢位 —— 市场永远在寻找不存在的平衡点</text>
+  <text x="76" y="384" font-size="12" fill="#1e293b">1. The losing bidder can win by adding ¥0.01.     2. At ¥1.05, B has no surplus and drops to ¥0.90.</text>
+  <text x="76" y="406" font-size="12" fill="#1e293b">3. A can now win at ¥0.91.     4. B starts bidding up again and the cycle repeats.</text>
+  <text x="76" y="424" font-size="12.5" font-weight="700" fill="#dc2626">In this bidding cycle, a small change can alter the winner or the price.</text>
 </svg>

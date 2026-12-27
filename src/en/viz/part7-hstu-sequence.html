@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>HSTU 序列变换演示 · 交互</title>
+<title>A sequence in HSTU</title>
 <style>
   :root{
     --c-bg:#0f172a; --c-panel:#1e293b; --c-primary:#4A6CF7; --c-success:#10b981;
@@ -56,38 +56,39 @@
   #code pre{background:#0f172a;border-radius:8px;padding:12px;font-family:"Courier New",monospace;font-size:12.5px;color:#e2e8f0;line-height:1.7;margin:0;white-space:pre-wrap;}
   #code .hl{background:rgba(74,108,247,.25);display:block;border-left:3px solid var(--c-primary);padding-left:8px;}
   footer{padding:8px 20px;font-size:12px;color:var(--c-light);border-top:1px solid #334155;}
+  button:focus-visible, input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px;}
 </style>
 </head>
 <body>
 <header>
-  <h1>🔁 HSTU 序列变换：从行为历史到行为预测</h1>
+  <h1>Predict actions from a sequence of events</h1>
   <div class="controls">
-    <button id="prev" class="sec">◀ 上一步</button>
-    <button id="next">下一步 ▶</button>
-    <button id="auto" class="sec">⏯ 自动播放</button>
-    <button id="reset" class="sec">↺ 重置</button>
+    <button id="prev" class="sec">◀ Back</button>
+    <button id="next">Next ▶</button>
+    <button id="auto" class="sec">⏯ Play</button>
+    <button id="reset" class="sec">↺ Reset</button>
   </div>
 </header>
 
 <div class="stage">
    <div class="inline-controls" id="inlineCtrl">
-      <button id="prev2" class="sec">◀ 上一步</button>
-      <button id="next2">下一步 ▶</button>
-      <button id="auto2" class="sec">⏯ 自动播放</button>
-      <button id="reset2" class="sec">↺ 重置</button>
+      <button id="prev2" class="sec">◀ Back</button>
+      <button id="next2">Next ▶</button>
+      <button id="auto2" class="sec">⏯ Play</button>
+      <button id="reset2" class="sec">↺ Reset</button>
     </div>
   
  <div class="panel">
-    <h3>序列可视化</h3>
+    <h3>Sequence</h3>
     <div class="seq" id="seq"></div>
     <div class="arrow" id="arrow"></div>
     <div class="seq" id="seq2"></div>
   </div>
-  <div class="panel" id="state">
-    <h3>当前步骤状态</h3>
+  <div class="panel" id="state" aria-live="polite" aria-atomic="true">
+    <h3>Step details</h3>
   </div>
   <div class="panel" id="code">
-    <h3>伪代码</h3>
+    <h3>Pseudocode</h3>
     <pre id="codepre"></pre>
   </div>
 </div>
@@ -98,38 +99,38 @@
 // ── embed 模式检测 ──
 if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
 
-const seqData = ["Φ₀ 科技A","a₀ 点赞","Φ₁ 美食B","a₁ 收藏","Φ₂ 科技C","a₂ 点击","Φ₃ 候选?"];
+const seqData = ["Φ₀ Tech A","a₀ Like","Φ₁ Food B","a₁ Save","Φ₂ Tech C","a₂ Click","Φ₃ Item?"];
 const stages = [
-  { name:"① 原始行为历史", focus:0,
-    desc:"用户小明的历史是一连串「内容 + 反馈」：看了科技A（点赞）、美食B（收藏）、科技C（点击）。传统 DLRM 把每条当独立样本打分。",
-    code:["# 原始曝光日志","history = [科技A:点赞, 美食B:收藏,","           科技C:点击]","# DLRM: 每条样本独立前向"],
+  { name:"① Read the log", focus:0,
+    desc:"A reader likes a tech post, saves a recipe and clicks another tech post. Each event pairs an item with a response.",
+    code:["# Impression log","history = [Tech A: like, Food B: save,","           Tech C: click]","# A separate score per event"],
     hl:0,
     arrow:"", seq2:[] },
-  { name:"② 交织序列组织 (GR)", focus:1,
-    desc:"Generative Recommender 把内容与行为交替写成一条统一序列 [Φ₀,a₀,Φ₁,a₁,...]。所有信息编码进 token 序列，由单一 Transformer 处理。",
-    code:["seq = [Φ₀, a₀, Φ₁, a₁, Φ₂, a₂, Φ₃]","# 内容 token 与行为 token 交织","# 序列总长 n = 2·n_c"],
+  { name:"② Alternate items and actions", focus:1,
+    desc:"Place the item first and its response next. A single Transformer now sees a sequence of tokens for articles and actions.",
+    code:["seq = [Φ₀, a₀, Φ₁, a₁, Φ₂, a₂, Φ₃]","# Interleave items and actions","# n = 2·n_c"],
     hl:1,
-    arrow:"内容 Φ 与行为 a 交替出现", seq2:[] },
-  { name:"③ Causal Mask（因果）", focus:2,
-    desc:"自回归训练用 causal mask：位置 i 只能 attend 0..i-1。模型被迫学因果结构（过去→现在），不能偷看未来，抑制对稀疏特征的过拟合。",
-    code:["mask = lower_triangular(n)  # 下三角","# 位置 i 只看到 0..i-1","# 引入因果归纳偏置"],
+    arrow:"Item Φ alternates with action a", seq2:[] },
+  { name:"③ Mask the future", focus:2,
+    desc:"At prediction time use only information available so far. An earlier prediction must have no access to a later response.",
+    code:["mask = lower_triangular(n)","# Earlier events only","# Hide future actions"],
     hl:1,
-    arrow:"每个位置只看左侧历史", seq2:[] },
+    arrow:"Read history to the left", seq2:[] },
   { name:"④ Pointwise Aggregation", focus:3,
-    desc:"HSTU 用 SiLU 逐元素聚合替代 Softmax Attention：A(X)V = φ₂(QKᵀ+rab)⊙V。不做全局归一化，权重可累加 >1，保留兴趣的「绝对强度」（用户B比A更爱科技）。",
-    code:["# 非 softmax 归一化","attn = silu(Q@K.T + rab) * V","# rab: 相对时间偏置","# 绝对强度被保留"],
+    desc:"Apply SiLU to scores with a relative bias, then aggregate the values. The weights need not add to one. Several strong matches can contribute together.",
+    code:["# No softmax","attn = silu(Q@K.T + rab) * V","# rab: relative time bias","# Signal strength can vary"],
     hl:1,
-    arrow:"SiLU 聚合，保留绝对兴趣强度", seq2:[] },
-  { name:"⑤ 候选位置预测行为 (target-aware)", focus:4,
-    desc:"在候选位置 Φ₃ 后预测行为 a₃（会点击吗？看多久？）。这是 target-aware：模型先看到候选内容，再预测行为反馈——排序任务 = p(aᵢ|历史, Φᵢ)。",
-    code:["# 在候选位置算 loss","a_hat = model(seq, pos=Φ₃)","# 预测: 点击 / 时长 / 点赞","# target-aware 建模"],
+    arrow:"Aggregate with SiLU", seq2:[] },
+  { name:"⑤ Predict the next action", focus:4,
+    desc:"Once the model sees Φ₃, ask what the user will do with that item. The history is the same but a different candidate may get a different score.",
+    code:["# Loss at candidate positions","a_hat = model(seq, pos=Φ₃)","# Click, watch time or like","# Condition on the item"],
     hl:1,
-    arrow:"在 Φ₃ 后预测行为 a₃", seq2:["Φ₃ 候选?","a₃ ?"] },
-  { name:"⑥ 一次前向 = n_c 个监督信号", focus:5,
-    desc:"自回归下，序列一次前向同时预测所有行为（a₀ 在 Φ₀ 后、a₁ 在 Φ₁ 后…）。n_c 次预测共享计算，训练效率提升约 n_c 倍——这就是 Scale 的关键。",
-    code:["# 一次前向产 n_c 个监督信号","losses = [L(a₀|Φ₀), L(a₁|Φ₁), ...]","# 训练提速 ~ n_c 倍","# 同等算力可训复杂数百倍模型"],
+    arrow:"Predict a₃ after Φ₃", seq2:["Φ₃ Item?","a₃ ?"] },
+  { name:"⑥ Learn from several positions", focus:5,
+    desc:"Training can predict a₀ after Φ₀ and a₁ after Φ₁ in the same forward pass. The mask still hides the future from each prediction.",
+    code:["# n_c prediction targets","losses = [L(a₀|Φ₀), L(a₁|Φ₀,a₀,Φ₁), ...]","# Share computation","# Measure the actual speedup"],
     hl:3,
-    arrow:"所有行为位置并行预测", seq2:[] },
+    arrow:"Predict several actions in parallel", seq2:[] },
 ];
 
 let cur = 0, timer = null;
@@ -167,30 +168,43 @@ function render(){
     d.textContent = t;
     seq2El.appendChild(d);
   });
-  stateEl.innerHTML = "<h3>当前步骤状态</h3><p><span class='k'>步骤：</span>"+s.name+"</p><p>"+s.desc+"</p>";
+  stateEl.innerHTML = "<h3>Step details</h3><p><span class='k'>Step </span>"+s.name+"</p><p>"+s.desc+"</p>";
   codePre.innerHTML = s.code.map((l,i)=> i===s.hl ? "<span class='hl'>"+escapeHtml(l)+"</span>" : escapeHtml(l)).join("\n");
-  foot.textContent = "步骤 "+(cur+1)+" / "+stages.length+" — "+s.name;
+  foot.textContent = "Step "+(cur+1)+" / "+stages.length+" — "+s.name;
   parent.postMessage({type:"viz-step", step:cur, id:getParam("vizId")}, "*");
 }
 function escapeHtml(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function getParam(k){const p=new URLSearchParams(location.search);return p.get(k);}
 function next(){ if(cur<stages.length-1){cur++;render();} else stopAuto(); }
 function prev(){ if(cur>0){cur--;render();} }
-function reset(){ cur=0; render(); }
-function startAuto(){ if(timer) return; timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },1900); }
-function stopAuto(){ if(timer){clearInterval(timer);timer=null;} }
-document.getElementById("next").onclick=next;
-document.getElementById("prev").onclick=prev;
+function reset(){ stopAuto(); cur=0; render(); }
+function setPlayLabel(active){
+  for(const id of ["auto","auto2"]){
+    const button = document.getElementById(id);
+    if(button) button.textContent = active ? "⏸ Pause" : "⏯ Play";
+  }
+}
+function startAuto(){ if(timer) return; setPlayLabel(true); timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },1900); }
+function stopAuto(){ if(timer){clearInterval(timer);timer=null;} setPlayLabel(false); }
+document.getElementById("next").onclick=()=>{ stopAuto(); next(); };
+document.getElementById("prev").onclick=()=>{ stopAuto(); prev(); };
 document.getElementById("reset").onclick=reset;
 document.getElementById("auto").onclick=()=>{ timer?stopAuto():startAuto(); };
 
 // embed 内联按钮复用同一组函数
-document.getElementById("next2")?.addEventListener("click",next);
-document.getElementById("prev2")?.addEventListener("click",prev);
+document.getElementById("next2")?.addEventListener("click",()=>{ stopAuto(); next(); });
+document.getElementById("prev2")?.addEventListener("click",()=>{ stopAuto(); prev(); });
 document.getElementById("reset2")?.addEventListener("click",reset);
 document.getElementById("auto2")?.addEventListener("click",()=>{ timer?stopAuto():startAuto(); });
 
-document.addEventListener("keydown",e=>{ if(e.key==="ArrowRight")next(); if(e.key==="ArrowLeft")prev(); });
+document.addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target instanceof Element && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.preventDefault();
+  stopAuto();
+  if (e.key === "ArrowRight") next(); else prev();
+});
 render();
 </script>
 </body>

@@ -24,9 +24,9 @@ We first tackle the **semantic gap**: recommended items are represented as discr
 
 - 🟢 **Explain** the gap between collaborative semantics and language semantics, and why "replacing IDs with titles" is not enough to close it
 - 🟢 **Describe** how LC-Rec's hierarchical RQ-VAE semantic index and uniform semantic mapping (optimal transport) prevent index collisions
-- 🟡 **Recount** the three-stage OneRec-Think framework and explain how reasoning scaffolding "activates" explicit reasoning
+- 🟡 Explain training from pruned to full histories
 - 🟡 **Distinguish** how recommendation-specific rewards and GRPO handle the "multi-validity" nature of recommendation
-- 🔴 **Compare** the trade-offs among the three reasoning paradigms: OneRec-Think (imitation learning), RecZero (pure RL), and RecOne (hybrid)
+- 🔴 Compare how OneRec-Think, RecZero and RecOne use demonstrations and rewards
 - Work through the tiered practice problems in each section to consolidate the main thread from semantic alignment to autonomous reasoning
 
 ---
@@ -56,7 +56,7 @@ We first tackle the **semantic gap**: recommended items are represented as discr
 
 1. **Treat the semantic index as a "translation layer."** It is the bridge connecting the collaborative world with the language world, and all subsequent reasoning is built on top of it.
 2. **Distinguish "can generate" from "can think."** OneRec in 5.3 can generate, but only OneRec-Think can explain — that is the soul of 9.2.
-3. **Read 9.3 through the "imitation → autonomy" arc.** RecZero/RecOne don't overturn OneRec-Think; they liberate the "ability to think" from hand-crafted templates.
+3. Trace each signal to its source. Distinguish format rules, reasoning demonstrations and outcome rewards.
 
 ---
 

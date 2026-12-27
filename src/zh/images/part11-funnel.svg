@@ -8,7 +8,7 @@
     </filter>
   </defs>
   <rect x="0" y="0" width="800" height="300" fill="#f8f9fc" rx="12"/>
-  <text x="400" y="34" text-anchor="middle" font-family="Arial" font-size="16" font-weight="bold" fill="#1e293b">漏斗架构：亿级物品经召回缩到数百，再经排序缩到数十</text>
+  <text x="400" y="34" text-anchor="middle" font-family="Arial" font-size="16" font-weight="bold" fill="#1e293b">漏斗架构：从示例目录中召回 100 部，再选 20 部</text>
 
   <rect x="250" y="72" width="300" height="50" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="2" filter="url(#sh)"/>
   <text x="400" y="102" text-anchor="middle" font-family="Arial" font-size="13" font-weight="bold" fill="#1e293b">全量物品库 (~千万)</text>

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="620" viewBox="0 0 680 620" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-decoder-title svga-decoder-desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="svga-decoder-title">Data flow through one decoder-only Transformer block</title>
+  <desc id="svga-decoder-desc">The attention sublayer mixes information from allowed positions. The feed-forward sublayer processes each position separately. Each adds its result back to its own input.</desc>
+  <defs>
+    <marker id="svga-decoder-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#2563EB"/></marker>
+    <marker id="svga-decoder-red-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#DC2626"/></marker>
+    <filter id="svga-decoder-shadow" x="-10%" y="-20%" width="120%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/></filter>
+  </defs>
+  <rect width="680" height="620" fill="#F8FAFC"/>
+  <text x="24" y="40" font-size="18" font-weight="700" fill="#1E293B">Inside one decoder block for recommendation</text>
+  <text x="24" y="61" font-size="12" fill="#475569">Attention shares history across positions. The feed-forward network transforms one position at a time.</text>
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0" filter="url(#svga-decoder-shadow)"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">A causal mask hides future events. Each residual path preserves the input to its sublayer.</text>
+
+  <rect x="24" y="136" width="632" height="226" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="160" font-size="13" font-weight="600" fill="#1E3A8A">1. Attention · Which previous events can this position use?</text>
+
+  <rect x="250" y="170" width="180" height="36" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-decoder-shadow)"/>
+  <text x="340" y="185" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">Input Hˡ</text>
+  <text x="340" y="201" text-anchor="middle" font-size="12" fill="#475569">Item, position, time</text>
+
+  <!-- Norm1 -->
+  <rect x="270" y="218" width="140" height="34" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" filter="url(#svga-decoder-shadow)"/>
+  <text x="340" y="240" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">RMSNorm</text>
+
+  <!-- Attention -->
+  <rect x="240" y="264" width="200" height="46" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-decoder-shadow)"/>
+  <text x="340" y="285" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">Causal attention</text>
+  <text x="340" y="305" text-anchor="middle" font-size="12" fill="#475569">softmax(scores + mask) × V</text>
+
+  <rect x="270" y="320" width="140" height="32" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5" filter="url(#svga-decoder-shadow)"/>
+  <text x="340" y="340" text-anchor="middle" font-size="13" font-weight="600" fill="#92400E">H + Attention</text>
+
+  <line x1="340" y1="206" x2="340" y2="214" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-decoder-arrow)"/>
+  <line x1="340" y1="252" x2="340" y2="260" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-decoder-arrow)"/>
+  <line x1="340" y1="310" x2="340" y2="316" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-decoder-arrow)"/>
+
+  <path d="M250 188 H120 V336 H266" fill="none" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#svga-decoder-red-arrow)"/>
+  <text x="185" y="330" text-anchor="middle" font-size="12" fill="#991B1B">Keep input H</text>
+
+  <rect x="468" y="218" width="164" height="94" rx="10" fill="#FFFFFF" stroke="#E2E8F0" filter="url(#svga-decoder-shadow)"/>
+  <text x="484" y="242" font-size="13" font-weight="600" fill="#1E293B">Why mask?</text>
+  <text x="484" y="266" font-size="12" fill="#475569">Use the visible prefix.</text>
+  <text x="484" y="288" font-size="12" fill="#475569">Hide future events.</text>
+  <text x="484" y="306" font-size="12" fill="#64748B">Set future logits to −∞.</text>
+
+  <rect x="24" y="378" width="632" height="226" rx="12" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="142" y="402" font-size="13" font-weight="600" fill="#065F46">2. FFN · One position at a time</text>
+
+  <!-- Norm2 -->
+  <rect x="270" y="414" width="140" height="34" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" filter="url(#svga-decoder-shadow)"/>
+  <text x="340" y="436" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">RMSNorm</text>
+
+  <!-- FFN -->
+  <rect x="240" y="460" width="200" height="46" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-decoder-shadow)"/>
+  <text x="340" y="482" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">Gated FFN</text>
+  <text x="340" y="502" text-anchor="middle" font-size="12" fill="#475569">SwiGLU per position</text>
+
+  <rect x="270" y="516" width="140" height="32" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5" filter="url(#svga-decoder-shadow)"/>
+  <text x="340" y="536" text-anchor="middle" font-size="13" font-weight="600" fill="#92400E">H_mid + FFN</text>
+
+  <line x1="340" y1="352" x2="340" y2="410" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-decoder-arrow)"/>
+  <text x="362" y="386" font-size="12" fill="#475569">H_mid</text>
+
+  <line x1="340" y1="448" x2="340" y2="456" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-decoder-arrow)"/>
+  <line x1="340" y1="506" x2="340" y2="514" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-decoder-arrow)"/>
+
+  <path d="M320 352 H120 V532 H266" fill="none" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#svga-decoder-red-arrow)"/>
+  <text x="185" y="526" text-anchor="middle" font-size="12" fill="#991B1B">Add the update</text>
+
+  <rect x="468" y="460" width="164" height="82" rx="10" fill="#FFFFFF" stroke="#E2E8F0" filter="url(#svga-decoder-shadow)"/>
+  <text x="484" y="484" font-size="13" font-weight="600" fill="#1E293B">Where do tokens mix?</text>
+  <text x="484" y="508" font-size="12" fill="#475569">Attention mixes tokens.</text>
+  <text x="484" y="530" font-size="12" fill="#475569">The FFN acts locally.</text>
+
+  <text x="40" y="584" font-size="12" fill="#475569">After L blocks, the final position feeds a head that predicts the next item or semantic ID.</text>
+</svg>

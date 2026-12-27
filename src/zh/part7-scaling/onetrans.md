@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~50 min read</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">约 50 分钟</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">进阶</span>
 </div>
 
 # OneTrans：统一序列与特征交互
 
-> 📝 **Before You Continue:** 已读 [7.4 RankMixer](./rankmixer.md)（模型内计算效率）。本章更进一步——打破「序列建模模块」与「特征交互模块」的架构壁垒，用单一 Transformer backbone 做端到端联合优化，并复用 LLM 系统优化。
+> 已读 [7.4 RankMixer](./rankmixer.md)（模型内计算效率）。本章更进一步——打破「序列建模模块」与「特征交互模块」的架构壁垒，用单一 Transformer backbone 做端到端联合优化，并复用 LLM 系统优化。
 
 RankMixer 通过 hardware-aware 设计解决了 GPU 利用率问题，但推荐系统整体架构仍碎片化。工业界主流推荐模型普遍采用 **encode-then-interaction（先编码后交互）** 范式：序列建模模块（DIN、LONGER）把行为序列编码为固定长度向量，再与非序列特征拼接，输入特征交互模块（如 RankMixer）学高阶交叉。
 
@@ -98,11 +97,16 @@ Pyramid Stack 利用此特性： **逐层减少参与 attention 的 query token 
 - **Keys 和 Values** ：仍从所有 $L$ 个 token 算，保持完整上下文
 - **Queries** ：只从 $\mathcal{Q}$ 中 $L'$ 个 token 算
 
-attention 输出只保留 $\mathcal{Q}$ 对应位置，序列长度从 $L$ 缩到 $L'$。多层间设递减的 $L'$（如 1190 → 595 → 297 → … → 12），形成金字塔式层级。
+每层保留尾部查询的输出。下面每次取当前长度的一半并向下取整。如果要恰好保留 12 个 NS token，也可以另设 1190 → 595 → 297 → 148 → 12，最后一步改变压缩比例。
 
 ![Pyramid Stack：逐层收缩 query token，信息蒸馏到尾部 NS-tokens](../images/part7-onetrans-pyramid.svg)
 
-每层的 query 只取尾部 $L'$ 个 token（含 NS-tokens），Keys/Values 用全部 token；序列长度逐层减半，信息逐步蒸馏到尾部。
+| 层 | 输入及 K、V 长度 | Q 与输出长度 |
+|---|---|---|
+| 1 | 1190 | 595 |
+| 2 | 595 | 297 |
+| 3 | 297 | 148 |
+| 4 | 148 | 74 |
 
 两个核心收益：
 
@@ -150,13 +154,13 @@ OneTrans 核心贡献是推荐架构根本性转变： **从模块组合到统�
 
 从 RankMixer 到 OneTrans，推荐架构演进两方向清晰可见：hardware-aware 计算设计解决 GPU 利用率，统一建模框架打破模块碎片化壁垒。两者结合为推荐系统走向大规模、可扩展智能化奠基。
 
-> 💡 **Key Insight:** 本章是 Part 7 的收尾——从 HSTU 验证 Scaling Law，到 GenRank 追问本质、MTGR 兼容特征、RankMixer 优化硬件、OneTrans 统一架构。五个工作从架构、训练、特征、硬件、统一性五个角度，共同证明：推荐系统不再是深度学习 Scaling 的「例外」。
+> 本章是 Part 7 的收尾——从 HSTU 验证 Scaling Law，到 GenRank 追问本质、MTGR 兼容特征、RankMixer 优化硬件、OneTrans 统一架构。五个工作从架构、训练、特征、硬件、统一性五个角度，共同证明：推荐系统不再是深度学习 Scaling 的「例外」。
 
 ---
 
-## ⚠️ Common Mistakes in 7.5
+## 7.5 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 以为 OneTrans 只是 RankMixer 换皮 | 「都是 Transformer，没区别」 | OneTrans 打破序列/特征模块壁垒，统一 token | 区分「模型内效率」vs「架构统一」 |
 | 2 | 让所有 token 共享参数 | 「统一序列就用标准 Transformer」 | S/NS token 异质，共享参数冲突 | 用 Mixed Parameterization（S 共享/NS 独立） |
@@ -168,9 +172,9 @@ OneTrans 核心贡献是推荐架构根本性转变： **从模块组合到统�
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | 统一 Tokenization | S-tokens（序列）+ NS-tokens（非序列）同序列 | 打破序列/特征信息壁垒 |
 | Mixed Parameterization | S 共享参数 / NS 独立参数 | 解决 token 异质性冲突 |
@@ -178,18 +182,18 @@ OneTrans 核心贡献是推荐架构根本性转变： **从模块组合到统�
 | Cross-Request KV Cache | S-side KV 跨候选/跨请求复用 | 复杂度近 $O(1)$（相对候选） |
 | 统一建模本质 | 单 Transformer backbone 联合优化 | 整体可扩展，形成统一 Scaling Law |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: OneTrans 和 RankMixer 最大的区别是什么？**
-> A: RankMixer 聚焦模型内部计算效率（Token Mixing 替代 attention、MFU 45%），但仍把序列与特征当作可分离的输入；OneTrans 更进一步，把序列事件和非序列特征统一为 token 序列，在同一 Transformer 内联合建模，并复用 KV Caching 等 LLM 系统优化。
+> 答　RankMixer 聚焦模型内部计算效率（Token Mixing 替代 attention、MFU 45%），但仍把序列与特征当作可分离的输入；OneTrans 更进一步，把序列事件和非序列特征统一为 token 序列，在同一 Transformer 内联合建模，并复用 KV Caching 等 LLM 系统优化。
 
 **Q2: 为什么 S-tokens 共享参数、NS-tokens 独立？**
-> A: 行为序列所有事件在同一「物品空间」，同质性高，共享参数更高效学序列模式、避免冗余；非序列特征来自异构空间（人口统计/数值/文本），需独立参数捕捉各自特性。这是「参数共享是设计而非妥协」。
+> 答　行为序列所有事件在同一「物品空间」，同质性高，共享参数更高效学序列模式、避免冗余；非序列特征来自异构空间（人口统计/数值/文本），需独立参数捕捉各自特性。这是「参数共享是设计而非妥协」。
 
 **Q3: Pyramid Stack 为什么能丢中间 token？**
-> A: 推荐只需最终排序分数，不需像 LLM 输出每位置预测。Causal attention 使信息向尾部汇聚，保留尾部 $L'$ 个 query（含 NS-tokens）、KV 用全部 token，即可在大幅降计算的同时不丢历史信息。
+> 答　推荐只需最终排序分数，不需像 LLM 输出每位置预测。Causal attention 使信息向尾部汇聚，保留尾部 $L'$ 个 query（含 NS-tokens）、KV 用全部 token，即可在大幅降计算的同时不丢历史信息。
 
-### 🔗 前后关联
+### 前后关联
 
 - **7.1（HSTU）** 的 M-FALCON 首次提出 KV Caching 解绑历史与候选；OneTrans 的 Cross-Request KV Caching 是其思想在统一架构上的延伸。
 - **7.4（RankMixer）** 的硬件效率是 OneTrans 统一架构可扩展的基础；两者共同指向「推荐模型成为 GPU 一类公民」。
@@ -197,27 +201,23 @@ OneTrans 核心贡献是推荐架构根本性转变： **从模块组合到统�
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 7.5.1 — 范式辨析** 🟢 Easy
+**练习 7.5.1 — 范式辨析** 基础
 
 判断以下描述属于「encode-then-interaction（分离）」还是「OneTrans（统一）」：
 - (a) DIN 把行为序列编码为定长向量，再与静态特征拼接送入交叉模块
 - (b) 行为事件与非序列特征都作为 token，在同一 Transformer 每层联合注意力
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 抓「是否保留完整序列 token、是否同层交互」。
+**思路** 抓「是否保留完整序列 token、是否同层交互」。
 
 - (a) **分离式** （encode-then-interaction）：序列被压成定长向量，后期拼接。
 - (b) **OneTrans 统一** ：两类特征同为 token，同 attention 矩阵交互。
 
-**Key points:**
+**要点**
 - 统一建模的核心是「不压缩序列、同层交互」。
 - 分离式的信息流受限是 OneTrans 要解决的痛点。
 
@@ -225,20 +225,20 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 7.5.2 — Mixed Parameterization** 🟢 Easy
+**练习 7.5.2 — Mixed Parameterization** 基础
 
 OneTrans 中 S-tokens 与 NS-tokens 的参数组织有何不同？为什么这样设计而非全部共享？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 直接对应 Mixed Parameterization。
+**思路** 直接对应 Mixed Parameterization。
 
 - S-tokens（行为序列） **共享** 一套 Q/K/V/FFN 参数（同物品空间、同质）。
 - NS-tokens（非序列特征） **每个独立** 参数（异构空间）。
 - 若全部共享，异质 token 参数冲突（如「相邻物品相似」参数不适于「年龄→类目」）。
 
-**Key points:**
+**要点**
 - 参数共享是设计（序列同质性），非妥协。
 - 相比 RankMixer 每 token 独立 FFN，OneTrans 因 $L_{NS}\ll L_S$ 更省参数。
 
@@ -246,41 +246,38 @@ OneTrans 中 S-tokens 与 NS-tokens 的参数组织有何不同？为什么这�
 
 ---
 
-**Problem 7.5.3 — Pyramid 复杂度** 🟡 Medium
+**练习 7.5.3 — Pyramid 复杂度** 进阶
 
-标准 Transformer 对长度 $L$ 序列，attention 复杂度 $O(L^2 d)$。Pyramid Stack 每层 query 取尾部 $L'$（设 $L'=L/2$），KV 用全部 $L$。若叠 4 层（$L$ 从 1190 逐层减半到约 12），总 attention 计算量相对标准 Transformer（同等 4 层、保持全长）约降为多少比例？
+设初始长度 $L=1190$，连续四层把查询数减半。忽略取整，只算注意力分数矩阵的元素数。若 K、V 取各层输入，四层合计占四层全长计算的多少？若 K、V 始终为 1190 呢？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 每层 Pyramid attention 为 $O(LL'd)$，标准每层 $O(L^2 d)$。
+末层有 $1190/16=74.375$ 个查询（实际向下取整为 74）。每层矩阵元素数为查询数乘键数，基准总量为 $4L^2$。
 
-**估算（KV 固定全长 $L$ 的情形）：** Pyramid 各层 query 长度依次约 $L/2, L/4, L/8, L/16$，4 层总量 $\propto L\cdot(L/2+L/4+L/8+L/16) = \frac{15}{16}L^2 \approx 0.94L^2$。对比标准 4 层的 $4L^2$，约降为 **1/4**。
+- 逐层收缩 K、V 时，比例为 $(1/2+1/8+1/32+1/128)/4=16.6015625\%$。
+- 固定 K、V 时，比例为 $(1/2+1/4+1/8+1/16)/4=23.4375\%$。
 
-**实际更低：** 每层的 KV 序列 $L$ 也随层收缩，各层计算 $\propto L_{\text{cur}}\cdot L'_{\text{cur}}$ 比上式更小，故真实比例略低于 0.94/4 ≈ 0.23。
-
-**Key points:**
-- 核心不是精确倍数，而是「逐层收缩 query」带来的平方→线性量级下降：$O(L^2) \to O(L\cdot L')$，当 $L'\ll L$ 时大幅降。
-- 推理时可给数量级结论：约为标准 Transformer 的 1/4 或更低。
+固定层数并按比例收缩仍是 $O(L^2)$。只有查询数上限与输入长度无关时，单层分数矩阵才随键数线性增长。
 
 </details>
 
 ---
 
-**Problem 7.5.4 — KV Cache 收益** 🔴 Hard
+**练习 7.5.4 — KV Cache 收益** 挑战
 
 一次请求有 $C=500$ 候选，$L_S=1000$ 序列 token，$L_{NS}=50$。传统逐候选序列计算量约 $O(C\cdot L_S)$，OneTrans 用 Cross-Candidate KV Caching 约 $O(L_S + C\cdot L_{NS})$。两者数量级相差约多少倍？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 代入估算（忽略常数 $d$）。
+**思路** 代入估算（忽略常数 $d$）。
 
 - 传统：$C\cdot L_S = 500 \times 1000 = 5\times10^5$。
 - OneTrans：$L_S + C\cdot L_{NS} = 1000 + 500\times50 = 1000 + 25000 = 26000$。
 - 相差 $\approx 5\times10^5 / 2.6\times10^4 \approx 19$ 倍。
 
-**Key points:**
+**要点**
 - S-side KV 跨候选只算一次，复杂度近 $O(1)$（相对 $C$）。
 - 因 $L_{NS}\ll L_S$，收益随候选数 $C$ 增大而更显著。
 
@@ -288,12 +285,12 @@ OneTrans 中 S-tokens 与 NS-tokens 的参数组织有何不同？为什么这�
 
 ---
 
-**🏆 Challenge: 统一架构蓝图**
+**挑战题 · 统一架构蓝图**
 
 请写 150 字内，结合 Part 7 五个工作，描述你心目中「可 Scaling 的推荐排序引擎」应具备的四大特性（分别从范式、特征、硬件、架构统一性各取一点）。
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
 四大特性：(1) 范式——user-level 自回归序列建模（HSTU/GenRank 本质）；(2) 特征——保留交叉特征兼容性（MTGR 混合范式）；(3) 硬件——统一为矩阵乘法、MFU 45%（RankMixer hardware-aware）；(4) 架构统一——单 Transformer backbone 联合序列与特征交互 + KV Caching（OneTrans）。这正对应 Part 7 五工作的合力方向。
 

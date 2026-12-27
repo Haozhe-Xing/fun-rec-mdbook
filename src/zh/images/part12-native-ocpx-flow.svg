@@ -33,8 +33,8 @@
   <g filter="url(#shadow)">
     <rect x="224" y="132" width="170" height="128" rx="8" fill="#ffffff" stroke="#4A6CF7" stroke-width="2"/>
     <text x="309" y="155" text-anchor="middle" font-size="13" font-weight="bold" fill="#4A6CF7">② 广告平台（投放机）</text>
-    <text x="309" y="180" text-anchor="middle" font-size="12" fill="#1e293b">预估 pCTR 与 pCVR</text>
-    <text x="309" y="201" text-anchor="middle" font-size="12" fill="#4A6CF7" font-weight="bold">eCPM = µ × c × bid(CPA)</text>
+    <text x="309" y="180" text-anchor="middle" font-size="12" fill="#1e293b">点击率 μ 与转化率 c</text>
+    <text x="309" y="201" text-anchor="middle" font-size="11" fill="#4A6CF7" font-weight="bold">eCPM = 1000 μ c × CPA 出价</text>
     <text x="309" y="222" text-anchor="middle" font-size="12" fill="#1e293b">按此分数参与排序竞价</text>
     <text x="309" y="243" text-anchor="middle" font-size="11" fill="#64748b">结算仍走 CPM / CPC</text>
   </g>
@@ -44,7 +44,7 @@
     <rect x="412" y="132" width="170" height="128" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="2"/>
     <text x="497" y="155" text-anchor="middle" font-size="13" font-weight="bold" fill="#10b981">③ 媒体与用户</text>
     <text x="497" y="180" text-anchor="middle" font-size="12" fill="#1e293b">信息流 / 开屏 / 激励视频</text>
-    <text x="497" y="201" text-anchor="middle" font-size="12" fill="#1e293b">点击 → 应用市场 / 落地页</text>
+    <text x="497" y="201" text-anchor="middle" font-size="11" fill="#1e293b">点击 → 应用市场 / 落地页</text>
     <text x="497" y="222" text-anchor="middle" font-size="12" fill="#1e293b">下载、激活、付费等</text>
     <text x="497" y="243" text-anchor="middle" font-size="12" fill="#1e293b">转化行为发生</text>
   </g>
@@ -54,14 +54,14 @@
     <rect x="600" y="132" width="170" height="128" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="2"/>
     <text x="685" y="155" text-anchor="middle" font-size="13" font-weight="bold" fill="#10b981">④ 转化追踪与回传</text>
     <text x="685" y="180" text-anchor="middle" font-size="12" fill="#1e293b">应用市场统一转化流程</text>
-    <text x="685" y="201" text-anchor="middle" font-size="12" fill="#1e293b">转化事件按归因规则</text>
+    <text x="685" y="201" text-anchor="middle" font-size="11" fill="#1e293b">转化事件按归因规则</text>
     <text x="685" y="222" text-anchor="middle" font-size="12" fill="#1e293b">回传给平台</text>
     <text x="685" y="243" text-anchor="middle" font-size="11" fill="#64748b">归因口径见 12.6</text>
   </g>
 
   <!-- 闭环反馈 -->
   <path d="M 685 260 L 685 316 L 309 316 L 309 266" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-red)"/>
-  <text x="497" y="310" text-anchor="middle" font-size="13" font-weight="bold" fill="#ef4444">闭环反馈：跟踪实际转化成本 vs 出价期望 → 动态调整真实出价</text>
+  <text x="496" y="306" text-anchor="middle" font-size="13" font-weight="bold" fill="#ef4444">对比实际成本与目标，调整后续出价</text>
   <text x="497" y="336" text-anchor="middle" font-size="12" fill="#64748b">一价补偿模式（cost cap / target cost）：用调价把实际转化成本收敛到客户期望，抵消预估偏差</text>
 
   <!-- 出价表达三档 -->

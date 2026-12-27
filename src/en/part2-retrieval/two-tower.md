@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~35 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Two-Tower Model (U2I)
 
-> 📝 **Before You Continue:** Please first read matrix factorization in [2.1](./collaborative-filtering.md) and Item2Vec in [2.2](./vector-recall-i2i.md). This chapter upgrades the "inner product" idea from item–item to **user–item**, encoding both sides with deep networks — the backbone of industrial U2I retrieval.
+> Please first read matrix factorization in [2.1](./collaborative-filtering.md) and Item2Vec in [2.2](./vector-recall-i2i.md). This chapter upgrades the "inner product" idea from item–item to **user–item**, encoding both sides with deep networks — the backbone of industrial U2I retrieval.
 
 The item vectors you learned in the previous three sections (Item2Vec / EGES) perform **I2I** retrieval — first a seed item, then similar items. But online retrieval often starts not from an "item" but from a "user": given a user, pull out what they might like directly from a corpus of hundreds of millions of items. This requires a **user representation** and an **item representation** encoded separately in the same space, then retrieved by inner product — this is the **two-tower model**.
 
@@ -30,6 +29,10 @@ I2I retrieval depends on "the user has interacted with some item" as a seed. But
 
 The two-tower's core convention: **the two towers barely interact during training, meeting only at the final inner product**. This buys a precious engineering property — item vectors can be computed offline once and indexed, user vectors computed online on the fly, with retrieval cost kept minimal.
 
+![The two encoders share a training objective. At serving time one live user vector searches an index of precomputed item vectors.](../images/part2-two-tower-lifecycle.svg)
+
+Suppose the catalog has a million items and a user has just watched another video. Update the user vector once and query the index. The item features have stayed the same. After retraining the encoders, however, rebuild or refresh the indexed vectors using the matching item tower. A query and an index from incompatible model versions can assign misleading similarities.
+
 ---
 
 ## 2.3.1 FM (Factorization Machines): The Prototype of Two-Tower Models
@@ -48,7 +51,7 @@ $$\sum_{i=1}^{n}\sum_{j=i+1}^{n}\langle\boldsymbol{v}_i, \boldsymbol{v}_j\rangle
 
 Complexity drops from $O(kn^2)$ to $O(kn)$, letting FM handle large-scale sparse data.
 
-### 🧠 Mental Model: Latent Vectors as Building Blocks
+### Latent Vectors as Building Blocks
 
 > Think of each feature as a block hiding a small pointer (its latent vector). Whether two features "get along" doesn't depend on the blocks themselves, only on whether their pointers point in the same direction (big inner product = compatible). FM's elegance: instead of exhaustively trying all pairs, it computes all pairings at once via "sum of squares minus square of sums".
 
@@ -67,7 +70,7 @@ $$\text{score}_{FM} = V_{item}\cdot V_{user}^T$$
 
 ![FM second-order interactions reorganized as a two-tower inner product](../images/part2-two-tower-fm.svg)
 
-> **Analysis:** FM uses linear algebra to turn feature crossings into a two-tower inner product, with item vectors precomputable offline — the theoretical prototype of the two-tower idea. But it is a **linear** model with limited expressiveness for complex nonlinear user–item relations — exactly why DSSM took over with deep networks.
+> FM uses linear algebra to turn feature crossings into a two-tower inner product, with item vectors precomputable offline — the theoretical prototype of the two-tower idea. But it is a **linear** model with limited expressiveness for complex nonlinear user–item relations — exactly why DSSM took over with deep networks.
 
 ---
 
@@ -101,7 +104,7 @@ $$s(u,v) = \frac{\langle u,v\rangle}{\tau}$$
 
 $\tau<1$ amplifies similarity differences (more "confident"); $\tau>1$ smooths the distribution (more conservative). It essentially scales the logits, reshaping the Softmax output.
 
-> **Analysis:** DSSM's expressiveness comes from deep nonlinearity, and its engineering advantage from "offline item tower + online user tower". Normalization and temperature are the two must-tune knobs before launch — the former guarantees retrieval consistency, the latter controls retrieval "concentration". The cost is that the two-tower's "late interaction" loses some fine-grained feature-crossing signal.
+> DSSM's expressiveness comes from deep nonlinearity, and its engineering advantage from "offline item tower + online user tower". Normalization and temperature are the two must-tune knobs before launch — the former guarantees retrieval consistency, the latter controls retrieval "concentration". The cost is that the two-tower's "late interaction" loses some fine-grained feature-crossing signal.
 
 ---
 
@@ -123,7 +126,7 @@ Since the video corpus is huge, Sampled Softmax enables efficient training.
 - **Negative sampling strategy**: importance sampling, computing only thousands of negatives each time, speeding training up by over 100x.
 - **Per-user sample balancing**: generate a fixed number of training samples per user, preventing highly active users from dominating learning — critical for long-tail user performance.
 
-> **Analysis:** YouTubeDNN established the "scalable, production-ready" two-tower paradigm: train with a complex multi-class objective + rich user features; at serving time precompute item vectors, compute user vectors in real time, and pair with ANN retrieval. The asymmetric design keeps the item tower lean (easy offline indexing) while the user tower scales flexibly — a balance still widely borrowed today.
+> YouTubeDNN established the "scalable, production-ready" two-tower paradigm: train with a complex multi-class objective + rich user features; at serving time precompute item vectors, compute user vectors in real time, and pair with ANN retrieval. The asymmetric design keeps the item tower lean (easy offline indexing) while the user tower scales flexibly — a balance still widely borrowed today.
 
 ---
 
@@ -131,7 +134,9 @@ Since the video corpus is huge, Sampled Softmax enables efficient training.
 
 The interactive demo below lets you feel the core flow of two-tower retrieval: the item tower encodes all items into a vector index **offline**; online, a user arrives, the user tower encodes their vector **in real time**, and nearest-neighbor search pulls the most similar Top-K candidates from the index. Click "Next" to observe each step.
 
-<iframe src="../viz/part2-two-tower.html?embed&vizId=part2-two-tower" style="width:100%; height:640px; border:none; border-radius:12px; display:block;" loading="lazy"></iframe>
+For user (1,2), which of (2,0) and (0,2) ranks first by dot product? The scores are 2 and 4, so the second wins.
+
+<iframe title="Compare two-tower scores and nearest neighbors" src="../viz/part2-two-tower.html?embed&vizId=part2-two-tower" style="width:100%; height:640px; border:none; border-radius:12px; display:block;" loading="lazy"></iframe>
 
 Note the third step, "retrieve": it doesn't traverse the full corpus scoring every item, but uses ANN to locate directly in the neighbor space — this is the fundamental reason a two-tower can serve a corpus of hundreds of millions at millisecond latency. Normalization makes the inner product equivalent to Euclidean distance, and the temperature coefficient controls how concentrated retrieval is.
 
@@ -139,7 +144,7 @@ Note the third step, "retrieve": it doesn't traverse the full corpus scoring eve
 
 ---
 
-## ⚠️ Common Mistakes in 2.3
+## Common mistakes in 2.3
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -153,7 +158,7 @@ Note the third step, "retrieve": it doesn't traverse the full corpus scoring eve
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -162,7 +167,7 @@ Note the third step, "retrieve": it doesn't traverse the full corpus scoring eve
 | YouTubeDNN | Predict next watch + asymmetric towers + temporal split | A scalable, production-ready paradigm |
 | Train-retrieve consistency | Normalized dot product ≡ Euclidean distance | Avoids online/offline mismatch |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Why is the two-tower's "late interaction" actually an advantage?**
 > A: Because item vectors can be fully computed offline and indexed; online, only the user vector plus one ANN search is needed. If towers interacted early (e.g., feature crossing), item vectors would depend on the specific user and become impossible to precompute, losing scalability.
@@ -173,7 +178,7 @@ Note the third step, "retrieve": it doesn't traverse the full corpus scoring eve
 **Q3: Both FM and DSSM use inner products — what's the difference?**
 > A: FM's vectors come from linear combinations + fixed latent vectors (a linear model); DSSM's vectors come from nonlinear transforms of deep networks (more expressive), and it explicitly handles normalization and sampled training.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **2.4 (Sequential Retrieval)** upgrades user representation from "single vector" to "multiple vectors / long-short fusion", fixing the single two-tower vector's loss of temporal order.
 - **2.5 (Streaming Index)** takes the item vectors produced by two-tower models and organizes them into a streaming index that updates in real time.
@@ -183,16 +188,12 @@ Note the third step, "retrieve": it doesn't traverse the full corpus scoring eve
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 2.3.1 — FM Complexity Simplification** 🟢 Easy
 
 FM's second-order interaction term in its original form requires pairing $n$ features two by two, with complexity $O(kn^2)$. Write the simplified form, and explain why it only needs $O(kn)$.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Recall the expansion of the squared term.
 
@@ -213,7 +214,7 @@ $$\sum_{i<j}\langle v_i,v_j\rangle x_i x_j = \frac{1}{2}\sum_{f=1}^{k}\left(\lef
 In FM retrieval, intra-user-feature interactions are identical across candidates and can be ignored. The final score is written $\text{score}_{FM}=V_{item}\cdot V_{user}^T$. Given user vector $V_{user}=[1, 0.6, 0.2]^T$ and item vector $V_{item}=[0.4, 0.5, 0.3]^T$, compute the inner product (the matching score).
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Multiply component-wise and sum.
 
@@ -229,16 +230,15 @@ $$\text{score} = 1\times0.4 + 0.6\times0.5 + 0.2\times0.3 = 0.4 + 0.3 + 0.06 = 0
 
 **Problem 2.3.3 — Normalization and Distance** 🟡 Medium
 
-Given unnormalized vectors $A=(10,0)$, $B=(0,10)$, $C=(11,0)$. First use the raw dot product as "similarity" to judge who is closer to A (bigger dot product = closer). Then L2-normalize all three and judge with Euclidean distance $\|u-v\|$. Explain why normalization is more reasonable.
+Given $A=(10,0), B=(1,0), C=(11,11)$, choose A’s neighbor by dot product, cosine, and Euclidean distance before and after normalization. Which comparisons depend only on direction?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
-**Approach:** Compute both ways.
+Compute in the order B, C.
 
-Raw dot products: $A\cdot B=0$, $A\cdot C=110$. By "bigger = closer", C is closer. In this particular example that happens to agree with the geometry ($|B-A|=\sqrt{200}\approx14.1$, $|C-A|=1$), but the dot-product ranking is not reliable: it is distorted by vector magnitude — if C were replaced by a long vector like $(11,1)$, which is not that close to A in angle, the dot product would still be large and the ranking would break. The unnormalized dot product is not a true distance metric.
-
-After normalization: $A'=(1,0), B'=(0,1), C'=(1,0)$. Euclidean distances: $\|A'-B'\|=\sqrt{2}\approx1.41$, $\|A'-C'\|=0$. Now C is closer (identical directions) and B farthest — matching intuition ($A,C$ parallel, $B$ orthogonal).
+- Dot products are 10 and 110, so C wins. Raw Euclidean distances are 9 and $\sqrt{122}\approx11.05$, so B is closer.
+- Cosines are 1 and $1/\sqrt2$. Unit-vector distances are 0 and $\sqrt{2-\sqrt2}\approx0.765$. Both measures favor B. C is long but points 45° away.
 
 **Key points:**
 - The dot product is distorted by vector magnitude; it is not a true metric.
@@ -253,19 +253,19 @@ After normalization: $A'=(1,0), B'=(0,1), C'=(1,0)$. Euclidean distances: $\|A'-
 DSSM uses Sampled Softmax approximating $P(y|x)\propto e^{\langle u,v\rangle/\tau}$. Given a user whose inner products with three items are $s_1=2.0, s_2=1.0, s_3=0.0$. Compute the Softmax probabilities for $\tau=0.5$ and $\tau=2.0$ (formula $p_i=e^{s_i/\tau}/\sum e^{s_j/\tau}$), and explain how τ affects retrieval concentration.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Substitute each case.
 
-τ=0.5: $s/\tau = [4, 2, 0]$, $e^{s/\tau}=[54.6, 7.39, 1]$, sum=63.0 → $p=[0.866, 0.117, 0.016]$.
+τ=0.5: $s/\tau = [4, 2, 0]$, $e^{s/\tau}=[54.6, 7.39, 1]$, sum=63.0 → $p=[0.867, 0.117, 0.016]$.
 
 τ=2.0: $s/\tau = [1, 0.5, 0]$, $e=[2.718, 1.649, 1]$, sum=5.367 → $p=[0.506, 0.307, 0.186]$.
 
-**Answer:** At τ=0.5, probability concentrates heavily on item 1 (0.866) — retrieval is very concentrated; at τ=2.0, the distribution flattens (0.506/0.307/0.186) — candidates disperse. Smaller τ is more "confident/concentrated"; larger τ more "conservative/dispersed".
+**Answer** Both rank the items 1, 2, 3. Positive temperature preserves the order of fixed scores, so deterministic Top-K stays the same. For a single random draw, the probability of item 1 falls from 0.867 to 0.506.
 
 **Key points:**
 - τ scales the logits, reshaping the Softmax.
-- Industry uses τ to balance "precise hits" against "diversity coverage".
+- During training, temperature affects gradients and can change the learned scores.
 
 </details>
 
@@ -276,7 +276,7 @@ DSSM uses Sampled Softmax approximating $P(y|x)\propto e^{\langle u,v\rangle/\ta
 An e-commerce platform needs U2I retrieval with a 500-million-item corpus and peak 100K QPS. In about 150 words, explain: why two-tower over ItemCF; the division of labor between offline item-tower indexing cadence and real-time user-tower computation; and which link must use ANN, and why.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Two-tower fits because "users without seed items can still be retrieved", item indexes can be built offline, and online only requires the user vector + ANN search — naturally suited to high QPS and large corpora; offline indexing can recompute item vectors into the ANN index in daily/hourly batches, while the user tower computes on request. ANN is indispensable — computing inner products against 500 million items one by one is infeasible; nearest-neighbor search is needed to return Top-K at millisecond latency. Temperature and normalization must be configured to keep retrieval consistent.
 

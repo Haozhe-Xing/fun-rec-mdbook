@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~30 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Foundations of the Generative Recommendation Paradigm
 
-> 📝 **Before You Continue:** Please read the "two fundamental paradigms" section of [1.1](./../part1-introduction/recommender-system-basics.md) and the discriminative retrieval/ranking in [2.x](./../part2-retrieval/) first. This chapter pushes the discriminative-vs-generative contrast from intuition into modeling philosophy and architecture, and it is the theoretical starting point for all later generative chapters.
+> Please read the "two fundamental paradigms" section of [1.1](./../part1-introduction/recommender-system-basics.md) and the discriminative retrieval/ranking in [2.x](./../part2-retrieval/) first. This chapter pushes the discriminative-vs-generative contrast from intuition into modeling philosophy and architecture, and it is the theoretical starting point for all later generative chapters.
 
 Over the past decade, recommender systems have evolved from traditional machine learning to deep learning, with ever-stronger models and ever-better business metrics. Yet one fact is easy to overlook: **no matter how the models changed, the underlying modeling paradigm never did — we have been doing "discrimination" all along.**
 
@@ -34,7 +33,7 @@ Modern deep learning recommendation models almost all follow the "**Embedding & 
 
 By integrating user features $U$, item features $I$, and context features $C$, discriminative recommendation scores every candidate item one by one, predicting the probability of "a positive interaction occurring."
 
-> 💡 **Key Insight:** The inputs of a discriminative model are exactly the same as a generative one (both must understand the user, items, and context), but the **question it asks** is "should this item be recommended" — a local, per-candidate binary classification problem.
+> The inputs of a discriminative model are exactly the same as a generative one (both must understand the user, items, and context), but the **question it asks** is "should this item be recommended" — a local, per-candidate binary classification problem.
 
 ### Three Inherent Limitations of the Discriminative Paradigm
 
@@ -62,7 +61,7 @@ This formula looks plain, but it hides a profound modeling idea: it no longer vi
 
 Conditioned on the user's historical interaction sequence, generative recommendation directly generates the next item (or the next segment of items) through autoregressive decoding — no need to evaluate candidates one by one.
 
-### 🧠 Mental Model: Judge Scoring vs. Friend Recommending
+### Judge Scoring vs. Friend Recommending
 
 > Picture the two paradigms as two kinds of people. The **discriminative model** is like a talent-show judge: contestants (candidate items) fill the stage, the judge scores each one individually and hands out passes by score — it never "calls out the list directly," only scores. The **generative model** is like a friend who knows your taste well: without going through every option, they just say "you should watch these next," because they already understand the thread of your preferences. The former **selects the best**; the latter **creates**.
 
@@ -114,11 +113,13 @@ Pulling the perspective up one more level, the fundamental difference between th
 
 The interactive demo below places the two paradigms side by side, so you can step through how the same recommendation request is processed along the "discriminative scoring" path versus the "generative sequence generation" path:
 
-<iframe src="../viz/part6-paradigm.html?embed&vizId=part6-paradigm" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+Suppose B has code [2,3]. A scorer compares B with other items. What must a sequential generator predict after 2? It needs 3 to complete B.
+
+<iframe title="Compare discriminative scoring with generative prediction" src="../viz/part6-paradigm.html?embed&vizId=part6-paradigm" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 ---
 
-## ⚠️ Common Mistakes in 6.1
+## Common mistakes in 6.1
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -131,7 +132,7 @@ The interactive demo below places the two paradigms side by side, so you can ste
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -141,7 +142,7 @@ The interactive demo below places the two paradigms side by side, so you can ste
 | Essential differences | Objective function / information flow / architecture | Determines whether global optimization and Scaling are possible |
 | Three paths | Progressive / knowledge-enhanced / fully generative | The realistic landscape of current industrial adoption |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Is generative always better than discriminative?**
 > A: No. Discriminative models are stable and efficient in mature scenarios; generative models have greater potential for end-to-end optimization, cold start, and semantic understanding. Both coexist in industry today — choose according to your business stage.
@@ -152,7 +153,7 @@ The interactive demo below places the two paradigms side by side, so you can ste
 **Q3: Why is missing semantics a "paradigm problem" rather than a "data problem"?**
 > A: The discriminative approach treats items as atomic IDs with no prior relationships, so similarity can only be "memorized" from behavioral statistics; generative models use semantic IDs so that similarity relationships are **encoded in the representation structure itself**, easing cold start at the root.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **6.2** (Foundations of Generative Architectures) picks up this section's "unified Transformer" claim and expands on self-attention, positional encoding, and the two architectural paradigms.
 - **6.3** (LLM Foundations) systematically explains the three-stage training methodology of generative models (pretraining / instruction tuning / preference alignment).
@@ -163,10 +164,6 @@ The interactive demo below places the two paradigms side by side, so you can ste
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 6.1.1 — Distinguishing Paradigms** 🟢 Easy
 
 Given the two system descriptions below, decide whether each is closer to **discriminative** or **generative**, and explain why.
@@ -175,7 +172,7 @@ Given the two system descriptions below, decide whether each is closer to **disc
 - (b) The system reads the user's last 20 plays and directly outputs "the 3 video IDs you might want to watch next."
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Grasp the difference in the "questions asked" — per-candidate scoring, or directly producing a sequence.
 
@@ -195,7 +192,7 @@ Given the two system descriptions below, decide whether each is closer to **disc
 Write down the three inherent limitations of the discriminative paradigm that are repeatedly criticized on the road toward generative models, with one sentence each on the consequence.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Answer:**
 
@@ -215,7 +212,7 @@ Write down the three inherent limitations of the discriminative paradigm that ar
 The discriminative per-candidate score can be written as $p(y=1\mid u,i,c)$. Restate the core generative formula $p_\theta(i_{1:T}\mid u,c)=\prod_{t=1}^{T} p_\theta(i_t\mid i_{<t},u,c)$ in natural language, and point out the essential difference from the discriminative case on the "conditioning" side.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Translate the formula piece by piece.
 
@@ -236,7 +233,7 @@ Essential difference: the discriminative "condition" is $(u,i,c)$ — item $i$ i
 A team must rebuild recommendations for an e-commerce scenario with "100K new items per day and a high long-tail share." In about 150 words, argue why the generative approach (semantic ID route) has more long-term value here than a purely discriminative one. Focus on "cold start, parameter efficiency, cascade information loss," and point out which discriminative components should still be kept in deployment.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Long-tail / high-volume new items → atomic discriminative IDs struggle to accumulate behavior, so cold start is severe; semantic IDs let new items gain representations from content alone, and prefix generalization eases the long tail. On parameter efficiency, a unified Transformer scales more easily than heterogeneous multi-stage modules. Still, keep discriminative **retrieval/re-ranking** as a candidate constraint and experience safety net for the generative output, adopting a "progressive + knowledge-enhanced" hybrid path for a smooth transition.
 

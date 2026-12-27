@@ -10,7 +10,7 @@ This part stops treating each sub-task in isolation. Instead, along the **genera
 
 ![Three structural dilemmas of the traditional cascading architecture](../images/part8-mca-pain.svg)
 
-> 💡 **Key Insight:** The end-to-end practices across the three scenarios share one common thread — **semantic IDs are the bridge connecting generative models to business data; the Encoder-Decoder is the workhorse architecture for fusing context; and reinforcement learning is the key tool for aligning the generation process with online business objectives**.
+> The end-to-end practices across the three scenarios share one common thread — **semantic IDs are the bridge connecting generative models to business data; the Encoder-Decoder is the workhorse architecture for fusing context; and reinforcement learning is the key tool for aligning the generation process with online business objectives**.
 
 ---
 

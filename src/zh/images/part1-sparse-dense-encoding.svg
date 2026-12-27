@@ -1,6 +1,6 @@
 <svg width="800" height="480" viewBox="0 0 800 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
   <title id="title">离散特征与 Dense 特征的两条编码路径</title>
-  <desc id="desc">离散特征将类别编码为 featureSign 并查 Embedding；Dense 特征将归一化数值放入 value，并通过固定参数向量进行缩放。</desc>
+  <desc id="desc">离散特征将类别编码为 feature_sign 并查 Embedding；Dense 特征将归一化数值放入 value，并通过固定参数向量进行缩放。</desc>
   <defs>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#4A6CF7"/>
@@ -16,7 +16,7 @@
   <rect width="800" height="480" rx="16" fill="#f8f9fc"/>
   <text x="400" y="38" text-anchor="middle" font-family="Arial, PingFang SC, sans-serif" font-size="20" font-weight="700" fill="#1e293b">同一个三元组协议，两条不同的信息路径</text>
 
-  <text x="36" y="82" font-family="Arial, PingFang SC, sans-serif" font-size="17" font-weight="700" fill="#3347b0">离散特征：类别身份在 featureSign 中</text>
+  <text x="36" y="82" font-family="Arial, PingFang SC, sans-serif" font-size="17" font-weight="700" fill="#3347b0">离散特征：类别身份在 feature_sign 中</text>
   <g filter="url(#shadow)">
     <rect x="36" y="102" width="150" height="78" rx="10" fill="#ffffff" stroke="#4A6CF7" stroke-width="2"/>
     <rect x="236" y="102" width="160" height="78" rx="10" fill="#e8ecff" stroke="#4A6CF7" stroke-width="2"/>

@@ -16,7 +16,7 @@
     <text x="210" y="124" font-size="12" fill="#64748b">需预训练分类器 p_φ(y|xₜ)</text>
     <rect x="70" y="140" width="280" height="54" rx="8" fill="#f0f4ff" stroke="#4A6CF7" stroke-width="1.2"/>
     <text x="210" y="162" font-family="Courier New" font-size="11" fill="#1e293b">ê = ε_θ − γ√(1−ᾱₜ)∇log p_φ</text>
-    <text x="210" y="184" font-family="Arial" font-size="11" fill="#64748b">推理时算梯度，推离目标类</text>
+    <text x="210" y="184" font-family="Arial" font-size="11" fill="#64748b">沿梯度提高目标类的对数概率</text>
     <text x="210" y="240" font-family="Arial" font-size="12" fill="#64748b">推荐：用序列模型当</text>
     <text x="210" y="262" font-family="Arial" font-size="12" fill="#64748b">「分类器」引导一致交互</text>
 

@@ -62,7 +62,7 @@
   * [扩散做数据增强](part10-diffusion/diffusion-augmentation.md)
   * [扩散在推荐的应用](part10-diffusion/diffusion-application.md)
 
-* [生成式推荐系统实战](part11-project/README.md)
+* [电影推荐系统实战](part11-project/README.md)
   * [项目引言与目标](part11-project/project-intro.md)
   * [系统架构设计](part11-project/project-architecture.md)
   * [离线管线](part11-project/offline-pipeline.md)

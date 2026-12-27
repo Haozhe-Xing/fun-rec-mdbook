@@ -10,7 +10,7 @@ This part follows the framework of Liu Peng's *Computational Advertising* course
 
 ![The programmatic advertising ecosystem at a glance](../images/part12-ecosystem.svg)
 
-> 💡 **Key Insight:** A recommender system optimizes "the match between one user and one item"; an advertising system additionally optimizes "the game rules among multiple advertisers." **Mechanism design is the biggest watershed between ads and recommendation** — once you understand the GFP → GSP → VCG storyline, you can read 8.3's EGA with new eyes: why it embeds incentive-compatibility (IC) constraints directly into the generative process.
+> A recommender system optimizes "the match between one user and one item"; an advertising system additionally optimizes "the game rules among multiple advertisers." **Mechanism design is the biggest watershed between ads and recommendation** — once you understand the GFP → GSP → VCG storyline, you can read 8.3's EGA with new eyes: why it embeds incentive-compatibility (IC) constraints directly into the generative process.
 
 ---
 
@@ -20,7 +20,7 @@ This part follows the framework of Liu Peng's *Computational Advertising* course
 |---------|-------|--------------|
 | **12.1** | The Advertising Panorama and Ecosystem | From "advertiser ↔ publisher direct deals" to "DSP-ADX-SSP programmatic trading" — three leaps in delivery models, each integrating supply and demand and refining the granularity of bidding |
 | **12.2** | Billing Models and Core Metrics | The CPT→CPM→CPC→CPA spectrum is fundamentally a transfer of **risk allocation**; eCPM is the common yardstick — the platform sorts by it, advertisers game it |
-| **12.3** | Auction Mechanisms: From First-Price to Second-Price | First-price (GFP) has no stable equilibrium, second-price (GSP) became the industrial mainstream, VCG makes everyone honest but is hard to deploy — mechanism design is a trade-off between stability and incentive compatibility |
+| **12.3** | Auction Mechanisms | Compare prices and incentives under GFP, standard GSP with equal quality and VCG using the same bids |
 | **12.4** | Smart Bidding and Budget Control | oCPC/oCPM platform-managed bidding, PID feedback control for budget pacing, and bid shading in first-price markets maximizing expected surplus — the four-layer bidding stack |
 | **12.5** | Bias and Calibration in Ad Systems | Position bias (PAL), sample selection bias (ESMM), winner's curse and delayed feedback; the Platt/isotonic calibration pipeline — absolute prediction accuracy is the foundation of ad systems |
 | **12.6** | Open-Loop and Closed-Loop Advertising | Whether conversion happens inside the platform's observable domain decides how deep it can optimize — closed loops train deep pCVR models, open loops are stuck with attribution and privacy |
@@ -28,7 +28,7 @@ This part follows the framework of Liu Peng's *Computational Advertising* course
 | **12.8** | Audience Targeting | Three classes of tags — t(c)/t(u)/t(a,u): contextual labeling, behavioral targeting with Poisson GLM and time decay, demographic prediction — topic models are history, embedding/LLM labeling is the present |
 | **12.9** | Ad Retrieval and Semantic Recall | From billions of candidates to millisecond auctions: boolean two-layer indexing + WAND pruning for Top-K, DSSM/two-tower semantic recall evolved into HNSW/IVF-PQ multi-source recall |
 | **12.10** | Data Processing and Trading | The processing pipeline and trading loop of first/second/third-party data; cookie mapping is dead — CDP + UID2 + clean rooms are the compliance-era answer |
-| **12.11** | Experiment Framework and Anti-Fraud | Layered experiments keep measurement trustworthy; anomaly detection + device fingerprinting + graph analysis keep traffic real — the two bottom lines of ad systems |
+| **12.11** | Experiment Framework and Anti-Fraud | Layered experiments, anomaly detection, event deduplication and graph analysis |
 | **12.12** | Contract Advertising: Product Forms and Selling Models | "Slots before ads": CPT/CPD scheduling and rotation, the evolution from selling positions to selling audiences — the commercial precondition of 12.7's online allocation |
 | **12.13** | Feed and Native Advertising | The fusion of ad and content forms: feed mixing is the problem "isomorphic to recommender engineering," plus rewarded video, the oCPX product chain, and the convergence of native and RTB |
 
@@ -39,8 +39,8 @@ This part follows the framework of Liu Peng's *Computational Advertising* course
 - 🟢 **Explain** the essential differences between ads and recommendation: non-homogeneous matching, conversion as the endpoint, ROI orientation, and mechanism-design constraints
 - 🟢 **Describe** the responsibilities of DSP / ADX / SSP / DMP and the complete timeline of one RTB auction
 - 🟡 **Distinguish** risk allocation under each billing model: who makes the decision, who bears the effect uncertainty
-- 🟡 **Derive** the eCPM ranking logic and the GSP payment formula $p_i = b_{i+1} x_{i+1} / x_i$
-- 🔴 **Prove** that truthful bidding is a dominant strategy in the single-slot second-price auction, and explain why multi-slot GSP loses strict incentive compatibility
+- 🟡 **Derive** the eCPM ranking score and distinguish standard GSP pricing $p_i=\max(r,b_{i+1})$ from the slot conversion example
+- 🔴 **Prove** that truthfulness is weakly dominant in a single-slot second-price auction. Find a counterexample for multi-slot GSP.
 - 🔴 **Compare** GSP and VCG on revenue, equilibrium properties, and industrial feasibility, and understand why programmatic markets moved "back to first-price"
 - 🔴 **Distinguish** the open-loop/closed-loop criterion, and explain why closed loops support deep conversion bidding while open loops depend on postbacks and attribution models, and how ATT/SKAN collapse deterministic attribution
 - 🔴 **Model** the online allocation problem: write out the supply/demand constraints and the compact plan's recovery formula $x_{ia} = \max(0, \theta_a(1+\alpha_a-\beta_i))$, and explain HWM's priority-and-scale-down logic
@@ -80,7 +80,7 @@ This part follows the framework of Liu Peng's *Computational Advertising* course
 | Feed mixing | 12.13 | Ads and organic content compete for positions under a unified score — a problem isomorphic to recommender engineering |
 | Rewarded video | 12.13 | The opt-in watch-to-earn format with the highest eCPM |
 | Attribution | 12.6 | A rule for crediting a conversion to a channel — a convention, not an objective measurement |
-| SKAdNetwork (SKAN) | 12.6 | Apple's privacy-preserving attribution: aggregated, delayed, crowd-anonymized — the collapse of deterministic attribution |
+| SKAN 4 | 12.6 | Devices send delayed, privacy-limited postbacks for recipients to aggregate |
 
 ---
 
@@ -97,7 +97,7 @@ This part follows the framework of Liu Peng's *Computational Advertising* course
 ## Tips for This Part
 
 1. **Read 12.2 asking "who bears the risk."** Every billing model can be summarized in one sentence: who holds the decision right, and who absorbs the effect uncertainty. This thread beats memorizing formulas.
-2. **Compute by hand in 12.3 — don't just read.** The GSP formula $p_i = b_{i+1} x_{i+1} / x_i$ looks simple, but the position-CTR conversion trips people up constantly. Work through the three-slot numerical example in 12.3.3 by hand first, then play with the interactive simulator.
+2. **Work through the three slots in 12.3.** The top bidder pays ¥3 under standard GSP with equal quality, ¥1.50 under the slot conversion rule and ¥2.125 under VCG. Compute each price first, then check which inputs each rule uses in the simulator.
 3. **Treat mechanisms as institutions, not formulas.** The difference between first- and second-price lies not in algebra but in the advertiser behavior they incentivize: oscillating bidding wars vs. stable equilibria. After 12.3 you should be able to explain why Overture's 1998 market was chaotic — and what Google changed in 2002.
 
 ---

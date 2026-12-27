@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~45 min read</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">约 45 分钟</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">进阶</span>
 </div>
 
 # 生成式架构的基石
 
-> 📝 **Before You Continue:** 建议先读完 [6.1](./gr-paradigm.md) 的「统一 Transformer」论断，以及 [2.3](./../part2-retrieval/two-tower.md) 中对内积与向量空间的直觉。本章不再深究数学推导，而是强调架构的**直观理解**与**推荐场景适配**。
+> 建议先读完 [6.1](./gr-paradigm.md) 的「统一 Transformer」论断，以及 [2.3](./../part2-retrieval/two-tower.md) 中对内积与向量空间的直觉。本章不再深究数学推导，而是强调架构的**直观理解**与**推荐场景适配**。
 
 理解了生成式推荐的核心思想后，我们来搭建支撑它的技术地基——**生成式架构（Generative Architecture）**。生成式推荐把推荐建模为序列生成任务，而要产出高质量的序列生成，需要强大的模型架构做后盾。
 
@@ -65,11 +64,11 @@ $$\boldsymbol{Z}=\boldsymbol{A}\boldsymbol{V}$$
 
 举个具体例子：用户历史 `[item1, item2, item3]`，预测 `item4` 时，Query 与三个物品 Key 匹配，若注意力权重为 `[0.1, 0.3, 0.6]`，则输出为 `0.1·V1 + 0.3·V2 + 0.6·V3`——模型自适应地从历史提取信息，而非对所有历史一视同仁。
 
-### 🧠 Mental Model: 多头注意力是「专家组」
+### 多头注意力是「专家组」
 
 > 单个注意力头只能学一种「关注模式」。但用户行为受多因素驱动——有时看价格、有时看品牌、有时看功能。**多头注意力（Multi-Head Attention）** 把 $h$ 组独立 Q/K/V 并行计算，每个头像个「专家」：第 1 个头可能专盯「同品牌」（买了 iPhone 推 AirPods），第 2 个头专盯「同类别」（买了手机壳推贴膜），第 3 个头专盯「最近行为」。并行多专家让模型从多角度理解序列。
 
-> **Analysis:** 为何不用一个大单头？$h=8$ 个维度 64 的头，总参数量与单个维度 512 的单头相同，但多头让每个头学独立子空间、避免信息混杂，表达力更强。代价是算力随 $h$ 线性增长。
+> 为何不用一个大单头？$h=8$ 个维度 64 的头，总参数量与单个维度 512 的单头相同，但多头让每个头学独立子空间、避免信息混杂，表达力更强。代价是算力随 $h$ 线性增长。
 
 ---
 
@@ -135,7 +134,15 @@ $$\text{rab}_{p,t}=\boldsymbol{W}_{\text{rel}}\cdot\log(\Delta t_{p,t}+1)$$
 
 **缺点** 是 **单向约束** （因果注意力看不到未来，离线训练损失部分建模力）与 **上下文长度压力** （无独立 Encoder 压缩，长行为序列全作上下文输入）。近期工作探索 **混合架构** （如 OneRec 的 Lazy Decoder 共享 Encoder KV、Decoder-Only 加双向预训练目标）取长补短。
 
-> **Analysis:** 架构选择无绝对优劣。任务维度：显式区分「理解/生成」或模态异构 → Encoder-Decoder；可表述为「序列续写」→ Decoder-Only。规模维度：充足数据支撑大规模预训练 → Decoder-Only 扩展性更优；小数据小模型（<1B）→ Encoder-Decoder 更易稳定训练。部署维度：极致延迟下，Decoder-Only 因 KV Cache/推测解码等端到端优化可能反而更高效。
+### Decoder-Only Block 内部发生了什么
+
+整体架构图说明“只有 Decoder”，但每个 Decoder Block 仍有清晰的层内分工：注意力层在序列位置间路由信息，前馈层对每个位置独立做非线性变换；两条残差连接保证原始表示和梯度能跨层传递。
+
+![Decoder-Only Transformer Block 的层内数据流：归一化、因果注意力、前馈网络与两次残差连接](../images/part6-transformer-decoder-block.svg)
+
+在推荐中，输入通常是“物品或 Semantic ID Embedding + 位置编码 + 时间编码”。图中最后位置的输出会接预测头产生下一个物品分布；堆叠更多 Block 主要增加模型可组合的行为模式，而因果掩码始终限制可见范围。
+
+> 架构选择无绝对优劣。任务维度：显式区分「理解/生成」或模态异构 → Encoder-Decoder；可表述为「序列续写」→ Decoder-Only。规模维度：充足数据支撑大规模预训练 → Decoder-Only 扩展性更优；小数据小模型（<1B）→ Encoder-Decoder 更易稳定训练。部署维度：极致延迟下，Decoder-Only 因 KV Cache/推测解码等端到端优化可能反而更高效。
 
 ---
 
@@ -168,13 +175,13 @@ $$\text{Attention}(Q,K,V)=\text{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}+M\right
 
 Diffusion 在推荐中的应用包括： **特征增强与表示学习** （潜在空间去噪生成鲁棒 embedding，缓解稀疏）、**序列生成** （并行去噪整条序列，不受严格顺序约束）、**多模态融合**、**协同过滤与图结构建模** （在交互图潜在表示上扩散）。其挑战在于 **多步迭代采样带来推理延迟** ，工业部署需采样加速、模型蒸馏来平衡质量与实时性。
 
-> 💡 **Key Insight:** Diffusion 与 Transformer **互补非对立**——许多先进 Diffusion（如 DiT）直接以 Transformer 作去噪骨干。生成式推荐可据场景灵活组合两种机制：Transformer 抓因果依赖与并行 Scaling，Diffusion 提供多样性内在支持与全局并行生成。
+> Diffusion 与 Transformer **互补非对立**——许多先进 Diffusion（如 DiT）直接以 Transformer 作去噪骨干。生成式推荐可据场景灵活组合两种机制：Transformer 抓因果依赖与并行 Scaling，Diffusion 提供多样性内在支持与全局并行生成。
 
 ---
 
-## ⚠️ Common Mistakes in 6.2
+## 6.2 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 认为自注意力天然感知顺序 | 「注意力已含位置信息」 | 自注意力顺序无关，需显式位置编码 | 必须加位置/时间编码 |
 | 2 | 忽略缩放因子 $\sqrt{d_k}$ | 直接 softmax(QKᵀ) | 大 $d_k$ 内积方差大、softmax 过尖、梯度消失 | 务必除以 $\sqrt{d_k}$ |
@@ -186,9 +193,9 @@ Diffusion 在推荐中的应用包括： **特征增强与表示学习** （潜�
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | 自注意力 | Q/K/V 查询-匹配-聚合，多头并行 | 捕捉长程依赖、自适应聚焦 |
 | 位置编码 | 绝对/相对 + 时间感知（HSTU） | 让顺序/时间间隔进入建模 |
@@ -197,18 +204,18 @@ Diffusion 在推荐中的应用包括： **特征增强与表示学习** （潜�
 | 因果掩码 | 下三角 $-\infty$，训练可并行 | 保证自回归一致性与效率 |
 | Diffusion | 前向加噪/反向去噪、潜在空间主流 | 并行生成、多样性、与 Transformer 互补 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: 为什么推荐里时间编码比 NLP 更重要？**
-> A: NLP 的「位置」主要是语法顺序；推荐行为还带真实时间间隔（秒级到数月），同一顺序可能对应密集或长期兴趣，需将时间戳/间隔显式编码。
+> 答　NLP 的「位置」主要是语法顺序；推荐行为还带真实时间间隔（秒级到数月），同一顺序可能对应密集或长期兴趣，需将时间戳/间隔显式编码。
 
 **Q2: Decoder-Only 的 MFU 为什么更高？**
-> A: 只有一种注意力机制，计算模式高度统一，更容易算子融合与内存优化，硬件利用率显著高于三套注意力并存的 Encoder-Decoder。
+> 答　只有一种注意力机制，计算模式高度统一，更容易算子融合与内存优化，硬件利用率显著高于三套注意力并存的 Encoder-Decoder。
 
 **Q3: 因果掩码怎么做到「训练并行、生成串行」？**
-> A: 训练时一次前向对所有位置算损失，但掩码让每个位置只看合法历史；生成时则严格按 $t=1,2,\dots$ 逐步解码。
+> 答　训练时一次前向对所有位置算损失，但掩码让每个位置只看合法历史；生成时则严格按 $t=1,2,\dots$ 逐步解码。
 
-### 🔗 前后关联
+### 前后关联
 
 - **6.1** （范式基础）提出「统一 Transformer」论断，本章给出其机制细节。
 - **6.3** （LLM 基础）深入 Decoder-Only 的预训练/微调/对齐，呼应本节架构选择。
@@ -217,24 +224,20 @@ Diffusion 在推荐中的应用包括： **特征增强与表示学习** （潜�
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 6.2.1 — 注意力权重计算** 🟢 Easy
+**练习 6.2.1 — 注意力权重计算** 基础
 
 用户历史 `[item1, item2, item3]`，预测 `item4` 时 Query 与各 Key 内积经缩放 softmax 后得到权重 `[0.2, 0.3, 0.5]`，对应 Value 为 `V1=[1,0]`、`V2=[0,1]`、`V3=[1,1]`。求聚合输出 $\boldsymbol{Z}$。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 加权求和各 Value。
+**思路** 加权求和各 Value。
 
 $$\boldsymbol{Z}=0.2[1,0]+0.3[0,1]+0.5[1,1]=[0.2,0]+[0,0.3]+[0.5,0.5]=[0.7,0.8]$$
 
-**Key points:**
+**要点**
 - 权重和为 1（softmax 保证）。
 - item3 权重最大，输出最接近 V3。
 
@@ -242,16 +245,16 @@ $$\boldsymbol{Z}=0.2[1,0]+0.3[0,1]+0.5[1,1]=[0.2,0]+[0,0.3]+[0.5,0.5]=[0.7,0.8]$
 
 ---
 
-**Problem 6.2.2 — 缩放因子作用** 🟢 Easy
+**练习 6.2.2 — 缩放因子作用** 基础
 
-设 $d_k=64$，某 Query 与 Key 内积为 16。若不做缩放直接 softmax 与除以 $\sqrt{64}=8$ 后 softmax，哪个更「尖锐」？说明后果。
+设 $d_k=64$，两个位置的内积为 $[16,0]$。分别计算缩放前、除以 $\sqrt{64}=8$ 后第一个位置的注意力权重。如果两个内积都是 16 呢？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**答：** 不缩放时输入为 16，缩放后为 $16/8=2$。softmax 输入越大分布越尖锐（趋近 one-hot）。不缩放会让注意力几乎只盯一个位置，梯度趋零、训练困难。缩放后分布更平滑，利于学习。
+**答：** 两个位置时，第一项权重为 $1/(1+e^{s_2-s_1})$。分差从 16 降到 2，权重从 0.99999989 降到 0.8808。若分数相同，权重始终各为 0.5。给所有分数加同一常数不改变分差。若各维乘积独立且方差为 1，内积方差为 $d_k$，缩放后为 1，可降低大分差使 softmax 饱和的风险。
 
-**Key points:**
+**要点**
 - $\sqrt{d_k}$ 控制内积方差，防止大维度下数值爆炸。
 - 这是 Transformer 训练稳定的关键小技巧。
 
@@ -259,16 +262,16 @@ $$\boldsymbol{Z}=0.2[1,0]+0.3[0,1]+0.5[1,1]=[0.2,0]+[0,0.3]+[0.5,0.5]=[0.7,0.8]$
 
 ---
 
-**Problem 6.2.3 — 架构选型** 🟡 Medium
+**练习 6.2.3 — 架构选型** 进阶
 
 某团队要构建一个「输入=用户多模态特征（行为序列+画像+上下文），输出=物品 Semantic ID 序列」的检索式生成推荐。请说明理由更倾向 Encoder-Decoder 还是 Decoder-Only，并指出一条改用 Decoder-Only 的可能前提。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
 **答：** 更倾向 **Encoder-Decoder** ：输入（多模态）与输出（ID 序列） **模态异构** ，双塔可自然解耦「理解用户」与「生成推荐」；交叉注意力让 Decoder 动态查询用户历史。改用 Decoder-Only 的前提：若任务可重述为「序列续写」（把多模态特征与历史拼接成统一序列、预测后续物品），且追求更高 MFU 与 LLM 生态复用、数据量足以支撑大规模预训练，则可转 Decoder-Only。
 
-**Key points:**
+**要点**
 - 异构输入输出 → Encoder-Decoder 占优。
 - 序列续写 + 大数据 → Decoder-Only 占优。
 
@@ -276,12 +279,12 @@ $$\boldsymbol{Z}=0.2[1,0]+0.3[0,1]+0.5[1,1]=[0.2,0]+[0,0.3]+[0.5,0.5]=[0.7,0.8]$
 
 ---
 
-**Problem 6.2.4 — 因果掩码矩阵** 🔴 Hard
+**练习 6.2.4 — 因果掩码矩阵** 挑战
 
 对长度为 4 的序列，写出因果掩码矩阵 $M$（下三角 0、上三角 $-\infty$）。并说明训练时模型如何「一次前向」同时学习预测 $i_2,i_3,i_4$。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
 **答：**
 
@@ -296,7 +299,7 @@ $$
 
 训练时，输入完整序列 $[i_1,i_2,i_3,i_4]$，因果掩码使第 1 位只看 $i_1$（学预测 $i_2$），第 2 位看 $i_1,i_2$（学预测 $i_3$），第 3 位看前三者（学预测 $i_4$），第 4 位看全部但不预测。所有位置损失在 **一次前向** 中并行计算，但各自只用合法历史——既保证自回归一致性，又获并行效率。
 
-**Key points:**
+**要点**
 - 掩码形状 = 下三角。
 - 并行训练是自回归模型相对 RNN 的核心效率优势。
 
@@ -304,12 +307,12 @@ $$
 
 ---
 
-**🏆 Challenge: 设计混合推理链路**
+**挑战题 · 设计混合推理链路**
 
 一款短视频 App 要求「毫秒级」生成 10 条推荐，且希望兼顾生成质量与多样性。请写约 150 字说明：是否应采用纯 Diffusion 或纯 Transformer？能否组合？并指出压缩 Diffusion 推理延迟的两种工程手段。
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
 不宜纯 Diffusion（多步迭代采样延迟高）也不宜纯 Transformer 若需强多样性。可组合：用 Decoder-Only Transformer 主生成、Diffusion 做候选增强/多样性补全；或 DiT 式以 Transformer 为去噪骨干。压缩延迟手段：采样加速（少步采样/蒸馏）、模型蒸馏把多步去噪压成单步、KV Cache 与推测解码加速自回归。
 

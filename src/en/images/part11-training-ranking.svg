@@ -1,35 +1,33 @@
-<svg width="800" height="280" viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 315" width="840" height="315" role="img" aria-labelledby="heading description" font-family="Inter, Arial, PingFang SC, sans-serif">
+  <title id="heading">How DeepFM combines two scores</title>
+  <desc id="description">The branches share embeddings. Their logits are added before the sigmoid.</desc>
   <defs>
-    <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-      <path d="M0,0 L8,3 L0,6 Z" fill="#4A6CF7"/>
-    </marker>
-    <marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-      <path d="M0,0 L8,3 L0,6 Z" fill="#10b981"/>
-    </marker>
-    <marker id="aw" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-      <path d="M0,0 L8,3 L0,6 Z" fill="#f59e0b"/>
-    </marker>
-    <marker id="ae" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-      <path d="M0,0 L8,3 L0,6 Z" fill="#ef4444"/>
-    </marker>
-    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
-      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1e293b" flood-opacity="0.12"/>
-    </filter>
+    <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#3b5873"/></marker>
+    <marker id="err" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#b74134"/></marker>
   </defs>
-  <rect x="0" y="0" width="800" height="280" fill="#f8f9fc" rx="12"/>
-  <text x="400" y="32" text-anchor="middle" font-family="Arial" font-size="16" font-weight="bold" fill="#1e293b">DeepFM 训练：FM 二阶交叉 + DNN 高阶非线性</text>
-  <rect x="60" y="70" width="220" height="70" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="2" filter="url(#sh)"/>
-  <text x="170" y="101" text-anchor="middle" font-family="Arial" font-size="13" font-weight="bold" fill="#10b981">FM 部分</text>
-  <text x="170" y="119" text-anchor="middle" font-family="Arial" font-size="11" fill="#64748b">二阶特征交叉</text>
-  <rect x="300" y="70" width="220" height="70" rx="8" fill="#ffffff" stroke="#4A6CF7" stroke-width="2" filter="url(#sh)"/>
-  <text x="410" y="101" text-anchor="middle" font-family="Arial" font-size="13" font-weight="bold" fill="#4A6CF7">DNN 部分</text>
-  <text x="410" y="119" text-anchor="middle" font-family="Arial" font-size="11" fill="#64748b">高阶非线性</text>
-  <line x1="280" y1="105" x2="300" y2="105" stroke="#4A6CF7" stroke-width="2" marker-end="url(#ar)"/>
-  <line x1="520" y1="105" x2="540" y2="105" stroke="#4A6CF7" stroke-width="2" marker-end="url(#ar)"/>
-  <rect x="540" y="70" width="200" height="70" rx="8" fill="#e8ecff" stroke="#4A6CF7" stroke-width="2" filter="url(#sh)"/>
-  <text x="640" y="101" text-anchor="middle" font-family="Arial" font-size="13" font-weight="bold" fill="#1e293b">Sigmoid</text>
-  <text x="640" y="119" text-anchor="middle" font-family="Arial" font-size="11" fill="#64748b">点击概率</text>
-  <rect x="60" y="180" width="680" height="50" rx="8" fill="#ffffff" stroke="#f59e0b" stroke-width="2" filter="url(#sh)"/>
-  <text x="400" y="205" text-anchor="middle" font-family="Arial" font-size="12" font-weight="bold" fill="#f59e0b">特征同进 deepfm + linear 两组 · 评估指标 AUC · 存配置供在线复用编码器</text>
-  <rect x="0" y="250" width="800" height="30" fill="#1e293b" opacity="0.06" rx="0 0 12 12"/>
+  <rect width="840" height="315" rx="15" fill="#f5f8fc"/>
+  <text x="30" y="37" text-anchor="start" font-size="21" fill="#172d4a" font-weight="700">How DeepFM combines two scores</text>
+  <rect x="28" y="106" width="172" height="98" rx="10" fill="#fff" stroke="#cddbeb"/>
+  <text x="114" y="135" text-anchor="middle" font-size="16" fill="#183654" font-weight="700">Shared embeddings</text>
+  <text x="114" y="164" text-anchor="middle" font-size="15" fill="#475d72" font-weight="500">User and film</text>
+  <text x="114" y="186" text-anchor="middle" font-size="16" fill="#2452aa" font-weight="500">u, v</text>
+  <rect x="256" y="58" width="215" height="85" rx="10" fill="#e4f5ef" stroke="#cddbeb"/>
+  <text x="364" y="90" text-anchor="middle" font-size="19" fill="#006d64" font-weight="700">FM</text>
+  <text x="364" y="118" text-anchor="middle" font-size="15" fill="#006d64" font-weight="500">Linear + pairwise terms</text>
+  <path d="M200 155 H225 V100 H254" fill="none" stroke-width="2" stroke-linejoin="round" stroke="#3b5873" marker-end="url(#arr)"/>
+  <path d="M471 100 H561 V132" fill="none" stroke-width="2" stroke-linejoin="round" stroke="#3b5873" marker-end="url(#arr)"/>
+  <text x="511" y="89" text-anchor="middle" font-size="18" fill="#006d64" font-weight="700">z₁</text>
+  <rect x="256" y="169" width="215" height="85" rx="10" fill="#e6efff" stroke="#cddbeb"/>
+  <text x="364" y="201" text-anchor="middle" font-size="19" fill="#2452aa" font-weight="700">DNN</text>
+  <text x="364" y="229" text-anchor="middle" font-size="15" fill="#2452aa" font-weight="500">Nonlinear effects</text>
+  <path d="M200 155 H225 V211 H254" fill="none" stroke-width="2" stroke-linejoin="round" stroke="#3b5873" marker-end="url(#arr)"/>
+  <path d="M471 211 H561 V178" fill="none" stroke-width="2" stroke-linejoin="round" stroke="#3b5873" marker-end="url(#arr)"/>
+  <text x="511" y="200" text-anchor="middle" font-size="18" fill="#2452aa" font-weight="700">z₂</text>
+  <circle cx="561" cy="155" r="22" fill="#fff" stroke="#3b5873" stroke-width="2"/>
+  <text x="561" y="163" text-anchor="middle" font-size="24" fill="#183654" font-weight="700">+</text>
+  <path d="M583 155 H641" fill="none" stroke-width="2" stroke-linejoin="round" stroke="#3b5873" marker-end="url(#arr)"/>
+  <rect x="643" y="106" width="169" height="98" rx="10" fill="#fff2dc" stroke="#e1c692"/>
+  <text x="728" y="138" text-anchor="middle" font-size="18" fill="#7e4610" font-weight="700">Sigmoid</text>
+  <text x="728" y="172" text-anchor="middle" font-size="18" fill="#7e4610" font-weight="500">σ(z₁ + z₂)</text>
+  <text x="420" y="292" text-anchor="middle" font-size="17" fill="#183654" font-weight="600">Example    0.6 + (−0.2) = 0.4     →     preference score σ(0.4) ≈ 0.599</text>
 </svg>

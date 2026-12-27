@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~50 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # The Overall Generative Ranking Paradigm
 
-> 📝 **Before You Continue:** Make sure you have finished [7.1 HSTU](./hstu.md). This chapter traces HSTU back to its roots — it repeatedly returns to HSTU's design decisions and asks which are essential and which can be optimized. Understanding 7.1's architecture and engineering is what makes GenRank's trade-off logic click.
+> Make sure you have finished [7.1 HSTU](./hstu.md). This chapter traces HSTU back to its roots — it repeatedly returns to HSTU's design decisions and asks which are essential and which can be optimized. Understanding 7.1's architecture and engineering is what makes GenRank's trade-off logic click.
 
 HSTU proved with a trillion-parameter model that recommendation can follow the Scaling Law — but on top of Meta's gigantic compute: a trillion parameters, thousands of GPUs, and billions of users' data every day. For the vast majority of companies, that bar is far too high.
 
@@ -30,7 +29,7 @@ Two controlled experiments:
 
 Both experiments point to the same conclusion: **the autoregressive mechanism is the essential characteristic of generative recommendation**. Through an architectural constraint it introduces a beneficial inductive bias, helping the model learn the causal structure of behavior while curbing overfitting to sparse features.
 
-### 🧠 Mental Model: Autoregression as "Causal Glasses"
+### Autoregression as "Causal Glasses"
 
 > Think of the causal mask as putting a pair of **causal glasses** on the model: it can only look forward, forcing it to learn "how the past led to the present". Take the glasses off (bidirectional attention) and the model peeks at answers and learns spurious associations. These glasses are not a performance burden but **regularization against cheating** — this is where autoregression's essential status comes from.
 
@@ -102,7 +101,7 @@ ALiBi's three advantages: it matches intuition (farther means less influence), i
 
 $$\text{bias}_{i,j} = -m_p \cdot (p_i - p_j) - m_t \cdot \text{bucket}(t_i - t_j)$$
 
-### 🧠 Mental Model: Parameters vs Rules
+### Parameters vs Rules
 
 > Think of the encoding strategy as a division of labor: **complex, non-linear patterns** (like "which interaction" or "which app open") go to learnable embeddings; **universal, approximately linear rules** (like "farther means less important") are written directly as rules. It is like a company — oddball cases go to specialists, standard workflows become SOPs that run automatically, and not everything needs a meeting.
 
@@ -112,11 +111,11 @@ History tokens use a causal mask (lower-left triangle visible); candidates can a
 
 Experiments show: action-oriented alone gives a 78.7% speedup, and the new position & time biases add another 25.0% — **94.8% total speedup, with AUC slightly up**. A simpler design achieves better results, validating the principle: **good inductive biases matter more than raw parameter capacity**.
 
-> 💡 **Key Insight:** Going from HSTU to GenRank marks recommendation's shift from "engineering-driven" to "principle-driven". The autoregressive mechanism is the core; training paradigm details can be optimized flexibly. But GenRank keeps the purity of the generative formulation — which means giving up the cross features of traditional DLRMs that need to observe historical statistics and candidate attributes simultaneously. This leads to 7.3's soul-searching question: must the efficiency advantage of user-granularity modeling be bound to the fully generative formulation?
+> Going from HSTU to GenRank marks recommendation's shift from "engineering-driven" to "principle-driven". The autoregressive mechanism is the core; training paradigm details can be optimized flexibly. But GenRank keeps the purity of the generative formulation — which means giving up the cross features of traditional DLRMs that need to observe historical statistics and candidate attributes simultaneously. This leads to 7.3's soul-searching question: must the efficiency advantage of user-granularity modeling be bound to the fully generative formulation?
 
 ---
 
-## ⚠️ Common Mistakes in 7.2
+## Common mistakes in 7.2
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -130,7 +129,7 @@ Experiments show: action-oriented alone gives a 78.7% speedup, and the new posit
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -140,7 +139,7 @@ Experiments show: action-oriented alone gives a 78.7% speedup, and the new posit
 | Lightweight position/time encoding | 3 embeddings + parameter-free ALiBi bias | Another 25% speedup, 94.8% total |
 | Inductive bias > parameter capacity | A simpler design performs better | Guides optimization under constrained resources |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Why can't autoregression be removed in favor of bidirectional attention?**
 > A: Bidirectional attention lets the model peek at "future" behaviors, learns spurious statistical associations, and destroys the causal structure of user interest evolution; the performance drop widens as the model grows. The autoregressive causal mask is beneficial regularization against overfitting sparse features.
@@ -151,7 +150,7 @@ Experiments show: action-oriented alone gives a 78.7% speedup, and the new posit
 **Q3: Why use ALiBi for relative-distance decay instead of learning it?**
 > A: "Farther means less important" is a universal, approximately linear rule — encoding it directly is more efficient and stable, and it fuses into the FlashAttention kernel; overparameterizing it reduces training efficiency and adds overfitting risk. Complex non-linear patterns are what deserve learnable embeddings.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **7.1 (HSTU)** — all the "root tracing" in this chapter builds on its architecture/engineering, directly answering "which factors are essential".
 - **7.3 (MTGR)** picks up the closing soul-searching question: is the efficiency advantage necessarily bound to the fully generative formulation? MTGR answers no with a hybrid paradigm.
@@ -161,10 +160,6 @@ Experiments show: action-oriented alone gives a 78.7% speedup, and the new posit
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 7.2.1 — Judging the Necessity of Autoregression** 🟢 Easy
 
 Which of the following two changes is expected to **improve** performance, and which to **hurt** it? Explain why.
@@ -172,7 +167,7 @@ Which of the following two changes is expected to **improve** performance, and w
 - (b) Keeping user-level sequences but computing loss only at the final candidate position
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Map to the two experiments in the text.
 
@@ -192,7 +187,7 @@ Which of the following two changes is expected to **improve** performance, and w
 For HSTU's interleaved sequence with $n_c=800$ historical interactions, how many tokens is the sequence? Under GenRank's Action-Oriented, how many? By what factor does attention compute (proportional to length squared) drop?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Apply the formulas directly.
 
@@ -213,7 +208,7 @@ For HSTU's interleaved sequence with $n_c=800$ historical interactions, how many
 How does GenRank encode "which app open this is for the user (request index)" and "how far apart two interactions are (relative time)" respectively? Why this division of labor?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Distinguish absolute vs relative information.
 
@@ -233,7 +228,7 @@ How does GenRank encode "which app open this is for the user (request index)" an
 A team reproduces GenRank: Action-Oriented alone gives a 78.7% speedup, and adding the new position/time encoding gives a 94.8% total speedup. How much extra speedup does the new encoding contribute relative to the "already Action-Oriented baseline"? (Hint: a 78.7% speedup means time drops to 21.3%.)
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Multiply the time ratios.
 
@@ -252,7 +247,7 @@ After Action-Oriented, time = $1 - 0.787 = 0.213$. After the total 94.8% speedup
 You need to deploy generative ranking under limited compute. Within 150 words, argue: which two designs from HSTU/GenRank should you prioritize keeping, and which kind of feature engineering can you drop? Tie your argument to "autoregression is the essence" and "real-time features still matter".
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Must keep: (1) the autoregressive causal mask (the essence, providing the causal inductive bias); (2) user-level sequence organization + Action-Oriented (engineering dividend, nearly 80% training speedup). Droppable: most historical aggregate features (sequence modeling learns them automatically), but keep real-time features (new information outside the training window). This echoes 7.2's experimental conclusions.
 

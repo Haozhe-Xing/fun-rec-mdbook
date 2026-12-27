@@ -1,14 +1,13 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~26 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Frontend and Interaction
 
-> 📝 **Before You Continue:** Read the recommendation API in [11.4](./online-pipeline.md) first. This section shows how the frontend calls that API and feeds user behavior back into the system, closing the loop.
+> Read the recommendation API in [11.4](./online-pipeline.md) first. This section shows how the frontend calls that API and feeds user behavior back into the system, closing the loop.
 
-The frontend is the user's entry point to the recommender system: browsing, viewing recommendations, searching, rating. These behaviors are collected and fed back to the backend, shaping future recommendations — so the frontend is not just a presentation layer but also a **data collection layer**.
+Lin types “s”, “sp” and “spy”. Which results belong on screen if the first request finishes last? A similar problem occurs when a recommendation response arrives just after sign-out.
 
 After reading this chapter, you will be able to:
 
@@ -38,7 +37,7 @@ Core pages: Home (personalized recommendations / trending / categories), Movie D
 
 ![The five frontend pages and their roles: presentation + behavior collection, forming a data loop](../images/part11-frontend-pages.svg)
 
-> 💡 **Key Insight:** The frontend doesn't just "draw the recommendation results" — ratings, views, and searches are collected by the frontend and sent back to the backend, forming the "user behavior → feature update → recommendation improvement" loop. This is what allows the system to keep getting better.
+> Check three things as you read. Login needs a profile, the home page must show only the current user’s films, and search should accept only the latest query’s response.
 
 ---
 
@@ -50,6 +49,7 @@ Directory layout: `components/` (reusable), `views/` (page-level), `services/` (
 const routes = [
   { path: '/', name: 'Home', component: Home },
   { path: '/movie/:id', name: 'MovieDetail', component: MovieDetail, props: true },
+  { path: '/search', name: 'Search', component: Search },
   { path: '/auth', name: 'Auth', component: Auth, meta: { guest: true } },
   { path: '/profile', name: 'Profile', component: Profile, meta: { requiresAuth: true } },
 ]
@@ -58,19 +58,14 @@ const routes = [
 `meta` flags access requirements, and the navigation guard `beforeEach` checks them before each transition:
 
 ```javascript
-router.beforeEach((to, from, next) => {
-  const token = localStorage.getItem('token')
-  if (to.meta.requiresAuth && !token) {
-    next('/auth')                              // ← KEY LINE: not logged in → redirect to login
-  } else if (to.meta.guest && token) {
-    next('/')                                  // ← KEY LINE: logged-in users can't visit the login page
-  } else {
-    next()
-  }
+router.beforeEach((to) => {
+  const auth = useAuthStore()
+  if (to.meta.requiresAuth && !auth.isAuthenticated) return '/auth'
+  if (to.meta.guest && auth.isAuthenticated) return '/'
 })
 ```
 
-Access logic is centralized in the routing layer; page components don't need to check login state individually.
+Install Pinia and await `useAuthStore().restore()` before installing the router. This avoids redirecting users while their profiles are loading after a refresh. The guard chooses a page. The server authenticates each request independently.
 
 ---
 
@@ -92,7 +87,7 @@ const updateArrows = () => {
 }
 ```
 
-**StarRating**: a 10-point star widget. It maintains `hoverRating` (hovered position) and `userRating` (saved score); star color follows whichever is active:
+**StarRating.** The UI uses 1–10. Three stars become 6 on import and five become 10. A 4 entered here already uses the ten-point scale. Zero represents no choice in the component. Validate the range before saving. Hovering previews a score without overwriting the stored rating.
 
 ```javascript
 const hoverRating = ref(0)
@@ -107,52 +102,57 @@ const getStarClass = (star) => {
 
 ## 11.5.3 Home Page
 
-The home page consists of a hero banner plus multiple movie rows. Whether to load personalized recommendations depends on login state, watched via `watch`:
+A user may already be signed in when Home mounts. Ask the [Vue watcher](https://vuejs.org/guide/essentials/watchers.html) to check the user ID immediately. Invalidate the old request on sign-out, account change or unmount so it cannot update the new page.
 
 ```javascript
-import { ref, watch, onMounted } from 'vue'
+import { ref, watch } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { movieApi } from '../services/api'
 
-const authStore = useAuthStore()
+const auth = useAuthStore()
 const forYouMovies = ref([])
 const loadingForYou = ref(false)
+const forYouError = ref(false)
 
-const fetchRecommendations = async () => {
-  if (!authStore.isAuthenticated) return
-  loadingForYou.value = true
-  try {
-    const response = await movieApi.getRecommendations(authStore.user.user_id)
-    forYouMovies.value = response.data
-  } finally {
-    loadingForYou.value = false
-  }
-}
-
-watch(() => authStore.isAuthenticated, (isAuthenticated) => {
-  if (isAuthenticated) {
-    fetchRecommendations()                  // ← KEY LINE: auto-load recommendations after login
-  } else {
-    forYouMovies.value = []                 // ← KEY LINE: clear the list on logout
-  }
-})
+watch(() => auth.isAuthenticated ? auth.user.user_id : null,
+  async (id, previous, onCleanup) => {
+    let current = true
+    onCleanup(() => { current = false })
+    forYouMovies.value = []
+    forYouError.value = false
+    loadingForYou.value = id != null
+    if (id == null) return
+    try {
+      const films = await movieApi.getRecommendations()
+      if (current) forYouMovies.value = films
+    } catch (error) {
+      if (current) forYouError.value = true
+    } finally {
+      if (current) loadingForYou.value = false
+    }
+  }, { immediate: true })
 ```
 
-Key points: (1) the "For You" row shows only for logged-in users; (2) reactive — auto-load on login, clear on logout; (3) the hero banner prefers the head of personalized recommendations, falling back to trending.
+Show “For You” after sign-in. An empty array can fall back to popular films. If `forYouError` is true, show a temporary failure and offer a retry. An empty result and a failed request need different messages.
 
 ---
 
 ## 11.5.4 Movie Detail Page
 
-Shows complete information for a single movie. `useRoute` reads the URL parameter (`/movie/123` → `route.params.id`). Data loading is fault-tolerant: basic info is required, cast is optional:
+For `/movie/123`, read `route.params.id`. This excerpt assumes the API module also supplies `getMovie` and `getMovieCast`. Movie details remain usable if the cast request fails.
 
 ```javascript
+import { ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { movieApi } from '../services/api'
+const movie = ref(null)
+const cast = ref([])
 const route = useRoute()
 const fetchMovieDetails = async () => {
   const movieId = route.params.id                                  // ← KEY LINE: get the movie ID from the route
   const movieResponse = await movieApi.getMovie(movieId)
   movie.value = movieResponse.data
+  cast.value = []
   try {
     const castResponse = await movieApi.getMovieCast(movieId)
     cast.value = castResponse.data.cast
@@ -165,85 +165,123 @@ const handleRated = (rating) => {
 }
 ```
 
-User ratings are recorded by the backend and influence that user's future recommendations.
+After a successful rating, refresh the details and append the event in chronological order. UCB settles an impression only once its observation window closes.
 
-![The data loop: frontend rating/view/search → backend → feature update → recommendation improvement](../images/part11-data-loop.svg)
+![The data loop: frontend rating/view/search → backend → feature update → the next request](../images/part11-data-loop.svg)
 
 ---
 
 ## 11.5.5 API Integration and State Management
 
-**API service wrapper** — all communication is centralized in `src/services/api.js` via an Axios instance:
+**Send just the two limits.** The server obtains identity from authentication. These are the relevant calls in the API module. Set `VITE_API_URL` for a separate development server or route `/api` through a same-origin reverse proxy.
 
 ```javascript
 import axios from 'axios'
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-const api = axios.create({ baseURL: `${API_BASE_URL}/api`, timeout: 10000 })   // ← KEY LINE: unified timeout and baseURL
+
+const origin = import.meta.env.VITE_API_URL || ''
+export const api = axios.create({ baseURL: origin + '/api', timeout: 10000 })
 
 export const movieApi = {
-  getRecommendations(userId, topK = 20) {
-    const token = localStorage.getItem('token')
-    return api.post('/recommendations/recommend',
-      { user_id: userId },
-      { headers: { 'Authorization': `Bearer ${token}` }, params: { top_k: topK } }
-    ).then(response => ({ ...response, data: response.data.items }))          // ← KEY LINE: take the items array
+  async getRecommendations(topK = 20, recallTopK = 100) {
+    const { data } = await api.post('/recommendations/recommend',
+      { top_k: topK, recall_top_k: recallTopK })
+    if (!Array.isArray(data.recommendations)) throw new Error('Invalid response')
+    return data.recommendations
   },
 }
 ```
 
-APIs requiring authentication read the token from localStorage and attach it to request headers — auth logic is centralized in the API layer.
+With the example response from [11.4](./online-pipeline.md), the first title from `getRecommendations(1, 100)` should be `Orbit`. An empty array is valid.
 
-**User state management** — login state must be shared across components (the home page decides visibility, the detail page checks rating permission, the navbar shows user info). Use a Pinia `Store`:
+**Login has two steps.** In this Pinia example a same-origin session restores a short-lived token. Assume `/auth/session` and `/auth/login` return `access_token` and `/auth/me` returns a profile with `user_id`. Adapt these calls to the actual backend. Keep the token in memory and request a fresh one on refresh.
 
 ```javascript
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { api } from '../services/api'
+
 export const useAuthStore = defineStore('auth', () => {
-  const user = ref(JSON.parse(localStorage.getItem('user') || 'null'))   // ← KEY LINE: restore from localStorage
-  const token = ref(localStorage.getItem('token'))
-  const isAuthenticated = computed(() => !!token.value && !!user.value)  // ← KEY LINE: computed property drives reactivity
-  async function login(email, password) {
-    const response = await axios.post(`${API_BASE_URL}/api/auth/login`, { email, password })
-    token.value = response.data.access_token
-    localStorage.setItem('token', token.value)
-    await fetchProfile()
-    return { success: true }
+  const token = ref(null)
+  const user = ref(null)
+  const isAuthenticated = computed(() => !!token.value && !!user.value)
+  let attempt = 0
+
+  function clear() {
+    user.value = token.value = null
+    delete api.defaults.headers.common.Authorization
   }
-  function logout() {
-    user.value = null; token.value = null
-    localStorage.removeItem('token'); localStorage.removeItem('user')
+
+  async function identify(path, body) {
+    const mine = ++attempt
+    clear()
+    try {
+      const { data } = await api.post(path, body)
+      if (mine !== attempt || !data.access_token) return false
+      token.value = data.access_token
+      api.defaults.headers.common.Authorization = 'Bearer ' + token.value
+      const profile = await api.get('/auth/me')
+      if (mine !== attempt) return false
+      if (profile.data?.user_id == null) throw new Error('Missing user ID')
+      user.value = profile.data
+      return true
+    } catch (error) {
+      if (mine === attempt) clear()
+      return false
+    }
   }
-  return { user, token, isAuthenticated, login, logout }
+
+  const login = (email, password) => identify('/auth/login', { email, password })
+  const restore = () => identify('/auth/session')
+  async function logout() {
+    attempt++
+    clear()
+    await api.post('/auth/logout')
+  }
+  return { user, isAuthenticated, login, restore, logout }
 })
 ```
 
-Design essentials: (1) **persistence** — token/user live in localStorage, so login survives a refresh; (2) **reactivity** — changes to `isAuthenticated` automatically re-render dependent components; (3) **centralization** — login/logout logic is unified.
+When the token arrives, `user` is still empty. Only a valid profile makes `isAuthenticated` true. Sign-out clears local state immediately, then ends the server session. Prompt for a retry if the server-side logout fails.
 
 ---
 
 ## 11.5.6 Search Implementation
 
-The search entry sits in the navbar, opened by click or `Ctrl+K`. If real-time search fired a request per keystroke, it would flood the API — so use **debounce**: wait 300ms after typing stops before sending.
+Wait 300 ms after the last input. Debouncing can cancel a pending timer, but a request already sent may still arrive late. The cleanup callback cancels the timer and invalidates previous results. Here `searchApi.searchMovies` returns an array of films.
 
 ```javascript
 import { ref, watch } from 'vue'
 import { searchApi } from '../services/api'
+
 const searchQuery = ref('')
 const searchResults = ref([])
-let searchTimeout = null
-watch(searchQuery, (newQuery) => {
-  if (searchTimeout) clearTimeout(searchTimeout)
-  if (!newQuery.trim()) { searchResults.value = []; return }
-  isSearching.value = true
-  searchTimeout = setTimeout(async () => {                 // ← KEY LINE: only fire the request 300ms after typing stops
-    const results = await searchApi.searchMovies(newQuery.trim())
-    searchResults.value = results
-    isSearching.value = false
+const isSearching = ref(false)
+const searchError = ref(false)
+watch(searchQuery, (input, previous, onCleanup) => {
+  const query = input.trim()
+  searchResults.value = []
+  searchError.value = false
+  isSearching.value = !!query
+  if (!query) return
+  let current = true
+  const timer = setTimeout(async () => {
+    try {
+      const films = await searchApi.searchMovies(query)
+      if (current) searchResults.value = films
+    } catch (error) {
+      if (current) searchError.value = true
+    } finally {
+      if (current) isSearching.value = false
+    }
   }, 300)
+  onCleanup(() => {
+    current = false
+    clearTimeout(timer)
+  })
 })
 ```
 
-Each keystroke resets the timer, and the request fires only after 300ms of stillness — responsive yet frugal with requests. Search hits the backend's Elasticsearch and supports fuzzy matching on title, genre, and overview.
+Imagine that “s” and then “spy” each trigger a search, and “spy” finishes first. The earlier callback has `current` set to false, so the late response cannot replace the list. Clearing the box also resets the list and loading state.
 
 ---
 
@@ -267,17 +305,17 @@ const toggleGenre = (genreName) => {
 
 The preferred genres chosen at signup are stored in the database for the online cold start module's `PreferredGenreStrategy` (see [11.4](./online-pipeline.md)).
 
-> **Analysis:** The frontend's value goes beyond "rendering UI". Through unified Pinia state, debounced request flow, route guards for access control, and rating collection that closes the loop, it plugs real users into the recommender's feedback circuit — the final step in turning offline models into a living online system.
+> When debugging, check the identity, request body and response array before looking at rendering. Delay the first response and confirm it cannot overwrite newer results.
 
 ---
 
-## ⚠️ Common Mistakes in 11.5
+## Common mistakes in 11.5
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
 | 1 | Passing login state via props | Each page receives user separately | Tedious, error-prone, out of sync | Centralize with Pinia |
 | 2 | Search without debounce | Request per keystroke | Floods the API, jank | 300ms debounce |
-| 3 | No route guards | Unauthenticated users reach /profile | Unauthorized access, empty-data errors | Validate meta in beforeEach |
+| 3 | Rely only on route guards | The API omits identity checks | Navigation does not establish identity | Authenticate at the server |
 | 4 | Preferred genres not persisted | Lost right after signup | No cold start personalization | Store for PreferredGenreStrategy |
 | 5 | No refresh after rating | Average score doesn't update | Users get confused | handleRated refetches details |
 
@@ -285,7 +323,7 @@ The preferred genres chosen at signup are stored in the database for the online 
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -293,24 +331,24 @@ The preferred genres chosen at signup are stored in the database for the online 
 | Route guards | meta + beforeEach | Centralized access, decoupled pages |
 | Core components | Card/Row/StarRating | Reusable, reactive |
 | Conditional rendering | For You only when logged in | Personalized vs guest |
-| Pinia | Persisted + reactive state | Login state shared across components |
+| Pinia | Session restoration and reactive state | Share sign-in status across components |
 | Debounce | Request only 300ms after typing stops | Controls search request rate |
-| Data loop | Ratings/views/searches written back | System keeps improving |
+| Data loop | Ratings/views/searches written back | Measure the effect on later recommendations |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Why Pinia instead of passing login state via props?**
 > A: Login state spans many components (home, detail, navbar); threading props through the tree is tedious and easily desynchronized. Pinia's single store + computed properties let any component call `useAuthStore()` and get automatic reactivity.
 
 **Q2: Does a 300ms debounce feel slow to users?**
-> A: No — 300ms is well below the human perception threshold, and the request only fires after typing stops, so users who keep typing are never interrupted. Compared to a request per keystroke, it saves a huge number of wasted calls.
+> It can. If the request takes 200 ms, results arrive about 500 ms after typing stops. Tune the delay against typing speed, request cost and acceptable wait time.
 
 **Q3: How does the frontend influence recommendations?**
-> A: Ratings are written back to the backend → Redis behavior sequences and UCB statistics update → the next request's retrieval/ranking/cold start reads the new features. The frontend is the collection end of the loop.
+> A saved rating updates the history. The next request can read the new movie ID. Settle the impression reward separately at the end of its observation window.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
-- The `/recommend` endpoint in **11.4** is what this section's `movieApi.getRecommendations` calls.
+- [11.4](./online-pipeline.md) defines the endpoint `POST /api/recommendations/recommend` used by `movieApi.getRecommendations`.
 - `PreferredGenreStrategy` in **11.4** consumes the `preferred_genres` stored at signup in this section.
 - **11.1**'s technology choices land here as the frontend stack.
 - **11.6** deploys the frontend in containers (Nginx multi-stage build).
@@ -319,18 +357,14 @@ The preferred genres chosen at signup are stored in the database for the online 
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 11.5.1 — Route Guard** 🟢 Easy
 
-A logged-in user (with token) navigates directly to the `/auth` login page — what does the route guard do? What if an unauthenticated user visits `/profile`?
+What happens when a signed-in user with a restored profile visits `/auth`? What if a guest visits `/profile`?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
-**Answer:** Logged-in visit to `/auth` (a guest page) → `to.meta.guest && token` matches → `next('/')` redirects to home. Unauthenticated visit to `/profile` (requiresAuth) → `to.meta.requiresAuth && !token` matches → `next('/auth')` redirects to login.
+**Answer**　The first matches the `guest` check and is redirected to `/`. The second matches `requiresAuth` and is redirected to `/auth`.
 
 **Key points:**
 - meta flags permissions; the guard adjudicates uniformly.
@@ -342,12 +376,12 @@ A logged-in user (with token) navigates directly to the `/auth` login page — w
 
 **Problem 11.5.2 — Debounce Behavior** 🟢 Easy
 
-A user types a three-character query with 50ms between characters, and the debounce is 300ms. How many search requests actually fire? What if the gap between characters is 400ms?
+The input emits “s”, “sp”, then “spy” at 50 ms intervals. Wait one second after the last update. With 300 ms debouncing, how many requests fire? What if the interval is 400 ms?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
-**Answer:** At 50ms per character: every keystroke resets the timer, the 300ms stillness is never reached until the end, so exactly 1 request fires after the final pause. At 400ms per character: each pause exceeds 300ms, so 3 requests fire (one per character).
+**Answer**　At 50 ms only the last request fires. At 400 ms all three fire, but only the most recent query’s results may remain on screen.
 
 **Key points:**
 - Debounce fires only after typing stops.
@@ -359,16 +393,12 @@ A user types a three-character query with 50ms between characters, and the debou
 
 **Problem 11.5.3 — Pinia Reactivity** 🟡 Medium
 
-In `useAuthStore`, `isAuthenticated` is `computed(() => !!token.value && !!user.value)`. After login, `token.value` is assigned — what happens to components that depend on `isAuthenticated`?
+Starting signed out, the user gets a token and later a profile. When does Home fetch recommendations? What about a returning user on refresh?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
-**Answer:** The assignment changes `token.value` → `isAuthenticated` recomputes to true → every component with a `watch`/`computed` depending on it (home For You, navbar) re-renders automatically, and the home page's `watch` triggers `fetchRecommendations` to load personalized recommendations.
-
-**Key points:**
-- Computed properties drive reactive updates.
-- Change one place, everything syncs — no manual notification needed.
+**Answer**　A token alone leaves `user` empty. Loading begins when the profile supplies the user ID. If the profile is already restored at mount, `immediate: true` checks the current state right away.
 
 </details>
 
@@ -376,11 +406,11 @@ In `useAuthStore`, `isAuthenticated` is `computed(() => !!token.value && !!user.
 
 **🏆 Challenge: Complete the Data Loop** 🔴 Hard
 
-Starting from "a user rates a movie 4 stars on the detail page", list the complete chain this behavior travels — frontend → backend → storage → next recommendation (including the specific components/keys involved) — and explain how the loop closes (within 150 words).
+A user gives a film 4 out of 10 on the detail page. Trace the effect on the next request and the later UCB settlement.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
-Frontend StarRating calls `movieApi` → backend writes the ratings table + updates Redis `user:{id}:history` (rpush) and `genre_ucb` statistics → the next home page request goes through `pipeline.recommend`: cold start detection (interaction count has grown), multi-route retrieval (I2I uses the new history), ranking (DeepFM uses new features), re-ranking → an updated list returns. The frontend's rating widget is the collection end of the loop.
+StarRating submits 4. The backend stores it and appends the movie ID to the right of `user:{id}:history`. The next request uses regular retrieval from five events onward. If 4 was the final rating in that impression’s window, settlement adds one trial and 0.4 reward to its genre.
 
 </details>

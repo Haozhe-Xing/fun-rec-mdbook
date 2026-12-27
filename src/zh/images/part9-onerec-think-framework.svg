@@ -1,36 +1,25 @@
-<svg width="800" height="240" viewBox="0 0 800 240" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <marker id="arrow9e" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-      <path d="M0,0 L8,3 L0,6 Z" fill="#1e293b"/>
-    </marker>
-    <filter id="shadow9e" x="-10%" y="-10%" width="120%" height="130%">
-      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1e293b" flood-opacity="0.12"/>
-    </filter>
-  </defs>
-  <rect x="0" y="0" width="800" height="240" fill="#f8f9fc" rx="12"/>
-  <text x="400" y="34" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold" fill="#1e293b">OneRec-Think 三阶段训练框架</text>
-
-  <g font-family="Arial" font-size="14" text-anchor="middle">
-    <rect x="30" y="80" width="220" height="110" rx="12" fill="#e8ecff" stroke="#4A6CF7" stroke-width="2" filter="url(#shadow9e)"/>
-    <text x="140" y="110" font-weight="bold" fill="#4A6CF7">① 物品对齐</text>
-    <text x="140" y="135" font-size="12" fill="#64748b">多任务预训练</text>
-    <text x="140" y="155" font-size="12" fill="#64748b">让 LLM「认识」物品</text>
-    <text x="140" y="178" font-size="12" fill="#64748b">ID→文本 / 文本→ID</text>
-
-    <rect x="290" y="80" width="220" height="110" rx="12" fill="#fef3cd" stroke="#f59e0b" stroke-width="2" filter="url(#shadow9e)"/>
-    <text x="400" y="110" font-weight="bold" fill="#d97706">② 推理激活</text>
-    <text x="400" y="135" font-size="12" fill="#64748b">推理脚手架</text>
-    <text x="400" y="155" font-size="12" fill="#64748b">让模型「学会思考」</text>
-    <text x="400" y="178" font-size="12" fill="#64748b">画像→评估→推荐</text>
-
-    <rect x="550" y="80" width="220" height="110" rx="12" fill="#e8f5ee" stroke="#10b981" stroke-width="2" filter="url(#shadow9e)"/>
-    <text x="660" y="110" font-weight="bold" fill="#16a34a">③ 推理增强</text>
-    <text x="660" y="135" font-size="12" fill="#64748b">推荐特定奖励</text>
-    <text x="660" y="155" font-size="12" fill="#64748b">GRPO 精炼路径</text>
-    <text x="660" y="178" font-size="12" fill="#64748b">更准确·更多样</text>
-  </g>
-
-  <line x1="250" y1="135" x2="286" y2="135" stroke="#1e293b" stroke-width="2.5" marker-end="url(#arrow9e)"/>
-  <line x1="510" y1="135" x2="546" y2="135" stroke="#1e293b" stroke-width="2.5" marker-end="url(#arrow9e)"/>
-  <text x="400" y="218" text-anchor="middle" font-family="Arial" font-size="13" fill="#64748b">从「认识物品」→「学会思考」→「精进推理」的能力演化</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="370" viewBox="0 0 640 370" role="img" aria-labelledby="title">
+<title id="title">OneRec-Think 的三阶段训练</title>
+<defs>
+<marker id="m0" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#3156cd"/></marker>
+<marker id="m1" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#047857"/></marker>
+<marker id="m2" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#b45309"/></marker>
+<marker id="m3" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#475569"/></marker>
+<marker id="m4" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#b91c1c"/></marker>
+</defs>
+<rect width="640" height="370" fill="#f8fafc" rx="14"/>
+<g font-family="Arial, PingFang SC, sans-serif" text-anchor="middle">
+<text x="320.0" y="32" font-size="21" fill="#475569" font-weight="700">OneRec-Think 的三阶段训练</text>
+<rect x="27.0" y="55" width="586" height="80" rx="10" fill="#edf2ff" stroke="#3156cd" stroke-width="1.5"/>
+<text x="320" y="88.78" font-size="17" fill="#3156cd" font-weight="600">1  物品对齐</text>
+<text x="320" y="112.78" font-size="17" fill="#3156cd" font-weight="500">预热物品嵌入，再联合学习画像、描述、序列与语言</text>
+<path d="M320 135v28" stroke="#3156cd" stroke-width="2.4" fill="none" marker-end="url(#m0)"/>
+<rect x="27.0" y="163" width="586" height="80" rx="10" fill="#e6faf2" stroke="#047857" stroke-width="1.5"/>
+<text x="320" y="196.78" font-size="17" fill="#047857" font-weight="600">2  推理激活</text>
+<text x="320" y="220.78" font-size="17" fill="#047857" font-weight="500">用裁剪历史生成示范，再从完整历史学习</text>
+<path d="M320 243v28" stroke="#047857" stroke-width="2.4" fill="none" marker-end="url(#m1)"/>
+<rect x="27.0" y="271" width="586" height="80" rx="10" fill="#fff6e3" stroke="#b45309" stroke-width="1.5"/>
+<text x="320" y="304.78" font-size="17" fill="#b45309" font-weight="600">3  推理增强</text>
+<text x="320" y="328.78" font-size="17" fill="#b45309" font-weight="500">Rollout-Beam 计同位匹配数，GRPO 按组更新</text>
+</g>
 </svg>

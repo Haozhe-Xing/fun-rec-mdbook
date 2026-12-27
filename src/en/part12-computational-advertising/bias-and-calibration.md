@@ -1,12 +1,11 @@
 <div style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~50 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Bias and Calibration in Ad Systems
 
-> 📝 **Before You Continue:** This chapter requires reading 12.2 (Billing Models and Core Metrics — how predicted values enter the ranking arithmetic) and 12.4 (Smart Bidding — how the bidding stack consumes pCTR/pCVR predictions layer by layer) first. The chapter connects directly to the ranking models of Part 3: the same model architecture can serve merely as a "ranking key" in recommendation, but in advertising it must serve as a "probability" — this one-word difference gives rise to everything in this chapter.
+> This chapter requires reading 12.2 (Billing Models and Core Metrics — how predicted values enter the ranking arithmetic) and 12.4 (Smart Bidding — how the bidding stack consumes pCTR/pCVR predictions layer by layer) first. The chapter connects directly to the ranking models of Part 3: the same model architecture can serve merely as a "ranking key" in recommendation, but in advertising it must serve as a "probability" — this one-word difference gives rise to everything in this chapter.
 
 Suppose you have trained a CTR model with AUC 0.80 — in a recommender system, that is a result to be proud of. Now move it, unchanged, into an ad system. What happens? Very likely a disaster: the model systematically overestimates every ad's true value by a factor of two, the relative order among candidates is perfectly preserved (AUC unchanged), yet every eCPM computation, every bid conversion, and every bill is wrong. Recommender systems penalize "wrong ordering"; ad systems additionally penalize "wrong numbers" — and the latter has almost no seat in the evaluation tables of model papers.
 
@@ -17,15 +16,16 @@ After reading this chapter, you will be able to:
 - Distinguish **calibration** from **discrimination**, and explain why a high-AUC model can produce completely unusable eCPMs
 - Decompose **position bias** with the examination hypothesis, and compare the applicability and costs of the three debiasing approaches: "position as a feature / IPW / PAL"
 - Define **sample selection bias (SSB)** and data sparsity, write down ESMM's entire-space modeling objective and loss, and explain why the CVR tower is "implicitly learned"
-- Describe how **winner's bias** and **delayed feedback** contaminate training and calibration labels, and why exploration traffic is the source of unbiased signals
+- Distinguish **winner’s bias** from **delayed feedback** and explain why selection probabilities and observation windows matter
 - Calibrate on an independent validation set with Platt scaling and isotonic regression (PAVA), and assess calibration quality with reliability diagrams, ECE, and PCOC
+- Choose between GAUC, PR-AUC, log loss, Brier score, AUUC and Qini for a given evaluation question
 - Complete 5 tiered practice problems, working through the full chain from computing ECE by hand to fitting PAVA
 
 ---
 
 ## 12.5.0 Why Ad Predictions Are Held to a Higher Standard Than Recommendations: From Relative Order to Absolute Values
 
-The evaluation of the ranking stage in recommender systems is "forgiving." Ranking cares only about the relative order among candidates: square all the scores, take the logarithm, or multiply by any positive constant — the ranking result and AUC do not budge; AUC is **invariant to monotonic transformations of the scores**. Precisely because of this, recommendation models can adopt all kinds of "order-preserving but not value-preserving" architectures and losses (two-tower inner products, pairwise ranking losses, etc.) — as long as the order is right, the business metrics are right. Most of the ranking models you saw in Part 3 are built on this assumption that "relative order suffices."
+A strictly increasing transformation preserves order and ties, so AUC stays fixed. Examples include positive rescaling, logs on positive scores and squaring nonnegative scores. A positive scored −1 outranks a negative scored −2. Squaring reverses them and drops AUC from 1 to 0. Clipping both to 0 introduces a tie, giving AUC 0.5 with half credit.
 
 Ad systems break this safe zone. Under conversion-optimized bidding (OCPC/CPA, see 12.4), the platform's ranking arithmetic is:
 
@@ -37,13 +37,13 @@ Worse, multiplication amplifies bias. If pCTR is overestimated by 10% and pCVR i
 
 This compels a strict distinction between two orthogonal concepts. **Discrimination**: whether the model can rank positives above negatives, measured by AUC-type metrics. **Calibration**: among the samples the model scores 0.7, is it really the case that about 70% are positive — can the absolute values of the predictions be trusted. Neither guarantees the other: the systematic study of Guo et al. (2017) found that modern deep models are generally **overconfident** — as discrimination improves, predictions drift systematically away from the true probabilities. A model with AUC 0.80 that doubles all estimates is the classic case of "perfect ranking, billing disaster."
 
-The consequences of miscalibration propagate level by level along the bidding stack of 12.4: **wrong bids** (OCPC converts a distorted pCVR into a wrong bid) → **wrong ranking** (the eCPM ruler is distorted; good ads fall off the list while bad ads take their places) → **wrong billing** (GSP converts payments by a distorted pCTR, see 12.3) → **wrong budget forecasting** (pacing's spend-rate forecasts are all distorted). Alimama's engineering practice puts it bluntly: AUC measures only ranking quality and ignores the absolute magnitude of predictions; **absolute accuracy (size-accuracy)** is critical for precise bidding, auction stability, and mixed-delivery fairness — overestimation or underestimation both cause direct revenue loss to the platform or the advertisers.
+Suppose a platform doubles its estimate of conversion probability after a click. For an ad with a fixed conversion bid, this doubles the eCPM score if everything else stays the same. An ad previously ranked second may now come first. Even with the same pricing rule, the winner and the rate of budget consumption can change.
 
-### 🧠 Mental Model: Feeling the Forehead vs. the Thermometer
+### Feeling the Forehead vs. the Thermometer
 
 > Recommendation ranking is like feeling a patient's forehead with your hand: you only need to judge "warmer than usual" — a relative comparison suffices for the conclusion "should you rest." An ad system is like prescribing medicine to a patient: the dosage is computed from the **absolute number** of 38.5°C; overestimate by one degree and the dose doubles. The same "temperature sensing" — recommendation only needs to give an order, advertising must give a number. Everything in this chapter is the engineering of transforming a "forehead-feeling model" into a "thermometer."
 
-> **Analysis:** To judge whether your scenario needs discrimination or calibration, look at whether the predicted values enter arithmetic: used only for ranking (recall, recommendation fine-ranking) → discrimination first; used for bidding, billing, budget control, ROI settlement (advertising, LTV modeling) → calibration is a first-class citizen. Industrial ad systems usually need both: first a discrimination-strong backbone model to preserve order, then an independent calibration module on top to preserve fidelity — which is exactly the subject of 12.5.4.
+> To judge whether your scenario needs discrimination or calibration, look at whether the predicted values enter arithmetic: used only for ranking (recall, recommendation fine-ranking) → discrimination first; used for bidding, billing, budget control, ROI settlement (advertising, LTV modeling) → calibration is a first-class citizen. Industrial ad systems usually need both: first a discrimination-strong backbone model to preserve order, then an independent calibration module on top to preserve fidelity — which is exactly the subject of 12.5.4.
 
 ---
 
@@ -79,7 +79,7 @@ The left figure is the examination hypothesis: position determines the probabili
 
 Finally, a finer-grained class of modeling. The **cascade model** abandons the assumption of "independent positions": users browse from front to back in order, stop upon clicking, and there is at most one click per session; the probability that a position gets examined depends on the content displayed at positions before it — if an earlier position was clicked away, requests for later positions are never issued at all. The examination hypothesis can be viewed as the "positions independent, content-independent" simplification of the cascade model; cascade modeling is closer to real browsing behavior on search pages, at the cost of greater complexity in model and data processing.
 
-> **Analysis:** If left untreated, position bias directly contaminates calibration: what the model learns is "the conditional click probability carrying a positional prior," while online bidding needs "the probability of ad quality free of positional conditions." The gap between the two is the systematic shift on the calibration curve. Keep this foreshadowing in mind — the conclusion of 12.5.4, "debias first, then calibrate," originates exactly here.
+> If left untreated, position bias directly contaminates calibration: what the model learns is "the conditional click probability carrying a positional prior," while online bidding needs "the probability of ad quality free of positional conditions." The gap between the two is the systematic shift on the calibration curve. Keep this foreshadowing in mind — the conclusion of 12.5.4, "debias first, then calibrate," originates exactly here.
 
 ---
 
@@ -93,11 +93,11 @@ The starting point of the **ESMM (Entire Space Multi-Task Model)** (Ma et al., A
 
 $$\text{pCTCVR} = \text{pCTR} \times \text{pCVR}$$
 
-The key observation: pCTR (impression → click) and pCTCVR (impression → conversion) are both defined on the **entire impression space**, and the click and conversion labels can be supervised on every impression (clicked or not, converted or not). So two "computable-for-everyone" quantities are used to "clamp out" the pCVR that can only be defined on the click subspace — training happens directly in the inference space, and SSB disappears structurally.
+For post-click conversion, each impression has a click label and a joint click-and-convert label. A zero joint label can mean either no click or a click without conversion.
 
 ![ESMM architecture](../images/part12-esmm.svg)
 
-At the bottom is a shared embedding over all impression samples, which branches upward into the CTR tower and the CVR tower, whose outputs multiply into pCTCVR; both losses (L_ctr against the click label and L_ctcvr against the conversion label) are computed on the entire impression space — training space and inference space coincide, and SSB is bypassed.
+Both towers use shared embeddings. Their product gives the probability of clicking and converting. Training on impressions helps reduce selection effects from click-only training. A segment without clicks still provides no observed post-click outcomes.
 
 Three details of the architecture are worth chewing on. **First, the two towers share the embedding**: the CVR tower transfers feature representations from the massive CTR samples, and the sparsity problem DS benefits directly. **Second, multiplication instead of division**: if one explicitly divided as $\text{pCVR} = \text{pCTCVR} / \text{pCTR}$, the numerics would blow up when pCTR is small (clicks are inherently low-probability), and the quotient is not guaranteed to fall in $[0,1]$; the multiplicative form naturally avoids both pitfalls. **Third, the loss structure**:
 
@@ -107,11 +107,11 @@ where $\mathcal{D}$ is the entire impression space, $y_i$ is the click label, $z
 
 How well does it work? On public datasets, the CVR task's AUC improved **absolutely by 2.56%** — consider that in industry, a 0.1% improvement in CTR/CVR models is already considered significant; 2.56% is a rare magnitude; the production dataset scale reached **8.9 billion samples**. Rarer still is the robustness: as the training set shrinks (sampling rate decreases), ESMM's performance remains stable, outperforming oversampling and UNBIAS baselines — the shared embedding's transfer makes it more valuable the sparser the data.
 
-### 🧠 Mental Model: Written Test First, Then the Interview
+### Written Test First, Then the Interview
 
 > "The interview pass rate" can only be observed among the population filtered by the written test, but when hiring you want to assign "the probability of final employment" to **all applicants**. ESMM's approach: separately compute the written-test pass rate (computable for all applicants) and the "written test + interview" combined pass rate (computable for all applicants); the interview pass rate is implicitly derived as the relationship between the two. Two fully supervisable quantities piece together the unobservable intermediate quantity — this is the entire intuition of entire-space modeling.
 
-> **Analysis:** ESMM's prerequisite is a **clear sequential dependency** between tasks (the impression → click → conversion funnel), so that the chain rule holds; for parallel tasks (e.g., "like" and "favorite"), the product decomposition loses its meaning, and other multi-task architectures should be used instead. Note also: ESMM solves the bias of the "label space" (which samples can obtain labels) and does not handle "position-induced click bias" (12.5.1) — in production systems the two biases often stack, requiring PAL and ESMM in combination.
+> Of 100 applicants, suppose 20 pass a written test and 5 of those pass an interview. The interview pass rate is 5/20. If nobody passes the written test, we cannot estimate the interview pass rate. Likewise at zero pCTR every pCVR gives the same joint probability. Position bias still needs separate treatment.
 
 ---
 
@@ -119,11 +119,15 @@ How well does it work? On public datasets, the CVR task's AUC improved **absolut
 
 The third bias is more hidden: it lies not in the sample space but in **the generative process of the labels**. The logs of an auction system record only winners — only ads that win the auction get displayed and get the chance to generate clicks and conversions; the losers' "what if it had been shown to me" is never observed. This is **winner's bias**, the concrete form of selection bias in auction scenarios: the labels used for training and calibration naturally come from the allocation "the system considered optimal" — a biased ledger. The deeper the model learns on this ledger, the larger the bias snowballs — the more the system gives traffic only to ads it likes, the blinder it becomes to the true quality of the other ads.
 
-The way out requires **exploration traffic**: deliberately letting some "ads that would have lost" win occasionally, to generate unbiased feedback signals for the losers. This gives the E&E framework of 12.2.4 yet another identity: exploration is not only for estimating long-tail CTR accurately, but for supplying **unbiased labels** to the entire learning system — an auction system without exploration traffic is training its own inputs with its own outputs; the loop tightens ever further, and the field of view narrows ever more.
+With **exploration traffic**, give an ad that usually loses a random chance to appear. Log the probability of selecting each ad, too. If A appears with probability 0.9 and B with probability 0.1, a simple average of the logs still favors A. To evaluate a different policy, weight each observation by the target policy’s selection probability divided by the logging policy’s probability. If an ad has zero chance of appearing, the log cannot tell us its click rate.
 
 The fourth bias concerns time. Conversions often occur hours or even days after the click, yet the system cannot wait — this is **delayed feedback**. The core discipline for coping: calibration must specify an explicit **label window** — for example "clicks observed at 1 day, conversions at 7 days" — and take data strictly by the window's convention. Too short a window, and the labels are not yet mature (late-flowing-back conversions are missed), so calibrating on them necessarily underestimates systematically; too long a window, and data timeliness cannot keep up with distribution drift. **Calibrating before the labels have matured is like measuring things with a ruler that is still deforming** — the calibration curve learns not the true base rate, but a "truncated base rate."
 
-> **Analysis:** These two biases differ in essence from 12.5.1 and 12.5.2: position bias and SSB are problems of the "sample space" (which samples enter training), while winner's bias and delayed feedback are problems of "label generation" (what labels the samples entering training receive). The calibration module is powerless here — it can only faithfully reflect "whatever distribution it is given, that is the distribution it calibrates to." Hence the conclusion of 12.5.4: "debias first, then calibrate" — the order cannot be reversed.
+![The losing ad has no observed outcome. A conversion that arrives after an early cutoff can be mistaken for a negative.](../images/part12-label-pollution.svg)
+
+Follow the two missing outcomes separately. A losing ad cannot acquire a click label just by waiting longer. A displayed ad that converts on day four can acquire a positive label once a seven-day window matures. For the first problem, check which ads were eligible for exploration. For the second, check when the snapshot was taken.
+
+> These two biases differ in essence from 12.5.1 and 12.5.2: position bias and SSB are problems of the "sample space" (which samples enter training), while winner's bias and delayed feedback are problems of "label generation" (what labels the samples entering training receive). The calibration module is powerless here — it can only faithfully reflect "whatever distribution it is given, that is the distribution it calibrates to." Hence the conclusion of 12.5.4: "debias first, then calibrate" — the order cannot be reversed.
 
 ---
 
@@ -157,15 +161,64 @@ Evaluating calibration cannot stop at one global number. Industrial metric suite
 
 Finally, the operations perspective — calibration's biggest difference from an ordinary "model module." Calibration **is not a one-off project**: traffic mix and user behavior keep changing, requiring **hourly/daily high-frequency refitting** on recent held-out logs — independent of the much slower cadence of full-model retraining. Online guardrails are needed: continuously monitor the **observed-vs-predicted ratio** (actual CTR ÷ predicted CTR), alerting and triggering refits when the deviation from 1 exceeds a threshold. And **calibrate per segment** (fitting separately by traffic slice, ad industry, device, etc.) to counter the "global masking slices" problem above. Repeat once more this chapter's most important operational discipline: **debias first, then calibrate** — what hurts calibration most is precisely position bias and selection bias; when the labels and samples themselves are biased, the calibration module will only faithfully calibrate the model to that "biased world."
 
-> **Analysis:** The engineering charm of the calibration module lies in being "small and fast": it does not touch the backbone model and only corrects the "score → probability" mapping, so it can be refit at high frequency, gray-released independently, and rolled out segment by segment. This is the same philosophy as the "dynamic features vs online learning" discussion of 12.2.4 — pull the fast-changing part out of the slow-changing part, and let each iterate at its own tempo. Mechanisms (12.3) and bidding (12.4) evolve quarterly, backbone models daily, calibration hourly: a mature ad system is an ensemble of many different metronomes.
+> The engineering charm of the calibration module lies in being "small and fast": it does not touch the backbone model and only corrects the "score → probability" mapping, so it can be refit at high frequency, gray-released independently, and rolled out segment by segment. This is the same philosophy as the "dynamic features vs online learning" discussion of 12.2.4 — pull the fast-changing part out of the slow-changing part, and let each iterate at its own tempo. Mechanisms (12.3) and bidding (12.4) evolve quarterly, backbone models daily, calibration hourly: a mature ad system is an ensemble of many different metronomes.
 
 ---
 
-## 12.5.5 Measurement Is the Foundation of Mechanisms and Bidding
+## 12.5.5 What does a higher AUC tell us about a particular request?
 
-Place this chapter's lessons back into the panorama of Part 12, and you will see a self-reinforcing error loop: **calibration error → distorted eCPM arithmetic → misaligned auction ranking and unfair billing (12.3's GSP payments convert by a distorted pCTR) → unstable pacing spend-rate forecasts (12.4) → chaotic budget consumption rhythm → in turn changing the traffic's exploration ratio and impression distribution → reshaping the label distribution**. The error comes full circle and begins feeding its own source — this is why bias governance cannot be "one module's business": it is a circular chain, and any link's miscalibration propagates around the loop and amplifies, ultimately returning to the starting point to contaminate the training data itself.
+Suppose the model ranks every clicked ad above every skipped ad for one busy placement. On a quieter placement it gets every pair backward. A single AUC across both placements can still look good. It includes comparisons between ads that never competed for the same slot.
 
-So we can give Part 12 a multiplicative summary: **ad system = mechanism design (12.3) × bidding strategy (12.4) × measurement system (this chapter)**. Mechanisms decide "how the rules are set," bidding decides "how predictions are spent," and measurement decides "whether the predictions themselves are accurate." All the elegance of the former two — GSP's envy-free equilibrium, VCG's externality pricing, OCPC's cost constraints — is built on the assumption that "predicted value ≈ true probability." Measurement is the foundation: if the foundation sways an inch, the economics edifice above shakes a foot. In the ecosystem panorama of 12.1, the platform promises advertisers "we help you spend more efficiently"; the last mile of fulfilling that promise is precisely this invisible measurement system.
+**Group AUC (GAUC)** starts by deciding which examples belong together. Use a request when the question is about ads competing on one page, or a user or session when the question is about repeated recommendations. Campaign and placement are useful grouping keys for delivery audits. Each group needs at least one positive and one negative example to form a comparison. Exclude groups that have only one label and report what fraction of groups remain.
+
+For each eligible group $g$, compute $\mathrm{AUC}_g$ and choose a weight $w_g$. The weighted average is
+
+$$
+\mathrm{GAUC} =
+\frac{\sum_{g \in \mathcal{G}_{\mathrm{valid}}} w_g \cdot \mathrm{AUC}_g}
+{\sum_{g \in \mathcal{G}_{\mathrm{valid}}} w_g}.
+$$
+
+Return to the two placements. Suppose they have 90 and 10 labeled impressions. With equal group weights, the score is $(1 + 0)/2 = 0.50$. With impression weights it becomes $(90 \times 1 + 10 \times 0)/100 = 0.90$. The rankings have stayed exactly the same. Weighting by eligible pairs or business value would answer yet another question. Record the grouping key, weights, eligible fraction and label window with the result.
+
+![Ranking, probability quality, delivery outcomes and causal lift answer four different questions about an ad model.](../images/part12-offline-metric-stack.svg)
+
+Try doubling every predicted click probability in a batch where all predictions are below 0.4. The ordering stays the same, so AUC and GAUC stay the same. Yet each CPC ad’s estimated revenue per thousand impressions doubles at the same bid. Checking the ranking alone would miss a large pricing error.
+
+### Rare conversions and shortlists
+
+When positives are rare, a small false-positive rate can still put many irrelevant ads near the top. **PR-AUC** summarizes precision as recall varies. Report the positive rate alongside it, since a change in traffic mix can change the precision even when the model behaves the same way.
+
+A retrieval stage may keep only $K$ candidates per request. If there are eight relevant items and the top ten contain six of them, **Recall@10** is $6/8 = 75\%$ and **Precision@10** is $6/10 = 60\%$. Compare at the same cutoff and include the latency and cost of passing a larger shortlist to the next stage.
+
+### Probability errors and incremental value
+
+**Log loss** penalizes a confident wrong answer heavily. The **Brier score** measures the mean squared error between predicted probabilities $p_i$ and binary outcomes $y_i$.
+
+$$
+\mathrm{Brier} = \frac{1}{n}\sum_{i=1}^{n}(p_i-y_i)^2.
+$$
+
+A missed click with $p_i = 0.1$ contributes $(0.1-1)^2 = 0.81$ to the sum. Both scores reflect discrimination and calibration. To locate a problem, inspect ECE by probability bin and the predicted-to-observed ratio (PCOC) by placement, industry and device. Two segments with opposite errors can cancel in the overall average.
+
+Finally, would the customer have converted without the ad? With randomized treatment and holdout data or another credible way to estimate the counterfactual, **area under the uplift curve (AUUC)** and the **Qini coefficient** measure how well a model puts people with greater incremental response first. Attribution records alone cannot establish the missing counterfactual. [Section 12.6](open-closed-loop.md) works through a holdout example.
+
+| Decision | Useful measures | What to keep comparable |
+| --- | --- | --- |
+| Which candidate should lead a request? | Request GAUC and pooled AUC | Group weights, eligible fraction and label window |
+| Which rare events reach the shortlist? | PR-AUC, Precision@K and Recall@K | Base rate, sampling and cutoff |
+| Can we use pCTR in a bid? | Log loss or Brier, ECE and PCOC | Mature labels, bins and traffic segments |
+| Does a budget change create value? | ROI and CPA by budget, lift tests, AUUC or Qini | Treatment assignment, attribution and observation windows |
+
+A useful review starts with the decision that changed. If a new ranker wins on GAUC but its bids overshoot on mobile traffic, investigate the mobile calibration curve before expanding the budget experiment.
+
+---
+
+## 12.5.6 Measurement Is the Foundation of Mechanisms and Bidding
+
+Today’s predictions determine which ads appear. Those impressions in turn determine which examples are available tomorrow. If the model consistently underestimates one class of ads, it shows them less often. Fewer clicks and conversions from those ads make the error harder to detect when the model next trains.
+
+Check selection probabilities for each class of ads, then check conversion windows. Finally compare predictions with outcomes by placement and audience. One group can be systematically overestimated even when the overall average looks right.
 
 Yet this multiplication still leaves out one more fundamental variable: **how much conversion data the platform can observe at all**. No matter how precise the measurement system is, if conversions happen outside the platform's domain and the labels are incomplete, all that precision is moot. This axis — open-loop versus closed-loop — is where [12.6](open-closed-loop.md) closes out the entire Part 12.
 
@@ -173,48 +226,53 @@ The last perspective is reserved for the convergence of recommendation and adver
 
 ---
 
-## ⚠️ Common Mistakes in 12.5
+## Common mistakes in 12.5
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
-| 1 | Assuming a high AUC means the predictions are good enough | "The model has AUC 0.80, plug it straight into the bidding stack" | AUC measures only relative order and is invariant to monotonic transformations of scores; eCPM/bidding/billing consume absolute values, and systematic overestimation miscalculates the money all the same | Monitor calibration metrics such as PCOC/ECE alongside, and pass predictions through a calibration module before they enter arithmetic |
+| 1 | Equating AUC with calibration | Doubling scores before bidding | Strictly increasing maps preserve ranks but can change probabilities | Check PCOC and ECE too |
 | 2 | Treating calibration as part of training rather than independent post-processing | "Add a sigmoid to the model's last layer and call it calibrated" | Calibration corrects the "score → probability" mapping and needs high-frequency refitting on an independent validation set; co-training with the backbone contaminates both and cannot keep up with drift | Freeze the backbone, fit the calibration curve on a held-out set, deploy and update independently |
 | 3 | Fitting the calibration curve on the training set | "After training converges, run isotonic regression on the training set" | The calibration curve memorizes the training noise and the training base rate, and systematically distorts the moment the online distribution shifts | The calibration curve must be fit on an independent validation set (recent held-out logs) |
 | 4 | Ignoring base-rate drift from negative sampling | "Downsample negatives 10× for training, deploy the model output directly" | The training distribution's positive proportion is artificially raised; the output reflects the training base rate, not the online base rate | Closed-form restoration with Facebook-style prior correction, or recalibration on the true distribution after negative sampling |
 | 5 | Still feeding position into the pCTR tower when PAL goes live | "Keep the position feature, always fill in rank 1 online" | Position is an output of ranking, not an input; filling in a default makes the model carry the offline positional prior, biasing predictions | PAL inference runs only the pCTR tower; position information stops at the training-time decomposition |
 | 6 | Calibrating before the label window has matured | "7-day conversion window, refit calibration on day 3 after launch" | Late conversions have not yet flowed back, labels are systematically low, and the calibration curve learns a truncated, wrong base rate | Fix the label-window convention, and admit only data whose window has matured into the calibration fitting set |
+| 7 | Treating higher GAUC as a release decision | “GAUC rose, so increase spend” | Within-group ranking misses calibration errors and organic conversions | Check calibration by segment, PR-AUC and lift in a randomized holdout |
 
 ---
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
-| Calibration ≠ discrimination | Discrimination = relative order (AUC, invariant to monotonic transforms); calibration = trustworthy absolute values ($\Pr(Y{=}1\mid f{=}p)=p$); the two are orthogonal | A high-AUC model can be badly calibrated; advertising's arithmetic consumes absolute values |
+| Calibration and discrimination | Strictly increasing maps preserve AUC | High AUC can coexist with poor calibration |
 | Bias amplification | $\text{eCPM} = 1000 \cdot \text{pCTR} \cdot \text{pCVR} \cdot \text{Bid}$: multiplying multiple scores amplifies each model's calibration bias | Each model's AUC can be decent while the end of the chain is still severely distorted |
 | Position bias | examination hypothesis $P(\text{click}) = P(\text{seen}\mid\text{pos}) \cdot P(\text{relevant}\mid u,a)$; three approaches: position as a feature / IPW / PAL | PAL (Guo et al., RecSys 2019): ProbSeen × pCTR joint training, online only the pCTR tower runs, A/B +3%~35% |
-| SSB and ESMM | click-space training ≠ impression-space inference; ESMM models the entire space with pCTCVR = pCTR × pCVR, two towers sharing the embedding | Solves SSB and DS simultaneously (clicks are only ~4% of impressions); CVR has no direct loss term, implicitly learned; CVR AUC absolutely +2.56% |
-| Winner's bias and delayed feedback | logs record only winners; late conversions require a fixed label window (1-day clicks / 7-day conversions) | Exploration traffic supplies unbiased labels; calibrating on immature labels is necessarily biased |
+| SSB and ESMM | Supervise clicks and joint clicks with conversions across impressions | Helps with selection and sparsity, but low CTR limits CVR information |
+| Winner’s bias and delayed feedback | Unshown ads lack click feedback. Late conversions can be mislabeled as negatives. | Record selection probabilities and wait for a consistent conversion window to close. |
 | Calibration methods | Platt scaling (small samples) vs isotonic regression PAVA (large samples, overfits in sparse regions); both require an independent validation set | Google uses isotonic regression, Facebook uses negative-sampling prior correction, Alimama SIR→Bayes-SIR→RTW-BSIR→PCCEM (deployed since 2018) |
 | Calibration operations | hourly/daily high-frequency refitting; observed-vs-predicted guardrails; per-segment calibration (PCOC/Cal-N/GC-N) | Debias first, then calibrate — position bias and selection bias hurt calibration most |
+| Offline metrics | GAUC measures group ranking, PR-AUC highlights rare positives, log loss and Brier score assess probabilities, and AUUC or Qini summarize uplift | Specify groups, weights, base rates, windows and experiment design |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Which matters more in the end, AUC or calibration?**
 > A: It depends on what the predictions are used for. When they serve only ranking (recall, recommendation fine-ranking), discrimination comes first — multiplying all scores by a constant is harmless; the moment they enter arithmetic (bidding, billing, budget control), calibration is the line between life and death. The standard posture of industrial ad systems is "a discrimination-strong backbone + independent high-frequency post-hoc calibration" — both, each iterating at its own tempo.
 
 **Q2: ESMM's loss has no CVR term — can the CVR tower really learn anything?**
-> A: Yes. $l_{\text{ctcvr}}$ measures the discrepancy between $z_i$ and $\hat{y}_i \cdot \hat{c}_i$; the partial derivative with respect to $\hat{c}_i$ (pCVR) is nonzero, and gradients backpropagate through the product to the CVR tower — that is what "implicit learning" means. The cost is that the CVR tower's signal is less clean than direct supervision; the payoff is that it trains on the entire impression space by construction, bypassing SSB; combined with the shared embedding transferring representations from CTR samples, the sparsity problem DS is relieved as well.
+> The joint loss backpropagates through the product. With $p=\hat y\hat c$, we have $\partial l/\partial\hat c=\hat y\,\partial l/\partial p$. The gradient magnitude depends on the loss, predictions and label.
 
 **Q3: After negative sampling, why can't you trust the model output directly? And how do you fix it?**
 > A: Downsampling negatives artificially raises the training distribution's positive proportion, and the model learns probabilities under the "training base rate." Two fixes: the closed-form prior correction $\hat{p}' = \hat{p}/(\hat{p} + (1-\hat{p})/w)$ (Facebook ADKDD'14, $w$ being the negative retention ratio, zero cost); or recalibration on a validation set from the true distribution. The former is fast, the latter stable; industry often runs both in parallel as cross-checks.
 
-### 🔗 Connections to Other Chapters
+**Q4: Does a higher GAUC imply more ad revenue?**
+> A higher GAUC shows improved ranking within the specified groups. Estimated click probabilities can still be too high, or attribution may credit purchases that would have happened anyway. Check calibration by segment, then compare spending and incremental outcomes in a randomized holdout.
+
+### Connections to Other Chapters
 
 - **12.2** (billing models and core metrics) — the scale of the eCPM ruler is determined by pCTR; the "regression over ranking" foreshadowing planted in 12.2.4 unfolds in this chapter into a complete calibration methodology.
-- **12.3** (auction mechanisms) — GSP payment converts by the next bidder's eCPM divided by one's own pCTR, so calibration distortion leads directly to unfair billing; all of the mechanism's theoretical properties assume the predictions are trustworthy.
+- **12.3** In standard GSP with equal quality, the next bid and reserve set the price per click. If ranking weights each bid by the ad’s own predicted CTR, first find the bid needed to match the next score.
 - **12.4** (smart bidding) — the bidding stack consumes pCTR/pCVR layer by layer, the main battlefield of this chapter's "error propagation chain"; calibration guardrails are the precondition for pacing stability.
 - **3.x** (ranking models) — same model architectures, but the ad scenario imposes additional requirements on absolute-value calibration; this chapter can be read as Part 3's "probabilistic completion."
 - **8.3** (EGA) — after mechanisms go end-to-end, calibration remains the translation layer from model scores to economic quantities; generative advertising equally cannot escape the measurement discipline that "scores must be probabilities."
@@ -223,23 +281,21 @@ The last perspective is reserved for the convergence of recommendation and adver
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 12.5.1 — Diagnosing Systematic Underestimation with PCOC** 🟢 Easy
 
 On an ad segment, the model's predicted mean pCTR is 0.020; 1 million impressions actually produced 26,000 clicks. In the same auction there is a competing CPM-billed ad with a bid of 45 yuan.
 (a) Compute PCOC (predicted CTR ÷ posterior CTR), and determine the direction and magnitude of the bias.
-(b) A CPC ad with bid 2.0 yuan has a true CTR proportionally consistent with the model's prediction. What is its fate in this auction? What should it have been?
+(b) Assume one CPC ad has predicted and true CTR equal to the segment’s predicted and observed means respectively. It bids 2 yuan per click. Compute both eCPMs and compare them to 45 yuan. Would the segment means alone determine each ad’s outcome?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** PCOC = predicted mean ÷ posterior mean; then compute eCPMs with the predicted and true pCTR respectively to compare auction outcomes.
 
 - (a) Posterior CTR = 26,000 / 1,000,000 = 0.026. PCOC = 0.020 / 0.026 ≈ **0.77**; the model systematically **underestimates by about 23%**.
 - (b) The CPC ad's true eCPM = $0.026 \times 2.0 \times 1000 = 52$ yuan; the model's predicted eCPM = $0.020 \times 2.0 \times 1000 = 40$ yuan $< 45$, so it **loses** the auction. But by the true value 52 > 45, it **should have won** — the underestimation cost the platform an impression with higher expected revenue.
+
+The means alone are insufficient. Two equally exposed ads with rates 0.010 → 0.013 and 0.030 → 0.039 have the same segment means. The first yields 20 and 26 yuan per thousand, losing both times.
 
 **Key points:**
 - The direction of PCOC's deviation from 1 directly indicates over- or underestimation; it is the most common online calibration guardrail metric.
@@ -256,7 +312,7 @@ The probabilities of being seen at positions 1 and 2 are $P(\text{seen}) = 0.90$
 (b) If you rank directly by observed CTR, by how many times is A's advantage overestimated? What does this mean for bid conversion?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Observed CTR = $P(\text{seen}) \times P(\text{relevant})$; dividing recovers the debiased relevance.
 
@@ -279,7 +335,7 @@ For an impression sample in ESMM, the model outputs: pCTR $= 0.02$, pCTCVR $= 0.
 (c) The loss $\mathcal{L} = \sum l_{\text{ctr}} + \sum l_{\text{ctcvr}}$ contains no direct supervision term for CVR. Explain where the CVR tower parameters' gradients come from, and spell out the exact meaning of "implicit learning."
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Chain rule + partial derivatives of the product.
 
@@ -288,8 +344,7 @@ For an impression sample in ESMM, the model outputs: pCTR $= 0.02$, pCTCVR $= 0.
 - (c) $l_{\text{ctcvr}}$ measures the discrepancy between the conversion label $z$ and $\hat{y} \cdot \hat{c}$. For the CVR tower parameters $\theta_{\text{cvr}}$, the gradient $\partial l_{\text{ctcvr}} / \partial \theta_{\text{cvr}} = (\partial l_{\text{ctcvr}} / \partial \hat{y}\hat{c}) \cdot \hat{y} \cdot \partial \hat{c} / \partial \theta_{\text{cvr}}$ backpropagates through the product — **the CVR tower is updated only by $l_{\text{ctcvr}}$**; the CTR tower and the shared embedding are updated by both terms. "Implicit learning" means pCVR has no label or loss of its own, existing only as an intermediate variable driven by the product's residual.
 
 **Key points:**
-- The multiplicative structure achieves three things at once: entire-space training (bypassing SSB), numerical stability, and a legal value range.
-- Even when the CTR tower already predicts clicks well, the CVR tower still receives gradients — the residual between the conversion label and $\hat{y}\hat{c}$ is its learning signal.
+- Multiplication preserves probability bounds. Joint labels give indirect supervision. Check data coverage where clicks are rare.
 
 </details>
 
@@ -303,13 +358,13 @@ To speed up training, negatives are downsampled with retention ratio $w = 0.1$ (
 (c) Besides the closed-form correction, what other equivalent approaches exist? What are their respective conditions of applicability?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Write out the relation between the positive proportion in the downsampled training distribution and the true proportion, then invert.
 
-- (a) Let the true positive probability be $q$. In the downsampled training distribution: positive mass $q$, negative mass $w(1-q)$, so $\hat{p} = \dfrac{q}{q + w(1-q)}$. Invert for $q$: $\hat{p}'(q + w(1-q)) = q \Rightarrow \hat{p}w = q(1 - \hat{p} + \hat{p}w) \Rightarrow q = \dfrac{\hat{p}w}{1 - \hat{p}(1-w)}$, which after algebraic manipulation equals exactly $\dfrac{\hat{p}}{\hat{p} + (1-\hat{p})/w}$. Substituting $\hat{p} = 0.05, w = 0.1$: $q = 0.05 / (0.05 + 0.95/0.1) = 0.05 / 9.55 \approx \mathbf{0.00524}$.
-- (b) Without correction it overestimates: $0.05$ vs the true $0.00524$, an overestimate of about **9.5 times** (the odds are amplified by about $1/w = 10$ times; the larger the probability, the larger the absolute difference amplified). Bidding, eCPM, and budget consumption are all computed at an inflated magnitude of roughly 10 times.
-- (c) Equivalent approaches: recalibration on a **validation set from the true distribution** (Platt scaling or isotonic regression), which naturally restores the base rate during fitting — suitable when the distribution is complex and the distortion is not a single base-rate shift; the closed-form prior correction wins on zero cost and interpretability, suitable for "pure base-rate drift." Industry runs both in parallel, cross-checking each other.
+- (a) Keep all positives and retain each negative independently with probability $w$. For a model calibrated on the sample, $\hat p=q/(q+w(1-q))$. Multiply through to get $\hat p(q+w(1-q))=q$. Thus $q=\hat p/(\hat p+(1-\hat p)/w)=0.05/9.55\approx0.005236$.
+- (b) The sample probability is about 9.55 times the true value. The odds scale by exactly $1/w$, since $\hat p/(1-\hat p)=q/[w(1-q)]$. As the true probability rises from 0.9 to 0.99, absolute bias falls from about 0.089 to 0.009. Spend also depends on wins, settlement and pacing.
+- (c) With other distortions, try Platt scaling or isotonic regression on representative validation traffic. The closed form assumes known constant retention and pure prior shift.
 
 **Key points:**
 - The derivation of the correction formula always starts by writing out "the composition of the training distribution," then inverting for the true distribution.
@@ -333,7 +388,7 @@ Given 8 samples (sorted by predicted value):
 (d) Point out the engineering flaw of "fitting and evaluating on the same data" above, and the risk of PAVA outputting extreme steps such as 0 and 1.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** ECE weights buckets by size; PAVA repeatedly merges adjacent blocks that violate monotonicity after sorting by prediction.
 

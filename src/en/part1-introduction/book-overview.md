@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~20 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Book Overview and Technology Map
 
-> 📝 **Before You Continue:** Please read the three perspectives in [1.1](./recommender-system-basics.md) first. This chapter unfolds that "three-dimensional understanding" into a navigable **technology map**, helping you locate every chapter that follows.
+> Please read the three perspectives in [1.1](./recommender-system-basics.md) first. This chapter unfolds that "three-dimensional understanding" into a navigable **technology map**, helping you locate every chapter that follows.
 
 Once you understand the core logic of recommender systems, the real challenge is turning that understanding into actionable technical solutions. Researchers and engineers have proposed hundreds of algorithms, and beginners often feel lost: how do these models relate to each other? Which one for which scenario? How do you assemble a complete system?
 
@@ -15,9 +14,9 @@ This chapter gives you a map. The book is organized along two main storylines �
 After reading this chapter, you will be able to:
 
 - State the logic behind the book's **two halves** and where each lands
-- Map every chapter of the **fundamentals half (Ch0–Ch4)** onto the three-stage pipeline or frontier trends
+- Relate Parts 1–5 to the recommendation pipeline and its limitations
 - Explain why "retrieval → ranking → re-ranking" is the organizing thread of the discriminative storyline
-- Anticipate how the **generative storyline** will unfold in later versions (Ch5–Ch10)
+- Connect generative methods in Parts 6–10 to the project in Part 11 and advertising in Part 12
 - Complete 4 leveled practice problems to verify your grasp of the technology map
 
 ---
@@ -31,13 +30,13 @@ The book's organization can be summarized in one diagram: the horizontal axis is
 - **First half: industrial practice of discriminative recommendation** — progressively deepening along the "retrieval → ranking → re-ranking" pipeline; the main battlefield of memorization and generalization capabilities.
 - **Second half: the technology landscape of generative recommendation** — starting from the foundational paradigm, through Scaling Laws, end-to-end modeling, and reasoning capability to diffusion models; the exploration ground of understanding and reasoning capabilities.
 
-> 💡 **Key Insight:** The two storylines **are not isolated**. Generative architectures often "end-to-end-ify" mature discriminative modules; meanwhile, discriminative techniques such as semantic IDs and feature crossing provide the representational foundation for generative approaches.
+> The two storylines **are not isolated**. Generative architectures often "end-to-end-ify" mature discriminative modules; meanwhile, discriminative techniques such as semantic IDs and feature crossing provide the representational foundation for generative approaches.
 
 ---
 
-## 1.2.1 First Half: Industrial Practice of Discriminative Recommendation (Covered in This Edition)
+## 1.2.1 Foundations of discriminative recommendation
 
-This edition (the fundamentals half) fully covers the first half plus the bridging trends chapter — 5 parts in total:
+Parts 1–5 follow a request through the pipeline and examine its limitations.
 
 | Part | Theme | Position in the Pipeline | Core Content |
 |------|------|----------------|----------|
@@ -75,24 +74,23 @@ Ranking output is often highly homogeneous; re-ranking optimizes the whole-list 
 
 ---
 
-## 1.2.2 Preview of the Second Half: Generative Recommendation (Covered in Later Versions, Ch5–Ch10)
+## 1.2.2 Generative recommendation, the project and advertising
 
-To help you build a complete picture, here is a brief preview of the second half, so you know where the road leads after this edition:
+Parts 6–10 explore how to generate recommendations. Part 11 builds a discriminative movie recommender for comparison. Part 12 adds advertiser bids and budget constraints.
 
 | Chapter | Theme | In One Sentence |
 |----|------|--------|
-| **Ch5** | Generative foundations | Transformer / diffusion models / LLM workflows / item tokenization (semantic IDs) |
-| **Ch6** | Scaling Law architectures | HSTU turns per-candidate scoring into user-level sequence modeling; RankMixer builds a hardware-aware unified architecture |
-| **Ch7** | End-to-end generation | OneRec (recommendation) / OneSug·OneSearch (search) / EGA (ads) replace the pipeline with a single model |
-| **Ch8** | Recommenders that think | Semantic alignment (LC-Rec) → reasoning activation (OneRec-Think) → autonomous reasoning (RecZero) |
-| **Ch9** | Diffusion-model recommendation | DiffuASR data augmentation / AsymDiffRec·DMSG feature and diversity optimization |
-| **Ch10** | Production-grade project | Full-stack movie recommendation: offline training + online serving + frontend + Docker deployment |
-
-> 📝 **Note:** This edition focuses on the fundamentals half (Ch0–Ch4). The second half will be continued in later editions under the same book-writer conventions.
+| **Part 6** | Generative foundations | Transformer / diffusion models / LLM workflows / item tokenization (semantic IDs) |
+| **Part 7** | Scaling Law architectures | HSTU turns per-candidate scoring into user-level sequence modeling; RankMixer builds a hardware-aware unified architecture |
+| **Part 8** | End-to-end generation | OneRec (recommendation) / OneSug·OneSearch (search) / EGA (ads) replace the pipeline with a single model |
+| **Part 9** | Recommenders that think | Semantic alignment (LC-Rec) → reasoning activation (OneRec-Think) → autonomous reasoning (RecZero) |
+| **Part 10** | Diffusion-model recommendation | DiffuASR data augmentation / AsymDiffRec·DMSG feature and diversity optimization |
+| **Part 11** | Production-grade project | Full-stack movie recommendation: offline training + online serving + frontend + Docker deployment |
+| **Part 12** | Computational advertising | Pricing, auctions, attribution, experiments and contract allocation |
 
 ---
 
-## ⚠️ Common Mistakes in 1.2
+## Common mistakes in 1.2
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -104,19 +102,19 @@ To help you build a complete picture, here is a brief preview of the second half
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
 | Two storylines | Discriminative (first half) / generative (second half) | The book's organizational skeleton — it determines how you categorize every model |
 | Three-stage thread | Retrieval→ranking→re-ranking runs through the first half | Understand each chapter's position in the pipeline |
 | Capability evolution | Memorization→generalization→understanding→reasoning | Explains why the technology keeps iterating rather than simply being replaced |
-| Edition boundary | Covers Ch0–Ch4 (fundamentals half) | Clarifies this edition's scope and avoids misplaced expectations |
+| Reading order | Foundations, generative methods and project, advertising | Study ranking before serving and business constraints |
 
-### ❓ FAQ
+### Common questions
 
-**Q1: Why does the fundamentals half stop at Ch4 instead of including Ch5's generative content?**
-> A: Ch5 is the cornerstone of the generative storyline, and its conceptual density rises sharply (semantic IDs, Transformers, diffusion models). First solidifying the industrial practice of discriminative recommendation, then moving into generative, makes for steadier learning.
+**Q1. Why study Parts 1–5 before Part 6?**
+> Once you know retrieval and ranking, you can compare scoring individual candidates with generating a semantic ID step by step.
 
 **Q2: Must retrieval, ranking, and re-ranking all use deep learning?**
 > A: No. Retrieval often uses lightweight methods (collaborative filtering, two-tower); only ranking deploys the most complex deep models; re-ranking can use rules or lightweight models. Complexity increases as candidates shrink.
@@ -124,12 +122,12 @@ To help you build a complete picture, here is a brief preview of the second half
 **Q3: What order should I read in?**
 > A: Strictly in Part 1→5 order. Later chapters often presuppose earlier ones (e.g., sequence modeling builds on feature crossing).
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **Part 2 Retrieval (Ch2.1–2.5)** expands this chapter's "Retrieval: from 100 million to thousands" into five algorithm families.
 - **Part 3 Ranking (Ch3.1–3.5)** dives into the industrial implementation of the discriminative scoring function $f$.
 - **Part 4 Re-ranking (Ch4.1–4.2)** wraps up the three-stage pipeline and connects to the trends chapter.
-- **Part 5 Trends (Ch5.1–5.3)** bridges with "debiasing / cold start / generative," pointing toward the second half in later editions.
+- **Part 5** moves from debiasing and cold start to generative recommendation.
 
 ---
 
@@ -143,7 +141,7 @@ Place each of the following algorithms into its correct position in the pipeline
 (a) DPP re-ranking　(b) YoutubeDNN two-tower　(c) DeepFM feature crossing　(d) Swing collaborative filtering
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Recall the three stages and the representative models of each.
 
@@ -168,7 +166,7 @@ Classify the following techniques into one of the four capability stages — "me
 (a) Collaborative-filtering co-occurrence　(b) Deep feature crossing　(c) Semantic IDs (RQ-VAE)　(d) OneRec-Think explicit reasoning
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Check against the capability-evolution curve.
 
@@ -189,7 +187,7 @@ Classify the following techniques into one of the four capability stages — "me
 Why did "feature crossing" evolve from FM's second order to xDeepFM's automatic high order? Use a concrete example to illustrate: what kind of pattern would second-order crossing alone miss?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Start from "what limitation is the model trying to solve." FM's second-order crossing only models **pairwise feature** combinations (e.g., gender×category). But in real businesses, value often comes from **higher-order interactions** — for example, the three-way combination "tier-1 city × young female × beauty category" is what triggers strong interest.
 
@@ -208,8 +206,8 @@ With only second-order crossing, the model cannot explicitly capture such third-
 Suppose a colleague "only knows SQL and basic logistic regression, has never touched deep learning," but urgently needs to get up to speed on your company's recommendation ranking module within two weeks. Based on this chapter's technology map, design a **two-week learning route** for them (listing which chapters to read per day/phase, what to skip, and why), and explain your reasoning (within 150 words).
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
-Prioritize the "pipeline mainline": Part1 → Part2 retrieval → Part3 ranking (Wide&Deep, feature crossing, sequence modeling); re-ranking and trends can be deferred; generative (Ch5+) can be skipped for now. The reasoning: the ranking module depends most on Part3, and the deep-learning foundation can be approached smoothly through Wide&Deep.
+Prioritize the "pipeline mainline": Part1 → Part2 retrieval → Part3 ranking (Wide&Deep, feature crossing, sequence modeling); re-ranking and trends can be deferred; generative (Parts 6–10) can be skipped for now. The reasoning: the ranking module depends most on Part3, and the deep-learning foundation can be approached smoothly through Wide&Deep.
 
 </details>

@@ -1,41 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380" width="800" font-family="Arial, sans-serif">
-  <defs>
-    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1e293b" flood-opacity="0.12"/>
-    </filter>
-  </defs>
-
-  <text x="40" y="40" font-size="15" font-weight="700" fill="#1e293b">Determinant = Volume Spanned by Column Vectors: Larger = More Orthogonal, More Diverse</text>
-
-  <!-- Left: collinear -->
-  <rect x="40" y="70" width="350" height="280" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" filter="url(#sh)"/>
-  <text x="215" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#ef4444">Collinear · Low Diversity (det = 0)</text>
-  <!-- axes -->
-  <line x1="90" y1="320" x2="90" y2="120" stroke="#64748b" stroke-width="1.5"/>
-  <line x1="90" y1="320" x2="330" y2="320" stroke="#64748b" stroke-width="1.5"/>
-  <!-- two collinear vectors -->
-  <line x1="90" y1="320" x2="250" y2="180" stroke="#f97316" stroke-width="4" marker-end="url(#ah)"/>
-  <line x1="90" y1="320" x2="290" y2="150" stroke="#ea580c" stroke-width="4" marker-end="url(#ah)"/>
-  <defs>
-    <marker id="ah" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#ea580c"/></marker>
-  </defs>
-  <text x="215" y="345" text-anchor="middle" font-size="12" fill="#64748b">S = [[1, 0.9],[0.9, 1]] → |S| = 0.19</text>
-
-  <!-- Right: orthogonal -->
-  <rect x="410" y="70" width="350" height="280" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" filter="url(#sh)"/>
-  <text x="585" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#10b981">Orthogonal · High Diversity (large det)</text>
-  <line x1="460" y1="320" x2="460" y2="120" stroke="#64748b" stroke-width="1.5"/>
-  <line x1="460" y1="320" x2="700" y2="320" stroke="#64748b" stroke-width="1.5"/>
-  <!-- parallelogram area -->
-  <polygon points="460,320 640,320 640,170 460,170" fill="#10b981" fill-opacity="0.18" stroke="#10b981" stroke-width="1.5"/>
-  <line x1="460" y1="320" x2="640" y2="170" stroke="#f97316" stroke-width="4" marker-end="url(#bh)"/>
-  <line x1="460" y1="320" x2="640" y2="320" stroke="#4A6CF7" stroke-width="4" marker-end="url(#bh)"/>
-  <defs>
-    <marker id="bh" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#4A6CF7"/></marker>
-  </defs>
-  <text x="585" y="345" text-anchor="middle" font-size="12" fill="#64748b">S = [[1, 0.1],[0.1, 1]] → |S| = 0.81</text>
-
-  <!-- bottom takeaway -->
-  <rect x="40" y="362" width="720" height="0" />
-  <text x="400" y="372" text-anchor="middle" font-size="11" fill="#64748b">Geometric intuition: vectors collapsing onto one line (high similarity) span less volume - smaller det - lower diversity.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="423" viewBox="0 0 800 423" role="img" aria-labelledby="name description" lang="en">
+<title id="name">How does similarity affect a two-item determinant?</title>
+<desc id="description">For unit item vectors at similarities 0.9 and 0.1 the squared areas are 0.19 and 0.99.</desc>
+<defs><marker id="blue" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#2b52b4"/></marker><marker id="sea" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#096d61"/></marker><marker id="orange" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#9a461e"/></marker><marker id="muted" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#405976"/></marker></defs>
+<g font-family="Arial, sans-serif">
+<rect x="1" y="1" width="798" height="421" fill="#f5f8fd" rx="14" stroke="#cfdbec" stroke-width="1.3"/><text x="400" y="36" fill="#193153" font-size="21" font-weight="700" text-anchor="middle">How does similarity affect a two-item determinant?</text>
+<text x="400" y="64" fill="#405976" font-size="16" font-weight="500" text-anchor="middle">For two unit item vectors, their dot product r measures similarity.</text><rect x="20" y="82" width="368" height="285" fill="#fff" rx="14" stroke="#cfdbec" stroke-width="1.3"/><text x="204" y="111" fill="#9a461e" font-size="18" font-weight="700" text-anchor="middle">{a, b}     ·     r = 0.9</text><polygon points="70.05000000000001,280 211.05,280 337.95000000000005,218.5 196.95000000000002,218.5" fill="#ffecdb" stroke="#9a461e" stroke-width="1.8" stroke-dasharray="5 5"/><path d="M70.05000000000001 280h141" fill="none" stroke="#2b52b4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#blue)" /><path d="M70.05000000000001 280l126.9 -61.5" fill="none" stroke="#9a461e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#orange)" /><circle cx="70.05000000000001" cy="280" r="4" fill="#193153"/><text x="140.55" y="300" fill="#2b52b4" font-size="17" font-weight="700" text-anchor="middle">a</text><text x="182.95000000000002" y="214.5" fill="#9a461e" font-size="17" font-weight="700" text-anchor="middle">b</text><rect x="50" y="313" width="308" height="40" fill="#ffecdb" rx="8" stroke="none" stroke-width="1.3"/><text x="204" y="340" fill="#9a461e" font-size="19" font-weight="700" text-anchor="middle">det(S) = 1 − 0.9² = 0.19</text>
+<rect x="412" y="82" width="368" height="285" fill="#fff" rx="14" stroke="#cfdbec" stroke-width="1.3"/><text x="596" y="111" fill="#096d61" font-size="18" font-weight="700" text-anchor="middle">{b, d}     ·     r = 0.1</text><polygon points="518.45,280 659.45,280 673.5500000000001,139.7 532.5500000000001,139.7" fill="#dbf4ed" stroke="#096d61" stroke-width="1.8" stroke-dasharray="5 5"/><path d="M518.45 280h141" fill="none" stroke="#2b52b4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#blue)" /><path d="M518.45 280l14.1 -140.3" fill="none" stroke="#096d61" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#sea)" /><circle cx="518.45" cy="280" r="4" fill="#193153"/><text x="588.95" y="300" fill="#2b52b4" font-size="17" font-weight="700" text-anchor="middle">b</text><text x="518.5500000000001" y="135.7" fill="#096d61" font-size="17" font-weight="700" text-anchor="middle">d</text><rect x="442" y="313" width="308" height="40" fill="#dbf4ed" rx="8" stroke="none" stroke-width="1.3"/><text x="596" y="340" fill="#096d61" font-size="19" font-weight="700" text-anchor="middle">det(S) = 1 − 0.1² = 0.99</text><text x="400" y="399" fill="#193153" font-size="16" font-weight="600" text-anchor="middle">The determinant of the Gram matrix S equals the square of the shaded area.</text></g>
 </svg>

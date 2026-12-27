@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="470" viewBox="0 0 680 470" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-diff-title svga-diff-desc" font-family="Segoe UI, PingFang SC, Noto Sans SC, Microsoft YaHei, system-ui, sans-serif">
+  <title id="svga-diff-title">扩散推荐的训练与采样对应关系</title>
+  <desc id="svga-diff-desc">训练阶段把原始交互与随机时间步和噪声合成为 xₜ，去噪网络单步预测目标；服务阶段从 x_T′ 开始，按时间步反向迭代去噪到 x̂₀，再映射为物品分数与 Top-K。</desc>
+  <defs>
+    <marker id="svga-diff-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#2563EB"/></marker>
+    <marker id="svga-diff-green-arrow" viewBox="0 0 8 8" refX="6.0" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#059669"/></marker>
+    <filter id="svga-diff-shadow" x="-10%" y="-20%" width="120%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+  <rect width="680" height="470" fill="#F8FAFC"/>
+  <text x="24" y="40" font-size="18" font-weight="700" fill="#1E293B">扩散推荐：训练随机抽一步，服务反向走多步</text>
+  <text x="24" y="61" font-size="12" fill="#475569">重参数化让训练一次构造 xₜ；只有线上采样才需要逐步反向去噪。</text>
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0" filter="url(#svga-diff-shadow)"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">关键结论：训练成本由单步去噪决定，服务延迟与反向步数线性相关。</text>
+
+  <!-- ===== 训练区 ===== -->
+  <rect x="24" y="136" width="304" height="296" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="160" font-size="13" font-weight="600" fill="#1E3A8A">训练：随机抽取一个时间步（单步）</text>
+
+  <rect x="76" y="172" width="200" height="52" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-diff-shadow)"/>
+  <text x="176" y="196" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">原始交互 x₀</text>
+  <text x="176" y="216" text-anchor="middle" font-size="12" fill="#475569">用户历史行为向量</text>
+
+  <line x1="176" y1="228" x2="176" y2="236" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-diff-arrow)"/>
+
+  <rect x="76" y="240" width="200" height="52" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" filter="url(#svga-diff-shadow)"/>
+  <text x="176" y="264" text-anchor="middle" font-size="14" font-weight="600" fill="#5B21B6">合成加噪状态 xₜ</text>
+  <text x="176" y="284" text-anchor="middle" font-size="12" fill="#475569">随机 t 与噪声 ε · 一次到位</text>
+
+  <line x1="176" y1="292" x2="176" y2="304" stroke="#059669" stroke-width="1.8" marker-end="url(#svga-diff-green-arrow)"/>
+
+  <rect x="76" y="308" width="200" height="52" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-diff-shadow)"/>
+  <text x="176" y="332" text-anchor="middle" font-size="14" font-weight="600" fill="#065F46">去噪网络 fθ(xₜ, t, c)</text>
+  <text x="176" y="352" text-anchor="middle" font-size="12" fill="#475569">条件 c：用户历史 / 上下文</text>
+
+  <line x1="176" y1="360" x2="176" y2="372" stroke="#059669" stroke-width="1.8" marker-end="url(#svga-diff-green-arrow)"/>
+
+  <rect x="76" y="376" width="200" height="32" rx="8" fill="#FEF3C7" stroke="#D97706"/>
+  <text x="176" y="397" text-anchor="middle" font-size="13" font-weight="600" fill="#92400E">MSE 损失：预测 ε 或 x₀</text>
+
+  <!-- ===== 服务区 ===== -->
+  <rect x="352" y="136" width="304" height="296" rx="12" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="368" y="160" font-size="13" font-weight="600" fill="#065F46">服务：从噪声出发反向迭代（多步）</text>
+
+  <rect x="360" y="172" width="88" height="56" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" filter="url(#svga-diff-shadow)"/>
+  <text x="404" y="198" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">x_T′</text>
+  <text x="404" y="218" text-anchor="middle" font-size="12" fill="#475569">噪声起点</text>
+
+  <rect x="460" y="172" width="88" height="56" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-diff-shadow)"/>
+  <text x="504" y="198" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">xₜ</text>
+  <text x="504" y="218" text-anchor="middle" font-size="12" fill="#475569">迭代去噪</text>
+
+  <rect x="560" y="172" width="88" height="56" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-diff-shadow)"/>
+  <text x="604" y="198" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">x̂₀</text>
+  <text x="604" y="218" text-anchor="middle" font-size="12" fill="#475569">恢复偏好</text>
+
+  <line x1="448" y1="200" x2="456" y2="200" stroke="#059669" stroke-width="1.8" marker-end="url(#svga-diff-green-arrow)"/>
+  <line x1="548" y1="200" x2="556" y2="200" stroke="#059669" stroke-width="1.8" marker-end="url(#svga-diff-green-arrow)"/>
+
+  <text x="426" y="252" text-anchor="middle" font-size="12" fill="#475569">t = T′, T′ − 1, …, 1</text>
+
+  <!-- x̂0 到物品分数的正交折线 -->
+  <path d="M604 228 V246 H504 V270" fill="none" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-diff-arrow)"/>
+
+  <rect x="404" y="274" width="200" height="54" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5" filter="url(#svga-diff-shadow)"/>
+  <text x="504" y="298" text-anchor="middle" font-size="14" font-weight="600" fill="#92400E">物品分数 / Top-K</text>
+  <text x="504" y="318" text-anchor="middle" font-size="12" fill="#475569">用 x̂₀ 做交互预测排序</text>
+
+  <rect x="384" y="350" width="240" height="54" rx="10" fill="#FEF3C7" stroke="#D97706"/>
+  <text x="504" y="372" text-anchor="middle" font-size="12" font-weight="600" fill="#92400E">为什么常从部分加噪开始？</text>
+  <text x="504" y="394" text-anchor="middle" font-size="12" fill="#92400E">x_T′ 兼顾纠错与个性化保留</text>
+
+  <text x="24" y="456" font-size="12" fill="#64748B">* 蓝主路径 · 绿去噪生成 · 紫初始噪声 · 黄损失与产物；推荐中 T′ 通常小于图像扩散的 T。</text>
+</svg>

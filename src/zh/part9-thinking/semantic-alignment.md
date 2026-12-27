@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~34 min read</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
+  <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">约 34 分钟</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">进阶</span>
 </div>
 
 # 协同语义与语言语义的统一
 
-> 📝 **Before You Continue:** 请先读完 [1.1](./../part1-introduction/recommender-system-basics.md) 的两种范式与能力演进、[5.3](./../part5-trends/generative-trend.md) 的 TIGER 语义 ID 与 OneRec 端到端生成。本章是那根「语义 ID」线索的深化——不止「生成」，还要让 LLM **理解**这些 ID。
+> 请先读完 [1.1](./../part1-introduction/recommender-system-basics.md) 的两种范式与能力演进、[5.3](./../part5-trends/generative-trend.md) 的 TIGER 语义 ID 与 OneRec 端到端生成。本章是那根「语义 ID」线索的深化——不止「生成」，还要让 LLM **理解**这些 ID。
 
 当推荐系统遇上大语言模型（LLM），表面看是「天作之合」：LLM 强大的语言理解与生成能力，似乎天然适合做推荐。但现实泼了一盆冷水——这二者说着 **两种完全不同的「语言」**。推荐系统靠用户行为数据构建 **协同语义** （collaborative semantics），而 LLM 理解的是文本中的 **语言语义** （language semantics）。这道鸿沟不跨过去，再强的 LLM 也只是一个看不懂推荐世界的「外行」。
 
@@ -30,9 +29,9 @@
 
 ![协同语义与语言语义之间的鸿沟](../images/part9-semantic-gap.svg)
 
-> 💡 **Key Insight:** 一种直觉解法是用物品**标题替换 ID**（让 LLM 读标题）。但这有两个根本问题：第一，LLM 虽能理解标题字面含义，却**无法感知该物品在推荐系统中的协同特征**（用户群体的集体行为模式）；第二，基于候选集的文本生成方式**无法扩展到全库检索**场景，限制了模型的应用范围。
+> 一种直觉解法是用物品**标题替换 ID**（让 LLM 读标题）。但这有两个根本问题：第一，LLM 虽能理解标题字面含义，却**无法感知该物品在推荐系统中的协同特征**（用户群体的集体行为模式）；第二，基于候选集的文本生成方式**无法扩展到全库检索**场景，限制了模型的应用范围。
 
-### 🧠 Mental Model: 两个说不同语言的人
+### 两个说不同语言的人
 
 > 把推荐系统想象成一位只看「会员编号」的资深店长——他闭着眼知道编号 12345 和 67890 的顾客总一起买东西（协同语义），却说不清编号长什么样。LLM 则是位满腹经纶的图书管理员，能和你聊「塞尔达传说」的剧情（语言语义），却对店长的会员编号一头雾水。要让两人合作，得先造一本「编号 ↔ 内容」的翻译词典——这正是语义索引要做的事。
 
@@ -71,7 +70,7 @@ $$\text{s.t.} \quad \sum_{k=1}^K q(c_H=k|\boldsymbol{r}_H) = 1, \quad \sum_{\bol
 
 ![均匀语义映射用最优传输消解索引冲突](../images/part9-uniform-mapping.svg)
 
-> **Analysis:** 均匀语义映射的代价是多了一个最优传输求解步骤（Sinkhorn 迭代），但换来「不增加额外索引层即可为绝大多数物品分配唯一语义 ID」——避免了 TIGER 式加层带来的语义噪声。这是表达力与唯一性之间的精巧权衡。
+> 均匀语义映射的代价是多了一个最优传输求解步骤（Sinkhorn 迭代），但换来「不增加额外索引层即可为绝大多数物品分配唯一语义 ID」——避免了 TIGER 式加层带来的语义噪声。这是表达力与唯一性之间的精巧权衡。
 
 ### 语义对齐训练：三层渐进注入协同语义
 
@@ -90,7 +89,7 @@ $$\text{s.t.} \quad \sum_{k=1}^K q(c_H=k|\boldsymbol{r}_H) = 1, \quad \sum_{\bol
 - *基于意图的物品预测*：从用户评论提取意图（如「寻找开放世界的多人冒险游戏」），预测推荐索引——让模型学会把自然语言需求与协同过滤模式结合。
 - *个性化偏好推理*：给定交互索引序列，生成对用户偏好的自然语言总结，为可解释推荐打基础。
 
-> 💡 **Key Insight:** 经过三层对齐，协同语义与语言语义在 LLM 内部形成统一表示空间，具备**层次化语义组织**（索引越长描述越精细）、**协同-语言融合**（比纯文本检索更贴合推荐）、**生成式全库检索能力**（索引已入词表，无需候选集即可自回归检索）三大特性。
+> 经过三层对齐，协同语义与语言语义在 LLM 内部形成统一表示空间，具备**层次化语义组织**（索引越长描述越精细）、**协同-语言融合**（比纯文本检索更贴合推荐）、**生成式全库检索能力**（索引已入词表，无需候选集即可自回归检索）三大特性。
 
 ---
 
@@ -141,13 +140,13 @@ $$\mathcal{L}_{\text{SFT}} = -\sum_{(u,v) \in \mathcal{D}} r(u,v) \cdot \sum_{t=
 
 PLUM 在 YouTube 长/短视频全面上线，关键收益：语义 ID **唯一性 96.7%** （高于 LC-Rec 的 94.0%）；有效词汇量覆盖 95% 曝光所需视频数在长视频提升 2.6 倍、短视频提升 13.2 倍；样本效率极高——900M MoE 模型仅需 2.5 亿样本，总训练成本（FLOPs）仅为传统大嵌入表模型（LEM）的 **0.55 倍**。
 
-> 📊 **Data Point:** PLUM 证明即使在十亿级规模、多模态、实时推理的严苛约束下，协同语义与语言语义的统一也完全可行。但它仍是个端到端生成模型——能高效生成推荐，却**无法解释为什么**。这正是 9.2 要解决的问题。
+> 📊 **数据** PLUM 证明即使在十亿级规模、多模态、实时推理的严苛约束下，协同语义与语言语义的统一也完全可行。但它仍是个端到端生成模型——能高效生成推荐，却**无法解释为什么**。这正是 9.2 要解决的问题。
 
 ---
 
-## ⚠️ Common Mistakes in 9.1
+## 9.1 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 以为「标题替换 ID」就解决了语义对齐 | 直接把物品标题当 token 喂 LLM 做推荐 | 标题无协同语义，且无法全库检索 | 用语义索引（RQ-VAE）同时承载协同+语言 |
 | 2 | 混淆协同语义与语言语义 | 认为 LLM 读懂标题就等于理解推荐 | 标题不含用户群体行为模式（协同信号） | 区分两种语义，靠对齐训练融合二者 |
@@ -158,9 +157,9 @@ PLUM 在 YouTube 长/短视频全面上线，关键收益：语义 ID **唯一�
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | 语义鸿沟 | 协同语义（ID）vs 语言语义（文本），ID 对 LLM 是 OOV | 跨不过鸿沟，LLM 看不懂推荐世界 |
 | LC-Rec 语义索引 | 层次化 RQ-VAE + 均匀语义映射（最优传输） | 物品同时被 LLM 理解且承载协同信号 |
@@ -168,18 +167,18 @@ PLUM 在 YouTube 长/短视频全面上线，关键收益：语义 ID **唯一�
 | PLUM | 多模态+CF 融合、CPT、奖励加权微调 | 工业级验证，唯一性 96.7%、成本 0.55× |
 | 统一表示空间 | 层次组织 / 协同-语言融合 / 全库检索 | 为 9.2 的「会思考」奠定理解基础 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: 为什么不直接用物品标题，非要搞语义索引？**
-> A: 标题只携带语言语义，没有协同信号（用户群体的集体行为）；且基于候选集文本生成无法扩展到全库检索。语义索引把两种语义统一到一个可被 LLM 生成/检索的 token 序列里。
+> 答　标题只携带语言语义，没有协同信号（用户群体的集体行为）；且基于候选集文本生成无法扩展到全库检索。语义索引把两种语义统一到一个可被 LLM 生成/检索的 token 序列里。
 
 **Q2: 均匀语义映射和 TIGER 加层有什么区别？**
-> A: TIGER 靠增加 RQ 层避免冲突，但新层带来语义无关噪声；LC-Rec 的均匀语义映射在最后一层加均匀分布约束（Sinkhorn 最优传输），不增层也能给绝大多数物品唯一 ID，更干净。
+> 答　TIGER 靠增加 RQ 层避免冲突，但新层带来语义无关噪声；LC-Rec 的均匀语义映射在最后一层加均匀分布约束（Sinkhorn 最优传输），不增层也能给绝大多数物品唯一 ID，更干净。
 
 **Q3: PLUM 为什么用「拼接」而不是注意力融合多模态？**
-> A: 拼接给予文本/视觉/音频/协同各模态平等表达机会，让 RQ-VAE 码本自然发现哪种模态对区分视频类别最重要（如音乐视频靠音频、教程靠文本），且更可解释、更省算力。
+> 答　拼接给予文本/视觉/音频/协同各模态平等表达机会，让 RQ-VAE 码本自然发现哪种模态对区分视频类别最重要（如音乐视频靠音频、教程靠文本），且更可解释、更省算力。
 
-### 🔗 前后关联
+### 前后关联
 
 - **1.1 / 5.3** （范式与生成式演进）语义索引是 TIGER 思路的深化，本章解决「LLM 如何*理解*索引」。
 - **9.2** （OneRec-Think）在「认识物品」的语义对齐基础上，进一步让模型「学会思考」。
@@ -187,13 +186,9 @@ PLUM 在 YouTube 长/短视频全面上线，关键收益：语义 ID **唯一�
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 9.1.1 — 辨析两种语义** 🟢 Easy
+**练习 9.1.1 — 辨析两种语义** 基础
 
 判断以下描述属于 **协同语义** 还是 **语言语义** ：
 - (a) 物品 `item_8842` 与 `item_1190` 常被同一批用户购买。
@@ -202,16 +197,16 @@ Work through all problems in order — they get progressively harder. Each has a
 - (d) 评论区高频词是「治愈」「画风」。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 看信息来自「用户行为」还是「文本内容」。
+**思路** 看信息来自「用户行为」还是「文本内容」。
 
 - (a) 协同语义（共现行为）
 - (b) 语言语义（标题文本含义）
 - (c) 协同语义（行为转移概率）
 - (d) 语言语义（评论文本语义）
 
-**Key points:**
+**要点**
 - 协同语义源于交互矩阵，语言语义源于文本/预训练语料。
 - 语义索引的目标是把两者统一进一个表示。
 
@@ -219,20 +214,20 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 9.1.2 — RQ-VAE 量化计算** 🟢 Easy
+**练习 9.1.2 — RQ-VAE 量化计算** 基础
 
 已知物品文本嵌入 $\boldsymbol{e}$，RQ-VAE 编码得 $\boldsymbol{z}$，初始残差 $\boldsymbol{r}_1 = \boldsymbol{z}$。第一层码本 $\{\boldsymbol{v}^1_k\}$ 中离 $\boldsymbol{r}_1$ 最近的码字索引为 $c_1=2$。请写出 $c_1$ 的选取公式与残差更新式。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 直接套用层次化量化公式。
+**思路** 直接套用层次化量化公式。
 
 $$c_i = \arg\min_k \|\boldsymbol{r}_i - \boldsymbol{v}^i_k\|^2 \;\Rightarrow\; c_1 = \arg\min_k \|\boldsymbol{r}_1 - \boldsymbol{v}^1_k\|^2 = 2$$
 
 $$\boldsymbol{r}_{i+1} = \boldsymbol{r}_i - \boldsymbol{v}^i_{c_i} \;\Rightarrow\; \boldsymbol{r}_2 = \boldsymbol{r}_1 - \boldsymbol{v}^1_2$$
 
-**Key points:**
+**要点**
 - 每层在码本中找最近码字，再从残差里减掉它。
 - 多层迭代得到索引序列 $(c_1, c_2, \ldots, c_H)$。
 
@@ -240,20 +235,20 @@ $$\boldsymbol{r}_{i+1} = \boldsymbol{r}_i - \boldsymbol{v}^i_{c_i} \;\Rightarrow
 
 ---
 
-**Problem 9.1.3 — 索引冲突分析** 🟡 Medium
+**练习 9.1.3 — 索引冲突分析** 进阶
 
 某推荐系统用 TIGER 式 3 层 RQ-VAE 构建语义 ID，但发现两个不同的游戏视频被映射到完全相同的 `<a_3><b_1><c_7>`。工程师决定加到 5 层解决。请指出这种做法的隐患，并说明 LC-Rec 的均匀语义映射为何是更优解。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 对比「加层」与「均匀映射」两种消冲突思路。
+**思路** 对比「加层」与「均匀映射」两种消冲突思路。
 
 **加层隐患：** 增加 RQ 层会引入更多码字维度，其中部分层学习到的只是「为了区分而区分」的语义无关噪声，污染索引的层次语义含义，且增加了生成长度与推理成本。
 
 **均匀语义映射更优：** 它在最后一层引入均匀分布约束（最优传输），用 Sinkhorn-Knopp 让物品在码本向量上分配尽量均衡，从根源降低冲突率，而 **不增加额外索引层**——保持了索引的语义纯净度与生成效率。
 
-**Key points:**
+**要点**
 - 冲突的本质是码本分配不均，不是层数不够。
 - 均衡分配比堆层数更干净、更高效。
 
@@ -261,14 +256,14 @@ $$\boldsymbol{r}_{i+1} = \boldsymbol{r}_i - \boldsymbol{v}^i_{c_i} \;\Rightarrow
 
 ---
 
-**Problem 9.1.4 — 设计对齐训练组合** 🔴 Hard
+**练习 9.1.4 — 设计对齐训练组合** 挑战
 
 你要为一家图书电商的 LLM 推荐系统设计语义对齐训练。请列出你采用的 **三类对齐任务** （对应 LC-Rec 三层），并各写一条样本（输入→输出），说明它们分别注入哪类语义。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 套用 LC-Rec 三层对齐，落到图书场景。
+**思路** 套用 LC-Rec 三层对齐，落到图书场景。
 
 1. **序列物品预测（协同）** ：输入用户历史索引序列 `<a_2><b_5><c_1> ... <a_2><b_5><c_9>`，输出下一个索引 `<a_2><b_6><c_3>`——学协同共现模式。
 2. **显式索引-语言对齐（双向）** ：
@@ -276,7 +271,7 @@ $$\boldsymbol{r}_{i+1} = \boldsymbol{r}_i - \boldsymbol{v}^i_{c_i} \;\Rightarrow
    - 文本→索引：输入「《人类简史》」，输出 `<a_2><b_5><c_3>`。
 3. **推荐导向隐式对齐（意图+偏好）** ：输入意图「想读轻松的历史读物」+ 历史索引，输出推荐索引；或输入历史索引，输出偏好总结「偏好宏观历史、轻学术」。
 
-**Key points:**
+**要点**
 - 三层由浅入深：共现 → 双向语义桥 → 意图/偏好推理。
 - 每层都在把协同语义更深层地注入 LLM 表示空间。
 
@@ -284,12 +279,12 @@ $$\boldsymbol{r}_{i+1} = \boldsymbol{r}_i - \boldsymbol{v}^i_{c_i} \;\Rightarrow
 
 ---
 
-**🏆 Challenge: 工业落地论证**
+**挑战题 · 工业落地论证**
 
 假设你要为日活千万的短视频平台引入 PLUM 式语义对齐。请写一段 200 字内论证：相比传统大嵌入表模型（LEM），语义对齐方案在 **样本效率、长尾覆盖、可解释性** 三个维度上为何更优？并指出一个必须前置解决的基础设施问题。
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
 论据：① 语义对齐的表示空间泛化更好，训练数据需求远低于 LEM（PLUM 仅 2.5 亿 vs LEM 数十亿/天），FLOPs 仅 0.55×；② 语义 ID 区分度更高，长尾内容覆盖率显著提升（短视频 13.2×）；③ 索引-文本对齐使推荐可解释。前置问题：必须先把「物品→语义 ID」的量化/对齐基础设施建好（类似 5.3 的语义 ID 流水线），否则 LLM 无 token 可用。
 </details>

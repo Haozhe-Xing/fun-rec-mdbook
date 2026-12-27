@@ -1,27 +1,19 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~25 min read</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Beginner</span>
 </div>
 
 # What Is a Recommender System
 
-> 📝 **Before You Continue:** This chapter is the foundational starting point and requires no prior recommender systems knowledge. You only need to know one basic fact: "machine learning is letting a model learn patterns from data."
+You have just read an introduction to binary trees. Four articles are in the running for two spaces on your shelf. A and B both cover tree traversal, C covers graph search and D covers stacks. Which two will you see?
 
-When you open your phone in the morning to catch up on news, or browse around an e-commerce app, you may not realize it: a sophisticated system is making thousands of judgments within milliseconds, deciding what you see and what you miss. This is the **recommender system** — one of the most fundamental pieces of infrastructure in the modern internet.
+![Retrieval finds C, A, D and B. Ranking gives A 92, B 90, C 84 and D 73. Reranking leaves A and C.](../images/book-shelf-selection.svg)
 
-But "helping users find content they're interested in" is only a surface-level description. To truly understand it, we need to observe it from three levels: from the most microscopic **single prediction**, to the industrial-scale **process at scale**, to the macroscopic **ecosystem balance**. Only by moving through these levels in turn can you grasp the core logic of recommender systems.
+1. **Retrieval** decides which articles get a chance. Start with what other readers of this tutorial read next. The scoring model will never see anything outside the shortlist.
+2. **Ranking** scores each article. By the numbers alone, A and B would fill both slots.
+3. **Reranking** looks at the pair. Suppose an editor asks for two different topics. Once A covers trees, C is the highest-scoring article on a different topic.
 
-After reading this chapter, you will be able to:
-
-- Explain in **one sentence** the microscopic problem recommender systems solve, and distinguish its two fundamental paradigms
-- Write down the core formulas of **discriminative** and **generative** recommendation, and explain how the questions they ask differ
-- Explain why industrial recommendation adopts the **three-stage funnel** of "retrieval—ranking—re-ranking," and what each stage is responsible for
-- Describe how **end-to-end generative architectures** dissolve the three major pain points of cascading architectures
-- Understand the long-term value of recommender systems from the **ecosystem triangle** (users/creators, content, platform)
-- Complete 4 leveled practice problems to consolidate the three perspectives
-
----
+What if you have a test on tree traversal tomorrow? Would you still insist on a different topic? These scores are illustrative. The rule depends on what the reader needs.
 
 ## 1.1.0 Three Perspectives: From Micro to Macro
 
@@ -47,7 +39,7 @@ Whichever approach is taken, the system must first deeply understand three key e
 - **Understanding the Item** — its content attributes (category, duration, quality) and statistical attributes (view count, ratings, engagement trends).
 - **Understanding the Context** — a weekday morning or a weekend night? Commuting on the subway or relaxing at home? Subtle differences significantly affect preferences.
 
-> 💡 **Key Insight:** The two paradigms share **the same inputs** (both must understand user, item, and context), but they **ask fundamentally different questions**. This point determines all subsequent differences in architecture and optimization objectives.
+> The two paradigms share **the same inputs** (both must understand user, item, and context), but they **ask fundamentally different questions**. This point determines all subsequent differences in architecture and optimization objectives.
 
 ### The First Approach: Discriminative Recommendation
 
@@ -61,7 +53,7 @@ The system evaluates each candidate item one by one, computes a score, and then 
 
 Discriminative recommendation integrates user features $U$, item features $I$, and context features $C$ to score each candidate item one by one, predicting the likelihood of a "valuable connection."
 
-### 🧠 Mental Model: The Talent-Show Judge
+### The Talent-Show Judge
 
 > Think of recommendation as a "talent-show judge." The stage is full of contestants (candidate items), and the judge (the model) scores **each** contestant individually, then hands out passes by score. The judge never "announces the list directly" — scoring is the judge's only job.
 
@@ -88,7 +80,7 @@ Looking at a longer timeline, recommendation algorithms show a clear trajectory 
 3. **Understanding through semantic IDs** — when items are encoded as structured tokens carrying semantics, the system begins to truly "understand" content meaning; new items can be recommended without accumulating behavioral data.
 4. **Reasoning with large models** — instead of implicitly computing scores, the model explicitly analyzes intent, evaluates matches, and gives reasons, evolving from a "pattern matcher" into a "reasoner that can explain its decisions."
 
-> 💡 **Key Insight:** These four stages **do not linearly replace one another**; they stack and coexist. In today's industrial systems, ID-based collaborative filtering remains a major retrieval channel, deep generalization supports every stage from retrieval to ranking, while semantic IDs and large-model reasoning are emerging at the frontier.
+> These four stages **do not linearly replace one another**; they stack and coexist. In today's industrial systems, ID-based collaborative filtering remains a major retrieval channel, deep generalization supports every stage from retrieval to ranking, while semantic IDs and large-model reasoning are emerging at the frontier.
 
 ---
 
@@ -108,20 +100,22 @@ The core difficulty of the discriminative paradigm is that computing a match sco
 - **② Ranking** — where the prediction function $f$ truly shines. It deploys the most complex deep models, fusing the full set of user/item/context features to compute a precise score for each candidate, maximizing prediction accuracy.
 - **③ Re-ranking** — the final optimization over the ranked list. It solves the problem that "the highest-scoring list ≠ the best-experience list": introducing diversity and novelty to avoid aesthetic fatigue when the top ten are all similar content, while handling business rules such as ads and operations.
 
-> 💡 **Key Insight:** The essence of the three-stage pipeline is — **use different strategies at different stages, progressively filtering from "possibly relevant" to "best match."** Retrieval pursues coverage, ranking pursues precision, re-ranking pursues experience; all three are indispensable.
+> The essence of the three-stage pipeline is — **use different strategies at different stages, progressively filtering from "possibly relevant" to "best match."** Retrieval pursues coverage, ranking pursues precision, re-ranking pursues experience; all three are indispensable.
 
 ### The Generative Answer: End-to-End Generation
 
 Generative recommendation proposes a radically different approach: if the model can directly "generate" results, why do we still need multi-stage filtering? Generative recommendation treats the user's historical interaction sequence as "context," and directly decodes a sequence of item tokens through autoregressive models like Transformers — **the entire process is completed end-to-end within a single unified model**, with no retrieval/ranking/re-ranking cascade.
 
-> 💡 **Key Insight:** The end-to-end architecture eliminates three core pain points of cascading architectures:
+> The end-to-end architecture eliminates three core pain points of cascading architectures:
 > - **Objective misalignment** — retrieval optimizes relevance, ranking optimizes click-through rate, re-ranking optimizes diversity, each fighting its own war;
 > - **Information loss** — high-quality items filtered out at retrieval are forever invisible to later stages;
 > - **Computational fragmentation** — different stages use different models, making it hard to fully exploit modern GPU capacity.
 
 The interactive demo below lets you experience the funnel process of "hundreds of millions → one list" firsthand:
 
-<iframe src="../viz/part1-pipeline.html?embed&vizId=part1-pipeline" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+If retrieval keeps only A, B and D, can ranking pick C? C must first reenter the candidate pool.
+
+<iframe title="Trace candidates through retrieval, ranking and re-ranking" src="../viz/part1-pipeline.html?embed&vizId=part1-pipeline" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 Click "Next Step" or "Autoplay" to watch the candidate pool shrink step by step from hundreds of millions down to the final list of 10, and observe the different responsibilities each stage carries.
 
@@ -135,7 +129,7 @@ Placing recommender systems in a broader view reveals a deeper question: **is a 
 
 Consider the classic **"accuracy trap"**: a user has just added a phone to their cart, and the system recommends that same phone to them. Click-through and conversion rates may approach 100%. By the metrics this is extremely "accurate," but what value does it create? Almost none — the user was going to buy it anyway; the recommendation merely repeats information the user already knows, with no incremental value.
 
-> 💡 **Key Insight:** The ultimate goal of a recommender system is **not to blindly maximize technical metrics, but to build a healthy ecosystem where all participants benefit long-term**. The ecosystem rests on three pillars: **users and creators, content, and the platform** — the three are interdependent.
+> The ultimate goal of a recommender system is **not to blindly maximize technical metrics, but to build a healthy ecosystem where all participants benefit long-term**. The ecosystem rests on three pillars: **users and creators, content, and the platform** — the three are interdependent.
 
 ![The triangular relationships in the recommender-system ecosystem](../images/part1-ecosystem.svg)
 
@@ -147,7 +141,7 @@ Consider the classic **"accuracy trap"**: a user has just added a phone to their
 
 ---
 
-## ⚠️ Common Mistakes in 1.1
+## Common mistakes in 1.1
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -160,7 +154,7 @@ Consider the classic **"accuracy trap"**: a user has just added a phone to their
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -170,7 +164,7 @@ Consider the classic **"accuracy trap"**: a user has just added a phone to their
 | End-to-end generation | A single model replaces the multi-stage cascade | Solves objective misalignment, information loss, and compute fragmentation |
 | Ecosystem triangle | Users/creators, content, platform | Look beyond metrics to understand the system's long-term value |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Which is better, discriminative or generative?**
 > A: Neither is absolutely superior. Discriminative approaches are stable and efficient in mature scenarios; generative approaches have great potential in frontier exploration. The two currently **develop in parallel** in industry — choose based on your business stage.
@@ -181,7 +175,7 @@ Consider the classic **"accuracy trap"**: a user has just added a phone to their
 **Q3: Why can the retrieval stage use "simple models"?**
 > A: Retrieval's motto is "better to over-include than to miss"; its goal is **coverage**, not precision. The candidate set will be finely filtered by ranking afterward, so the retrieval side can trade lightweight models for speed.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **1.2** (book overview) maps this section's three perspectives onto the book's technology map, locating each chapter on the capability-evolution curve.
 - **2.1–2.5** (retrieval) expands the concrete algorithm families of "retrieval" within the three stages.
@@ -192,10 +186,6 @@ Consider the classic **"accuracy trap"**: a user has just added a phone to their
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 1.1.1 — Distinguishing Paradigms** 🟢 Easy
 
 Given the following two system descriptions, determine whether each is closer to the **discriminative** or **generative** paradigm, and explain why.
@@ -204,7 +194,7 @@ Given the following two system descriptions, determine whether each is closer to
 - (b) The system reads the user's last 20 plays and directly outputs "the 3 video IDs you might want to watch next."
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Grasp the difference in the "questions asked" by the two paradigms — is it per-candidate scoring, or directly producing a sequence?
 
@@ -226,7 +216,7 @@ A recommender system faces 100 million items and finally shows 10. Fill in the c
 `Full item pool (100M) → [ ① ] → Candidates (~2000) → [ ② ] → Candidates (~200) → [ ③ ] → Final list (10 items)`
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Recall the "progression of responsibilities" in the three-stage funnel.
 
@@ -248,12 +238,14 @@ Full item pool (100M) → [ Retrieval ] → Candidates (~2000)
 
 A news app finds that immediately recommending another "World Cup final" story to a user who just finished reading one achieves a 95% click-through rate. The product manager concludes the recommendation is "highly precise." Point out what's wrong with this conclusion, and propose a more reasonable evaluation perspective.
 
+How would you interpret a CTR of 60% or 95% in a randomized control group?
+
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Use the "accuracy trap" framework to examine the mismatch between metrics and value.
 
-**Answer:** The 95% click-through rate merely "repeats information the user already knows," creating no incremental value — the user would have opened follow-up stories on the same topic anyway. This falls into the accuracy trap: high metrics ≠ a good system.
+**Answer** The 95% figure describes clicks on the stories shown. In a comparable randomized experiment, a 60% control CTR gives an observed lift of 35 percentage points. A 95% control CTR gives zero observed lift. Check uncertainty using sample sizes and track how repetition affects long-term engagement.
 
 More reasonable evaluation perspectives:
 1. **Incremental value:** does the recommendation lead the user to discover content they "would not have sought out on their own" (diversity, exploration)?
@@ -273,7 +265,7 @@ More reasonable evaluation perspectives:
 Suppose you need to build a recommender system from scratch for a new app with 10 million daily active users. Write an argument of no more than 150 words explaining: given sparse early-stage data and limited compute, why should you **prioritize the discriminative three-stage pipeline** over an end-to-end generative architecture? Also indicate which kinds of scenarios could pilot generative approaches once the business matures.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Compare the two architectures across "data requirements, compute cost, interpretability, and iteration controllability"; in the mature stage, start generative pilots in components such as **candidate generation/retrieval** or **re-ranking diversity**.
 

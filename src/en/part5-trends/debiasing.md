@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~28 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Model Debiasing
 
-> 📝 **Before You Continue:** Make sure you have read the two paradigms and the three-stage funnel in [1.1](./../part1-introduction/recommender-system-basics.md), and the scoring function $f$ in [Part 3 Ranking](./../part3-ranking/). This chapter adds a layer of realism on top of those "ideal assumptions": the data you train your model on is not clean.
+> Make sure you have read the two paradigms and the three-stage funnel in [1.1](./../part1-introduction/recommender-system-basics.md), and the scoring function $f$ in [Part 3 Ranking](./../part3-ranking/). This chapter adds a layer of realism on top of those "ideal assumptions": the data you train your model on is not clean.
 
 When you prepare to train a recommendation model on massive interaction data, there is a gentle but fatal illusion: **"more data, more accurate models"**. In a real recommender system, data comes from users' free behavior inside a product, not from controlled lab experiments. Every click, rating, and dwell is shaped by countless factors: how the system itself presents items, the user's own habits, and how popular an item already is.
 
@@ -37,7 +36,7 @@ The two are not isolated; they feed each other through the feedback loop. Popula
 
 The figure chains "data bias → result bias → feedback loop" together: a biased model is both a product of bias and a factory of even more biased data.
 
-> 💡 **Key Insight:** What gets seen is not what is preferred. Debiasing is not about "feeding more data" — it is about **re-understanding the mechanism that generated the data**. That is the shared starting point of IPS and PAL.
+> What gets seen is not what is preferred. Debiasing is not about "feeding more data" — it is about **re-understanding the mechanism that generated the data**. That is the shared starting point of IPS and PAL.
 
 ---
 
@@ -53,11 +52,11 @@ Data bias has four typical faces, stemming respectively from user habits, system
 
 **Position bias** is especially visible in list-wise recommendation. Users naturally attend more to items at the **top**, regardless of relevance. Data shows CTR decays sharply with position — a "click" reflects preference, but is also heavily manipulated by position.
 
-### 🧠 Mental Model: A Telescope With Filters
+### A Telescope With Filters
 
 > Think of training data as a **telescope with built-in filters**. You observe the universe (true user preferences) through it, but the filters only let through the light of "what the system displayed, what the user happened to click, what sat near the top, what everyone praised". A denser star chart does not mean that region actually has more stars — it may just be filter bias. Debiasing means **calibrating the filters**.
 
-> **Analysis:** These four biases do not all call for the same treatment. Selection/exposure bias is essentially "unequal observation probability" and suits **IPS weighting** to compensate at the loss level; position bias has a clear structure — it only affects "whether the item was seen" — so **PAL**, which decouples it at the architecture level, is the cleaner fix. Diagnose the bias type first, then pick the tool.
+> These four biases do not all call for the same treatment. Selection/exposure bias is essentially "unequal observation probability" and suits **IPS weighting** to compensate at the loss level; position bias has a clear structure — it only affects "whether the item was seen" — so **PAL**, which decouples it at the architecture level, is the cleaner fix. Diagnose the bias type first, then pick the tool.
 
 ---
 
@@ -83,15 +82,15 @@ The **propensity score** is the key concept, defined as the probability that the
 
 ### A Concrete Example
 
-Consider a movie recommender with two user groups: horror fans and romance fans. Horror fans **rarely** rate romance movies on their own (observation probability $P=0.1$), but when they occasionally do, they give genuinely low scores (1–2); they **frequently** rate horror movies ($P=0.8$) and give high scores (4–5).
+Hold the horror mean at 4.5. Among 400 romance rating opportunities, 300 are one-star and 100 five-star. The logging probabilities are 0.07 and 0.99 respectively. This log contains 21 one-star and 99 five-star ratings.
 
-Naively averaging the observed data would show horror movies rated far above romance movies, misleading the model into overestimating the preference gap. With IPS weighting, the rare "horror fan rates romance low" sample gets a $1/0.1=10$× weight while the common "horror fan rates horror high" sample gets only $1/0.8=1.25$× — the model can now recover the true preference distribution more accurately.
+The observed romance mean is $(21+5×99)/120=4.3$, leaving a gap of just 0.2. Missing low ratings inflate the romance mean and **understate** the gap.
 
 ![IPS reweights by the inverse observation probability to recover true preferences](../images/part5-debias-ips.svg)
 
-On the right, IPS weighting amplifies the few hard-won low-score samples and discounts the cheap high-score samples, converging toward the true gap.
+Weight each stratum separately. The total is $21/0.07+5×99/0.99=800$. Divide by all 400 opportunities to get 2.0 and a gap of 2.5. A common weight for every romance rating would cancel in a self-normalized mean, leaving 4.3.
 
-### 🧠 Mental Model: Weight Vouchers for Rare Samples
+### Weight Vouchers for Rare Samples
 
 > Imagine running a survey where only talkative people agree to be interviewed and the silent rarely speak up. Tallying raw interview counts would drown out the silent group's opinions. IPS is like issuing **every silent respondent's statement** a 10×-weight voucher — so their voices are heard in proportion to the true population.
 
@@ -107,7 +106,7 @@ The IPS estimator introduces propensity-score weighting:
 
 $$\hat{R}_{IPS}(\hat{Y}) = \frac{1}{|U||I|} \sum_{(u,i) \in D_O} \frac{1}{P(O_{ui}=1)} \delta_{u,i}(Y, \hat{Y})$$
 
-It can be shown to be an unbiased estimator of the true risk: $\mathbb{E}_{O}[\hat{R}_{IPS}(\hat{Y}|P)] = R(\hat{Y})$.
+Hold predictions and the population fixed. If each true inclusion probability $P>0$ is known, $E[O/P]=1$. Taking expectations term by term recovers mean risk. A particular sample can differ. Estimating propensities may require extra information such as randomized logging. Observed ratings alone rarely reveal why data went missing.
 
 IPS applies not only to evaluation but also to training directly. The traditional matrix factorization objective:
 
@@ -138,11 +137,13 @@ Experiments show that at $\alpha=0.25$, the IPS estimator's error is **2–3 ord
 
 The interactive demo below gives a hands-on feel for how "naive → IPS" recovers the gap:
 
-<iframe src="../viz/part5-ips.html?embed&vizId=part5-ips" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+Predict the effect of missing one-star ratings, then recalculate using 21 and 99 above. Correction lowers the romance mean from 4.3 to 2.0.
+
+<iframe title="Correct mean film ratings with inverse propensities" src="../viz/part5-ips.html?embed&vizId=part5-ips" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 Click "Next" or "Autoplay" and watch how the observed average scores of horror and romance movies go from "naive covers up the gap" to "IPS restores the true gap".
 
-> **Analysis:** IPS's strengths are **simplicity and generality** — a one-line weight change embeds it in any recommender model, with a theoretical unbiasedness guarantee. The price is **variance**: the more extreme the weights, the shakier the training, so production almost always pairs it with clipping. Moreover, IPS only compensates "unequal observation probability" biases (selection/exposure); for structured problems like position bias it is not the best fit — that is what PAL is for.
+> IPS's strengths are **simplicity and generality** — a one-line weight change embeds it in any recommender model, with a theoretical unbiasedness guarantee. The price is **variance**: the more extreme the weights, the shakier the training, so production almost always pairs it with clipping. Moreover, IPS only compensates "unequal observation probability" biases (selection/exposure); for structured problems like position bias it is not the best fit — that is what PAL is for.
 
 ---
 
@@ -180,17 +181,17 @@ PAL's core trick is to **use different module combinations for training and infe
 - **Training**: the two modules are optimized jointly. The model automatically learns to assign credit — when a top item is clicked, part of the credit goes to the position effect (ProbSeen) and part to content quality (pCTR). This spares us from having to know each sample's "seen probability" in advance.
 - **Inference**: only the **pCTR module** is used. Since it was designed during training to be position-free, it directly yields CTR predictions **with position bias removed**. You never need to assume a value for the position feature at inference.
 
-> 💡 **Key Insight:** PAL is fundamentally **information separation** — position-related information is handled by ProbSeen, content-related information is preserved by pCTR; taking only the latter at inference naturally yields debiased preference. It neatly sidesteps the fundamental contradiction that "position is unavailable at inference time".
+> PAL is fundamentally **information separation** — position-related information is handled by ProbSeen, content-related information is preserved by pCTR; taking only the latter at inference naturally yields debiased preference. It neatly sidesteps the fundamental contradiction that "position is unavailable at inference time".
 
-### 🧠 Mental Model: Separating "Bright Lights" From "Good Food"
+### Separating "Bright Lights" From "Good Food"
 
 > Imagine a restaurant placing its signature dish under the brightest lamp (great position). You order it — maybe the dish is genuinely delicious, or maybe you just spotted it because the light was so bright. PAL's approach: one specialist records "the probability each lamp position gets noticed" (ProbSeen), while another purely judges "how good the dish itself is" (pCTR). The final score multiplies the two; but when you ask "is this dish actually good", you only ask the latter — the lamp's position no longer interferes.
 
-> **Analysis:** IPS and PAL represent two debiasing routes: **generic data weighting** (IPS, changes the loss) vs **dedicated structural design** (PAL, changes the architecture). IPS is flexible but plagued by variance and indirect for position bias; PAL handles position precisely with an elegant train/inference separation, but decouples only a single bias source. In practice they stack — first IPS compensates observation bias, then PAL handles position. Either way, the prerequisite is to **understand how the bias arises** rather than blindly fitting.
+> IPS and PAL represent two debiasing routes: **generic data weighting** (IPS, changes the loss) vs **dedicated structural design** (PAL, changes the architecture). IPS is flexible but plagued by variance and indirect for position bias; PAL handles position precisely with an elegant train/inference separation, but decouples only a single bias source. In practice they stack — first IPS compensates observation bias, then PAL handles position. Either way, the prerequisite is to **understand how the bias arises** rather than blindly fitting.
 
 ---
 
-## ⚠️ Common Mistakes in 5.1
+## Common mistakes in 5.1
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -204,7 +205,7 @@ PAL's core trick is to **use different module combinations for training and infe
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -214,7 +215,7 @@ PAL's core trick is to **use different module combinations for training and infe
 | IPS | $w=1/P(\text{observed})$, unbiased but high-variance | Generic debiasing; needs clipping for stability |
 | PAL | Factorizes $p(click)=p(seen)\times p(click\|seen)$ | Structurally decouples position from preference; inference uses pCTR only |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Since the data is biased, why not just collect unbiased data?**
 > A: Production systems cannot randomize exposure the way lab experiments do (it would badly hurt user experience and metrics). You must debias on the biased observed data you have — IPS/PAL are designed exactly for this constrained setting.
@@ -235,10 +236,6 @@ PAL's core trick is to **use different module combinations for training and infe
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 5.1.1 — Bias Classification** 🟢 Easy
 
 Which of the four data biases (selection/exposure/conformity/position) does each scenario below belong to?
@@ -249,7 +246,7 @@ Which of the four data biases (selection/exposure/conformity/position) does each
 - (d) Mediocre content in slot 1 gets 3× the CTR of quality content in slot 8.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Match each scenario against the four data-bias definitions: does the bias come from user habits, system exposure, group psychology, or list position?
 
@@ -271,7 +268,7 @@ Which of the four data biases (selection/exposure/conformity/position) does each
 A user–item pair has observation probability $P(O=1)=0.2$. Write its IPS weight $w$, and explain what happens if the naive method treats it as an ordinary sample (weight 1).
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Apply the IPS weight formula $w = 1/P(O=1)$ directly.
 
@@ -292,7 +289,7 @@ This sample gets a **5× weight**. Under the naive method with weight 1, this "r
 What is the core idea behind proving $\mathbb{E}_{O}[\hat{R}_{IPS}(\hat{Y}|P)] = R(\hat{Y})$? Why does the naive estimator $\hat{R}_{naive}$ fail to achieve it? And why do production environments usually still clip IPS weights?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Understand it from the angle of "expectations correcting the observation distribution".
 
@@ -315,7 +312,7 @@ What is the core idea behind proving $\mathbb{E}_{O}[\hat{R}_{IPS}(\hat{Y}|P)] =
 The ranking model you own uses a DeepFM to predict CTR, with "display position" as one of its training features. After launch you find that low-quality content near the top has overestimated CTR. Explain how to retrofit it with the PAL approach, specifying which modules **training and inference** each use and where the position feature goes.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Follow PAL's three steps: factorize + two modules + train/inference separation.
 
@@ -340,7 +337,7 @@ Now low-quality content near the top is no longer overestimated just because "th
 Suppose a short-video app where new creators' content (long-tail) gets minimal exposure, and the system ranks high-heat content first by default. Write an analysis of at most 200 words explaining how the **feedback loop** simultaneously amplifies popularity bias and position bias here, and give at least two stackable debiasing measures and which bias each targets.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Loop logic: high-heat content ranks first → more clicks → more training samples → the model pushes high-heat content even more → long-tail gets even less exposure. Popularity bias is amplified by the skewed interaction distribution and can be compensated with **IPS** (weighting by exposure/observation probability); position bias is introduced by rank placement and can be handled with **PAL** decoupling the position effect from pCTR. Stacked, the two strike different bias sources; monitor the Matthew effect at the same time so a single measure is not cancelled out by the loop.
 

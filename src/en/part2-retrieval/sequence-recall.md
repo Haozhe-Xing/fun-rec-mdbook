@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~35 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Sequential Retrieval
 
-> 📝 **Before You Continue:** Please first read the two-tower model in [2.3](./two-tower.md). The MIND / SDM models in this chapter still do U2I retrieval, but user representation is upgraded from "single vector" to "multiple vectors / long-short fusion" — recovering the **breadth of interests and temporal dynamics** that two towers lose.
+> Please first read the two-tower model in [2.3](./two-tower.md). The MIND / SDM models in this chapter still do U2I retrieval, but user representation is upgraded from "single vector" to "multiple vectors / long-short fusion" — recovering the **breadth of interests and temporal dynamics** that two towers lose.
 
 The two-tower model in [2.3](./two-tower.md) compresses a user into one vector. But this has two hidden dangers: user interests are **diverse** (you read programming books and buy running shoes), and they **evolve dynamically** (this session predicts your next need far better than last month's history). Summarizing "everything about a person" in one vector is like summarizing a person with a one-line label — not enough.
 
@@ -42,7 +41,7 @@ Historical behaviors are treated as "behavior capsules" and multiple interests a
 
 1. **Shared transformation matrix** $S\in\mathbb{R}^{d\times d}$: all interest vectors live in the same representation space, easing subsequent similarity computation. Routing connection strength is $b_{ij} = u_j^T S e_i$ ($e_i$ behavior vector, $u_j$ interest capsule).
 2. **Random initialization** of routing coefficients $b_{ij}$: prevents all interest capsules from converging to the same state (similar to K-Means random centroid initialization).
-3. **Adaptive interest count** $K_u' = \max(1, \min(K, \log_2(|\mathcal{I}_u|)))$: users with few behaviors get fewer interest vectors, saving compute; active users get richer ones.
+3. **Adaptive interest count** For an empty history use cold start. For history length n>0 this example uses $K'_u=\max(1,\min(K,\lfloor\log_2 n\rfloor))$, rounding down and clipping to the range 1 through K.
 
 ### The Four Routing Iteration Steps
 
@@ -64,7 +63,7 @@ $$b_{ij} \leftarrow b_{ij} + \boldsymbol{u}_j^T \boldsymbol{S} \boldsymbol{e}_i$
 
 The four steps repeat about 3 times, outputting the interest capsule set $\{u_j\}$.
 
-### 🧠 Mental Model: Spokespersons for Each Interest
+### Spokespersons for Each Interest
 
 > Think of MIND as assigning a "spokesperson" to each of a person's interests. Programming-related behaviors cluster to one spokesperson, sports to another, food to yet another. At retrieval time, each spokesperson goes to the item corpus to find candidates of "the kind they're responsible for", then all spokespersons' finds are merged — far better coverage than a single "averaged personality".
 
@@ -74,9 +73,9 @@ During training there is a "correct answer" (the item the user actually clicked 
 
 $$v_u = V_u \cdot \text{Softmax}(\text{pow}(V_u^T e_i, p))$$
 
-$V_u$ is the interest capsule matrix, $e_i$ the target item vector, and $p$ controls concentration: $p\to0$ treats all interests equally; increasing $p$ sharpens the focus; $p\to\infty$ degenerates into hard attention (pick only the most similar). Training uses Sampled Softmax to maximize similarity to the positive.
+The columns of $V_u$ are interest vectors and $e_i$ is the target item vector. Raise each dot product to power p before Softmax. With positive scores and a unique maximum above 1, that maximum eventually dominates. If all scores lie strictly between 0 and 1, all powers approach zero. For negative scores, specify valid exponents. Even powers can reverse the order. Training uses Sampled Softmax.
 
-> **Analysis:** MIND naturally expresses diverse interests with multiple vectors, with better retrieval coverage than a single vector; but there is no explicit temporal distinction among interests (capsules are parallel), and more heads bring redundant retrieval. This leads directly to SDM's explicit modeling of "temporality".
+> MIND naturally expresses diverse interests with multiple vectors, with better retrieval coverage than a single vector; but there is no explicit temporal distinction among interests (capsules are parallel), and more heads bring redundant retrieval. This leads directly to SDM's explicit modeling of "temporality".
 
 ---
 
@@ -114,11 +113,11 @@ $$\boldsymbol{o}_t^u = (1-\boldsymbol{G}_t^u)\odot \boldsymbol{p}^u + \boldsymbo
 
 ![SDM: long- and short-term interests fused dynamically via gating](../images/part2-sequence-sdm.svg)
 
-### 🧠 Mental Model: Long-Term Taste vs. Current Mood
+### Long-Term Taste vs. Current Mood
 
 > Think of long-term interest as "your consistent taste" (loves sci-fi, prefers budget) and short-term interest as "your mood right now" (urgently buying running shoes). The gate is like a bartender: for different dimensions, pour more of the long term here, more of the short term there — neither a plain average nor one dominating the other, but **per-dimension dynamic blending**.
 
-> **Analysis:** SDM explicitly separates and fuses long/short term, modeling temporal dynamics more strongly than MIND; the cost is structural complexity (LSTM + multi-head + multi-feature-dimension attention + gating), with higher training and serving costs. Together with MIND it forms the two complementary routes of sequential retrieval: breadth vs. temporality.
+> SDM explicitly separates and fuses long/short term, modeling temporal dynamics more strongly than MIND; the cost is structural complexity (LSTM + multi-head + multi-feature-dimension attention + gating), with higher training and serving costs. Together with MIND it forms the two complementary routes of sequential retrieval: breadth vs. temporality.
 
 ---
 
@@ -126,7 +125,9 @@ $$\boldsymbol{o}_t^u = (1-\boldsymbol{G}_t^u)\odot \boldsymbol{p}^u + \boldsymbo
 
 The interactive demo below shows the MIND-style flow of "multiple interest vectors retrieve separately, then merge": the user's historical behaviors are clustered by dynamic routing into several interest capsules; each capsule retrieves its own Top-K from the item corpus; finally results are merged and deduplicated into retrieval candidates. Click "Next" to watch routing assign behaviors to different interests.
 
-<iframe src="../viz/part2-sequence-mind.html?embed&vizId=part2-sequence-mind" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+Fix three interests. If their lists are [A,B], [B,C] and [C,D], how many distinct items remain? The six positions cover four items.
+
+<iframe title="Route five events to three interest capsules and merge candidates" src="../viz/part2-sequence-mind.html?embed&vizId=part2-sequence-mind" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 Note: a single-vector two-tower does one retrieval and easily averages away heterogeneous interests; multiple interest capsules each retrieve separately and merge, covering the "programming", "sports", and "food" threads simultaneously — exactly the key to MIND retrieving diverse long-tail content.
 
@@ -134,7 +135,7 @@ Note: a single-vector two-tower does one retrieval and easily averages away hete
 
 ---
 
-## ⚠️ Common Mistakes in 2.4
+## Common mistakes in 2.4
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -148,16 +149,16 @@ Note: a single-vector two-tower does one retrieval and easily averages away hete
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
 | MIND multi-interest | B2I dynamic routing + squash + label-aware | Multiple vectors express diverse interests, covering the long tail |
 | SDM long-short fusion | LSTM+multi-head (short) / feature attention (long) / gating | Explicitly models interest temporal dynamics |
-| Adaptive K | $K_u'=\max(1,\min(K,\log_2|\mathcal{I}_u|))$ | Allocates compute on demand |
+| Adaptive K | $K'_u=\max(1,\min(K,\lfloor\log_2 n\rfloor))$ | Nonempty histories only |
 | Multi-vector retrieval | Each capsule retrieves separately, then merge | Complements single-vector two-tower |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: What is the most fundamental difference between MIND and two-tower?**
 > A: Two-tower gives each user one vector (single-vector retrieval); MIND gives each user multiple interest vectors (retrieve separately per vector, then merge). The former easily averages away heterogeneous interests; the latter covers multiple interest threads simultaneously.
@@ -168,7 +169,7 @@ Note: a single-vector two-tower does one retrieval and easily averages away hete
 **Q3: Is SDM's gate the same thing as LSTM's gates?**
 > A: Same spirit (both use sigmoid gating) but different roles: LSTM gates control "information flow within the sequence"; SDM's gate controls "the per-dimension fusion ratio between long- and short-term interests".
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **2.5 (Streaming Index)** solves "diverse/long-tail interests" from another angle — preserving full history with cluster statistics, complementary to multi-vector retrieval.
 - **3.x (Ranking)** sequence modeling (DIN/DIEN) on the ranking side further activates history with attention, echoing this chapter's retrieval.
@@ -178,22 +179,18 @@ Note: a single-vector two-tower does one retrieval and easily averages away hete
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 2.4.1 — Adaptive Interest Count** 🟢 Easy
 
-A user has $|\mathcal{I}_u|=32$ historical behaviors, with maximum interest count $K=4$. Following MIND's adaptive formula $K_u'=\max(1,\min(K,\log_2|\mathcal{I}_u|))$, compute this user's actual interest vector count. Another user has only 3 behaviors — what is their $K_u'$?
+With K=4 and history lengths 32, 3, 1, 8 and 0, apply this section’s rounding rule to find the number of interest vectors.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Substitute component by component.
 
 User 1: $\log_2 32 = 5$, $\min(4,5)=4$, $\max(1,4)=4$ → $K_u'=4$.
 
-User 2: $\log_2 3\approx1.58$, $\min(4,1.58)=1.58$; implementations usually floor → effectively 1 (or 2, depending on floor/round). The formula's lower bound guarantees at least 1.
+For the rest, $\lfloor\log_2 3\rfloor=1$, length 1 clips up to 1, and length 8 gives 3. Length 0 skips routing and produces zero history vectors. Use the cold-start policy.
 
 **Key points:**
 - Active users cap at K; users with few behaviors automatically get fewer interests.
@@ -208,7 +205,7 @@ User 2: $\log_2 3\approx1.58$, $\min(4,1.58)=1.58$; implementations usually floo
 Given vector $\boldsymbol{z}=[3,4]$ (magnitude 5). Use the squash formula to compute $\boldsymbol{u}=\text{squash}(\boldsymbol{z})$, give the magnitude and direction, and explain what the magnitude means.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Apply squash.
 
@@ -231,7 +228,7 @@ Magnitude ≈0.962, direction same as $[3,4]$ (i.e., $[0.6,0.8]$).
 SDM gating: $\boldsymbol{o}_t=(1-G)\odot \boldsymbol{p}^u + G\odot \boldsymbol{s}_t^u$. Suppose a dimension has gate value $G=0.8$, long-term value $p=0.2$, and short-term value $s=0.9$. Compute the fused result for this dimension and interpret it.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Substitute.
 
@@ -249,22 +246,20 @@ $$o = (1-0.8)\times0.2 + 0.8\times0.9 = 0.2\times0.2 + 0.72 = 0.04 + 0.72 = 0.76
 
 **Problem 2.4.4 — Label-Aware Attention** 🔴 Hard
 
-MIND label-aware attention: $v_u = V_u\cdot\text{Softmax}(\text{pow}(V_u^T e_i, p))$. Suppose a user's three interest capsules have similarities with the target item $[0.9, 0.3, 0.1]$. For $p=1$ and $p=10$, compute the Softmax weights (formula $\text{softmax}(x)_j=e^{x_j}/\sum e^{x_k}$), and explain how $p$ focuses attention.
+For scores $s=[0.9,0.3,0.1]$ and $p=1,10,100$, compute $w_j=e^{s_j^p}/\sum_k e^{s_k^p}$. Do the weights concentrate on the first interest?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** First compute $s^p$.
 
-p=1: $s=[0.9,0.3,0.1]$, $e^s=[2.46,1.35,1.105]$, sum=4.915 → $w=[0.500,0.275,0.225]$.
+| p | $s^p$ | $\exp(s^p)$ | Z | Softmax |
+|---|---|---|---:|---|
+| 1 | 0.9, 0.3, 0.1 | 2.459603, 1.349859, 1.105171 | 4.914633 | 0.500465, 0.274661, 0.224874 |
+| 10 | 0.348678, 0.000005905, $10^{-10}$ | 1.417193, 1.000006, 1.000000 | 3.417199 | 0.414724, 0.292639, 0.292637 |
+| 100 | 0.00002656, ≈0, ≈0 | 1.000027, ≈1, ≈1 | 3.000027 | 0.333339, 0.333330, 0.333330 |
 
-p=10: $s^{10}=[0.9^{10},0.3^{10},0.1^{10}]=[0.3487, 5.9e-6, 1e-10]$; after exponentiation the sum ≈ $e^{0.3487}=1.417$ → $w\approx[0.99998, 0.00002, \approx0]$.
-
-**Answer:** At p=1, all three interests participate (weights 0.5/0.275/0.225); at p=10, attention is almost entirely on the most similar interest (0.99998). Larger p sharpens the focus; $p\to\infty$ degenerates into hard selection.
-
-**Key points:**
-- pow amplifies differences, making the Softmax "sharper".
-- A large p during training speeds convergence (explicitly choosing the most relevant interest).
+The last two powers are tiny, but their exponentials each contribute nearly 1 to the denominator. All three weights approach 1/3. A different rule, $\mathrm{Softmax}(ps)$, concentrates on this example’s unique maximum as the positive multiplier grows.
 
 </details>
 
@@ -275,7 +270,7 @@ p=10: $s^{10}=[0.9^{10},0.3^{10},0.1^{10}]=[0.3487, 5.9e-6, 1e-10]$; after expon
 A content platform needs both "coverage of the user's diverse interests" and "tracking the current session intent". In about 150 words, explain how to **combine** MIND (multi-interest) and SDM (long-short term) as a two-channel sequential retrieval setup: what each channel is responsible for, how results are merged and deduplicated, and which channel better fits recommending "content the user has never shown interest in but wants right now".
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 MIND's multi-interest capsules handle "breadth coverage" (programming/sports/food each retrieve separately); SDM's post-gating fused single vector handles "precision on current intent". Merge the two channels' Top-K, deduplicate by item, then truncate by similarity/diversity. SDM's short-term interest better fits "wants right now" immediate content, especially emerging in-session intent; MIND is better at awakening long-term diverse interests that were averaged away.
 

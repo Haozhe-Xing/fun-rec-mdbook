@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~50 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Tokenizer Technology in Recommendation: Codebook Quantization and Semantic IDs
 
-> 📝 **Before You Continue:** Please first read the "item tokenization" problem raised repeatedly in [6.3](./llm-foundation.md), and the Decoder-Only autoregressive generation in [6.2](./gr-architecture.md) — semantic IDs are exactly the "vocabulary" fed to it.
+> Please first read the "item tokenization" problem raised repeatedly in [6.3](./llm-foundation.md), and the Decoder-Only autoregressive generation in [6.2](./gr-architecture.md) — semantic IDs are exactly the "vocabulary" fed to it.
 
 In [6.3] we pointed out that **Item Tokenization** is the key bridge connecting traditional recommendation data and generative models. This chapter faces this core problem head-on: **how do we transform items in a recommender system into token sequences that generative models can understand and generate?**
 
@@ -64,7 +63,7 @@ SID = [10, 5, 42]   # sports → basketball → dunk highlights
 2. **Naturally hierarchical structure**: an SID is a hierarchical sequence — prefixes are coarse-grained ("sports"), suffixes fine-grained ("basketball dunks"). It naturally supports **prefix matching** — first settle the category, then refine, consistent with human cognition; similar items share prefixes, providing a structured inductive bias.
 3. **The leap from memorization to reasoning**: atomic IDs can only "memorize" associations; semantic IDs **encode similarity relationships in the token structure** — all basketball videos share the `[10,5,...]` prefix. Once the model learns that a user likes "basketball" as a semantic, it generalizes to all new items containing that token, even if they never appeared in training data.
 
-> 💡 **Key Insight:** Semantic IDs elegantly balance the conflicting demands of **representation capacity, computational efficiency, and precise grounding** — the mainstream choice for current industrial generative recommendation — processable efficiently by LLMs while retaining the collaborative information recommendation depends on.
+> Semantic IDs elegantly balance the conflicting demands of **representation capacity, computational efficiency, and precise grounding** — the mainstream choice for current industrial generative recommendation — processable efficiently by LLMs while retaining the collaborative information recommendation depends on.
 
 ---
 
@@ -117,9 +116,9 @@ $$\mathcal{L}_{\text{VQ}}=\underbrace{\|x-\hat{x}\|_2^2}_{\mathcal{L}_{\text{rec
 
 ### Gradient Propagation: the Straight-Through Estimator (STE)
 
-The quantization $\arg\min$ is non-differentiable almost everywhere, so standard backpropagation fails. VQ-VAE uses the **STE**: the forward pass strictly performs discretization; the backward pass treats quantization as an identity mapping, $\frac{\partial\mathcal{L}}{\partial z_e}\approx\frac{\partial\mathcal{L}}{\partial z_q}$, passing decoder gradients straight back to the encoder. Gradient flow: the encoder receives reconstruction (via STE) + commitment gradients; the decoder receives only reconstruction gradients; the codebook receives only codebook-loss gradients.
+For a fixed codebook, moving an input within a nearest-neighbor region leaves the output constant. It can jump at a boundary. Its derivative is zero almost everywhere, so the encoder gets no useful reconstruction gradient through this operation. VQ-VAE uses the **STE**: the forward pass strictly performs discretization; the backward pass treats quantization as an identity mapping, $\frac{\partial\mathcal{L}}{\partial z_e}\approx\frac{\partial\mathcal{L}}{\partial z_q}$, passing decoder gradients straight back to the encoder. Gradient flow: the encoder receives reconstruction (via STE) + commitment gradients; the decoder receives only reconstruction gradients; the codebook receives only codebook-loss gradients.
 
-> **Analysis:** Note that although VQ-VAE has "VAE" in its name, it is essentially different from a variational autoencoder — it directly optimizes reconstruction loss and uses a discrete codebook for representation learning, closer to an ordinary autoencoder, and introduces no KL-constrained ELBO.
+> Note that although VQ-VAE has "VAE" in its name, it is essentially different from a variational autoencoder — it directly optimizes reconstruction loss and uses a discrete codebook for representation learning, closer to an ordinary autoencoder, and introduces no KL-constrained ELBO.
 
 ---
 
@@ -141,6 +140,13 @@ where $r_0=z_e$; the final quantized representation is $z_q=\sum_{\ell=1}^{L}e^{
 
 **Numerical walkthrough (residual approximation)**: target $z=[5.5]$ (1-dimensional), two codebook layers. Layer-1 codebook $\{0,5,10\}$: nearest is $[5]$, residual $r_1=0.5$; Layer-2 codebook $\{0.0,0.4,0.8\}$: nearest is $[0.4]$, residual $r_2=0.1$. Reconstruction $\hat{z}=5+0.4=5.4$; the error drops from 0.5 to 0.1.
 
+| Item | Indices (one-based) | Codewords | Reconstruction | Eligible now? |
+|---|---|---|---|---|
+| A | [2, 2] | 5 and 0.4 | 5.4 | Yes |
+| B | [2, 3] | 5 and 0.8 | 5.8 | No, withdrawn |
+
+The model predicts indices and the decoder looks up codewords. Part 8 uses a trie to check availability. After the first 2, only 2 is allowed here because the other path leads to the withdrawn item B.
+
 **Hierarchical semantics emerge**: layer-by-layer approximation naturally forms a hierarchy — early layers capture coarse granularity ("sports"), later layers fine granularity ("basketball tutorials"). Take "NBA superstar dunk highlights" as an example:
 
 1. **Layer 1 (coarse)**: closest to $z$ is "sports" $e_{10}$, ID=`[10]`; the residual still contains "which sport?"
@@ -159,7 +165,9 @@ Each layer independently optimizes its own codebook $E^{(\ell)}$, with the commi
 
 The interactive demo below lets you intuitively experience how RQ-VAE quantizes an item vector layer by layer and produces a hierarchical semantic ID:
 
-<iframe src="../viz/part6-rqvae.html?embed&vizId=part6-rqvae" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+Subtract the first selected value 5 from 5.5. The next layer receives 0.5. Looking up its second codeword, 0.4, leaves 0.1.
+
+<iframe title="Select codewords and track residuals by layer" src="../viz/part6-rqvae.html?embed&vizId=part6-rqvae" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 Click "Next step" to observe: the encoder output → Layer-1 quantization capturing coarse semantics → the residual passed to the next layer → progressive refinement until the complete SID sequence is produced. Notice how each layer's residual gets smaller and smaller.
 
@@ -201,21 +209,21 @@ OneSearch actually uses `(4096,1024,512 | 256,256)`: 3 layers of RQ-Kmeans + 2 l
 
 ---
 
-## ⚠️ Common Mistakes in 6.4
+## Common mistakes in 6.4
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
 | 1 | Using item IDs directly as the generative vocabulary | "Softmax over a billion products directly" | Vocabulary explosion; Softmax is unaffordable | Use semantic IDs to compress into a $K^L$ controlled vocabulary |
 | 2 | Believing text IDs are a panacea | "Just describe items in natural language" | Low representation efficiency + grounding difficulty | Semantic IDs balance efficiency and precise mapping |
 | 3 | Confusing VQ-VAE with VAE | "VQ-VAE uses a KL-constrained ELBO" | VQ-VAE has no variational inference; it is direct reconstruction | Remember it is an autoencoder with a codebook |
-| 4 | Ignoring the straight-through estimator | "Quantization can be backpropagated directly" | $\arg\min$ is non-differentiable almost everywhere | Use the STE to pass gradients as if identity |
+| 4 | Ignoring the straight-through estimator | "Quantization can be backpropagated directly" | The derivative with respect to the input is zero almost everywhere | Use the STE to pass gradients as if identity |
 | 5 | Discarding the RQ's last-layer residual | "The residual is useless, drop it" | The residual holds unique attributes, key to long-tail distinction | RQ-OPQ encodes the residual with OPQ |
 
 ---
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -226,7 +234,7 @@ OneSearch actually uses `(4096,1024,512 | 256,256)`: 3 layers of RQ-Kmeans + 2 l
 | RQ-Kmeans | K-means replaces gradient-learned codebooks; decoupled | New items need no retraining |
 | RQ-OPQ | RQ hierarchy + OPQ unique attributes hybrid | Precise distinction of long-tail products |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Why do semantic IDs ease cold start?**
 > A: Similar items share semantic prefixes (like `[10,5,...]`); once the model learns the "basketball" preference, it generalizes to all new items containing that token — no need to memorize from behavioral data.
@@ -237,7 +245,7 @@ OneSearch actually uses `(4096,1024,512 | 256,256)`: 3 layers of RQ-Kmeans + 2 l
 **Q3: Why does industry prefer RQ-Kmeans over end-to-end RQ-VAE?**
 > A: End-to-end requires recomputing the whole catalog's SIDs on every update; RQ-Kmeans decouples representation from the codebook — new items get SIDs via vector search, and K-means' uniform clustering mitigates codebook collapse.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - The Decoder-Only autoregression of **6.2** (architectural foundations) is exactly the "generator" that consumes semantic ID sequences.
 - **6.3** (LLM Foundations) listed "item tokenization" as the core migration challenge; this chapter delivers the solution.
@@ -248,16 +256,12 @@ OneSearch actually uses `(4096,1024,512 | 256,256)`: 3 layers of RQ-Kmeans + 2 l
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 6.4.1 — Vocabulary Capacity Computation** 🟢 Easy
 
 Let the semantic ID codebook size be $K=8000$ and the sequence length $L=4$. How many distinct items can be represented in theory? Contrast this with the embedding scale the sparse ID paradigm would need to maintain for the same number of items (256 dims per item, float32).
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Combinatorial property.
 
@@ -278,7 +282,7 @@ Sparse IDs would need $4.096\times10^{15}\times256\times4$ bytes $\approx 4.2\ti
 The encoder output is $z_e=[0.6,0.8]$, codebook $e_1=[1,1],e_2=[0,0]$. Find the quantization index and $z_q$, and explain how the STE approximates in the backward pass.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Nearest neighbor.
 
@@ -296,17 +300,18 @@ In the backward pass, the STE treats quantization as identity: $\frac{\partial\m
 
 **Problem 6.4.3 — RQ-VAE Residuals** 🟡 Medium
 
-Target $z=[5.5]$; Layer-1 codebook $\{0,5,10\}$ selects $[5]$; Layer-2 codebook $\{0.0,0.4,0.8\}$ selects $[0.4]$. Write out each layer's residual $r_1,r_2$ and the final reconstruction $\hat{z}$, and explain how hierarchical semantics emerge.
+Encode 5.5 with codebooks `[0,5,10]` and `[0,0.4,0.8]` in that order. Starting at index 1 in each list, give each index, codeword and residual. Reconstruct the value and explain what each layer contributes.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Answer:**
-- Layer 1: $k_1=5$ (representing the "integer scale"), $r_1=5.5-5=0.5$.
-- Layer 2: $k_2=0.4$ (representing the "fractional part"), $r_2=0.5-0.4=0.1$.
-- Reconstruction $\hat{z}=5+0.4=5.4$, error $0.1$ (down from $0.5$).
+| Layer | Incoming residual | Index | Codeword | Outgoing residual |
+|---|---|---|---|---|
+| 1 | 5.5 | 2 | 5 | 0.5 |
+| 2 | 0.5 | 2 | 0.4 | 0.1 |
 
-Hierarchical semantics: layer 1 captures the coarse granularity (overall scale/major category), layer 2 captures fine granularity (residual details); layer-by-layer refinement is "continuous focusing," and the sequence `[5, 0.4]` itself carries a coarse-to-fine structure.
+The semantic ID is `[2,2]`. Layer 1 gives a coarse approximation and layer 2 models the remaining 0.5. Adding the retrieved values yields 5.4 with error 0.1. This numerical example alone cannot assign product categories to individual layers.
 
 **Key points:**
 - The residual = information the previous layer failed to capture, passed to the next layer.
@@ -321,7 +326,7 @@ Hierarchical semantics: layer 1 captures the coarse granularity (overall scale/m
 Explain why the RQ's last-layer residual should not be discarded, and write out the structure of the final RQ-OPQ ID. Use the iPhone 15 (pink, 256GB) to explain the division of labor between RQ and OPQ.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Answer:** The RQ residual contains an item's unique attributes (brand/model, price, color) — precisely what distinguishes similar items in e-commerce search; discarding it makes precise distinction of long-tail products impossible.
 
@@ -343,7 +348,7 @@ iPhone 15 (pink, 256GB): the RQ part `[102,8,1]` = electronics → mobile phones
 An e-commerce platform has 500M products with 500K new additions per day. In about 150 words, explain: should you choose end-to-end RQ-VAE or decoupled RQ-Kmeans? Give a vocabulary and layer-count configuration approach, and point out how to handle "SID collisions" and "new items going live without retraining the whole catalog."
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Choose **decoupled RQ-Kmeans**: with 500K daily additions, end-to-end RQ-VAE would require recomputing all 500M SIDs — cost explodes; after decoupling, new items get SIDs via vector search (Faiss) with no retraining. Configure e.g. 3 RQ layers + 2 OPQ layers (referencing OneSearch), codebooks around 4096–8000. Mitigate SID collisions with uniform allocation/capacity-limiting algorithms; disambiguate the long tail via OPQ unique attributes; new items only need vector search, no entry into training.
 

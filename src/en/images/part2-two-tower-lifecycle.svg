@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="528" viewBox="0 0 680 528" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-two-title svga-two-desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="svga-two-title">Training and serving a two-tower retrieval model</title>
+  <desc id="svga-two-desc">Two encoders learn a shared similarity score. At serving time the item vectors are indexed offline. A live user vector queries the index for the top K candidates.</desc>
+  <defs>
+    <marker id="svga-two-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#2563EB"/></marker>
+    <marker id="svga-two-green-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#059669"/></marker>
+    <filter id="svga-two-shadow" x="-10%" y="-20%" width="120%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/></filter>
+  </defs>
+  <rect width="680" height="528" fill="#F8FAFC"/>
+  <text x="24" y="40" font-size="18" font-weight="700" fill="#1E293B">Two towers learn together and run separately</text>
+  <text x="24" y="61" font-size="12" fill="#475569">The user and item representations meet only in the similarity score.</text>
+
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0" filter="url(#svga-two-shadow)"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">Precompute the item vectors. Each request needs only one live pass through the user tower.</text>
+
+  <rect x="24" y="136" width="632" height="190" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="160" font-size="13" font-weight="600" fill="#1E3A8A">Training · Two encoders share one contrastive objective</text>
+
+  <rect x="44" y="196" width="128" height="72" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-two-shadow)"/>
+  <text x="108" y="224" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">User tower</text>
+  <text x="108" y="246" text-anchor="middle" font-size="12" fill="#475569">Profile and history</text>
+
+  <rect x="212" y="196" width="128" height="72" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-two-shadow)"/>
+  <text x="276" y="224" text-anchor="middle" font-size="14" font-weight="600" fill="#065F46">Item tower</text>
+  <text x="276" y="246" text-anchor="middle" font-size="12" fill="#475569">ID and attributes</text>
+
+  <rect x="408" y="186" width="224" height="116" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5" filter="url(#svga-two-shadow)"/>
+  <text x="520" y="210" text-anchor="middle" font-size="14" font-weight="600" fill="#92400E">Contrastive loss</text>
+  <text x="520" y="232" text-anchor="middle" font-size="12" fill="#475569">Raise u · v⁺</text>
+  <text x="520" y="252" text-anchor="middle" font-size="12" fill="#475569">Lower u · v⁻</text>
+  <text x="520" y="272" text-anchor="middle" font-size="12" fill="#475569">Sampled softmax at τ</text>
+
+  <path d="M172 232 V178 H394 V208 H408" fill="none" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="186" y="226" font-size="12" font-weight="600" fill="#1E3A8A">u</text>
+
+  <path d="M340 232 H372 V250 H408" fill="none" stroke="#059669" stroke-width="1.8"/>
+  <text x="354" y="226" font-size="12" font-weight="600" fill="#065F46">v⁺</text>
+
+  <path d="M276 268 V288 H408" fill="none" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text x="304" y="284" font-size="12" font-weight="600" fill="#991B1B">v⁻</text>
+
+  <rect x="24" y="338" width="632" height="150" rx="12" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="40" y="362" font-size="13" font-weight="600" fill="#065F46">Serving · Look up the current user vector in a prebuilt item index</text>
+
+  <rect x="200" y="372" width="140" height="36" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-two-shadow)"/>
+  <text x="270" y="395" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">Offline items v₁…vₙ</text>
+  <line x1="270" y1="408" x2="270" y2="414" stroke="#059669" stroke-width="1.8" marker-end="url(#svga-two-green-arrow)"/>
+
+  <rect x="40" y="416" width="124" height="60" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-two-shadow)"/>
+  <text x="102" y="441" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">Live user tower</text>
+  <text x="102" y="461" text-anchor="middle" font-size="12" fill="#475569">Context → u</text>
+
+  <rect x="200" y="416" width="140" height="60" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-two-shadow)"/>
+  <text x="270" y="441" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">ANN index</text>
+  <text x="270" y="461" text-anchor="middle" font-size="12" fill="#475569">HNSW / IVF / PQ</text>
+
+  <rect x="500" y="416" width="136" height="60" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5" filter="url(#svga-two-shadow)"/>
+  <text x="568" y="441" text-anchor="middle" font-size="13" font-weight="600" fill="#92400E">Top K items</text>
+  <text x="568" y="461" text-anchor="middle" font-size="12" fill="#475569">Pass to ranker</text>
+
+  <line x1="164" y1="446" x2="196" y2="446" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-two-arrow)"/>
+  <line x1="340" y1="446" x2="496" y2="446" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-two-arrow)"/>
+  <text x="418" y="438" text-anchor="middle" font-size="12" fill="#475569">Find neighbors of u</text>
+
+  <text x="24" y="510" font-size="12" fill="#64748B">Blue shows the live request, green the offline items and red the negative training examples.</text>
+</svg>

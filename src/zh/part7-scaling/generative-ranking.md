@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~50 min read</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">约 50 分钟</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">进阶</span>
 </div>
 
 # 生成式排序总体范式
 
-> 📝 **Before You Continue:** 请先读完 [7.1 HSTU](./hstu.md)。本章是 HSTU 的「追本溯源」——它会反复回到 HSTU 的设计决策，追问哪些是必需的、哪些可优化。理解 7.1 的架构与工程，才能体会 GenRank 的取舍逻辑。
+> 请先读完 [7.1 HSTU](./hstu.md)。本章是 HSTU 的「追本溯源」——它会反复回到 HSTU 的设计决策，追问哪些是必需的、哪些可优化。理解 7.1 的架构与工程，才能体会 GenRank 的取舍逻辑。
 
 HSTU 用万亿参数模型证明了推荐也能遵循 Scaling Law，但这建立在 Meta 的巨型算力之上：万亿参数、数千 GPU、每天数十亿用户数据。这个门槛对绝大多数公司过高。
 
@@ -30,7 +29,7 @@ HSTU 用万亿参数模型证明了推荐也能遵循 Scaling Law，但这建立
 
 两组实验指向同一结论： **自回归机制是生成式推荐的本质特征**。它通过架构约束引入有益归纳偏置，帮模型学行为因果结构，同时抑制对稀疏特征的过拟合。
 
-### 🧠 Mental Model: 自回归是「因果眼镜」
+### 自回归是「因果眼镜」
 
 > 把 causal mask 想成给模型戴上一副**因果眼镜**：它只能朝前看，被迫学「过去如何导致现在」。摘掉眼镜（双向 attention）模型会偷看答案、学虚假关联。这副眼镜不是性能负担，而是**防止作弊的正则化**——这正是自回归本质的来源。
 
@@ -102,7 +101,7 @@ ALiBi 三优点：符合直觉（越远影响越小）、无参数（$m$ 预定�
 
 $$\text{bias}_{i,j} = -m_p \cdot (p_i - p_j) - m_t \cdot \text{bucket}(t_i - t_j)$$
 
-### 🧠 Mental Model: 参数 vs 规则
+### 参数 vs 规则
 
 > 把编码策略想成一个分工：**复杂的、非线性的模式**（如「第几个交互」「属于哪次打开」）交给可学习 embeddings；**普适的、近似线性的规律**（如「越远越不重要」）直接写进规则。这就像公司里——奇葩个案交给专家处理，通用流程写成 SOP 自动跑，不必事事上会。
 
@@ -112,13 +111,13 @@ $$\text{bias}_{i,j} = -m_p \cdot (p_i - p_j) - m_t \cdot \text{bucket}(t_i - t_j
 
 实验显示：action-oriented 加速 78.7%，新 position & time biases 额外加速 25.0%，合计 **94.8% 总加速，且 AUC 略升**。更简单的设计获得更好效果，验证原则： **好的归纳偏置比纯粹的参数容量更重要**。
 
-> 💡 **Key Insight:** 从 HSTU 到 GenRank，是推荐从「工程驱动」到「原理驱动」的转变。自回归机制是核心，训练范式等细节可灵活优化。但 GenRank 保持生成式 formulation 的纯粹性——这意味着必须放弃传统 DLRM 中那些需要同时观察历史统计与候选属性的交叉特征。这引出 7.3 的灵魂一问：用户粒度建模的效率优势，是否必然绑定完整生成式 formulation？
+> 从 HSTU 到 GenRank，是推荐从「工程驱动」到「原理驱动」的转变。自回归机制是核心，训练范式等细节可灵活优化。但 GenRank 保持生成式 formulation 的纯粹性——这意味着必须放弃传统 DLRM 中那些需要同时观察历史统计与候选属性的交叉特征。这引出 7.3 的灵魂一问：用户粒度建模的效率优势，是否必然绑定完整生成式 formulation？
 
 ---
 
-## ⚠️ Common Mistakes in 7.2
+## 7.2 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 以为自回归只是训练 trick | 「去掉 causal mask 加双向 attention 应该更强」 | 破坏因果归纳偏置，学到虚假关联，AUC 下降 | 记住自回归是生成式本质特征 |
 | 2 | 以为 user-level 组织是性能来源 | 「按用户聚合序列才让 HSTU 变强」 | 实验：只最后位置算 loss（模拟 point-wise）性能几乎不降 | 它主要带来工程便利（吞吐/KV Cache） |
@@ -130,9 +129,9 @@ $$\text{bias}_{i,j} = -m_p \cdot (p_i - p_j) - m_t \cdot \text{bucket}(t_i - t_j
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | 自回归是本质 | 两组对照实验证因果归纳偏置不可弃 | 区分「手段」与「目的」的分水岭 |
 | user-level 组织 | 主要工程便利，非性能来源 | 可灵活调整而不伤本质 |
@@ -140,18 +139,18 @@ $$\text{bias}_{i,j} = -m_p \cdot (p_i - p_j) - m_t \cdot \text{bucket}(t_i - t_j
 | 轻量位置/时间编码 | 3 种 embedding + ALiBi 无参数 bias | 再加速 25%，总 94.8% |
 | 归纳偏置 > 参数容量 | 更简设计更好 | 指导资源受限下的优化方向 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: 为什么自回归不能去掉换成双向 attention？**
-> A: 双向 attention 让模型偷看「未来」行为，学到虚假统计关联，破坏用户兴趣演化的因果结构；且随模型增大性能降幅扩大。自回归的 causal mask 是防止过拟合稀疏特征的有益正则化。
+> 答　双向 attention 让模型偷看「未来」行为，学到虚假统计关联，破坏用户兴趣演化的因果结构；且随模型增大性能降幅扩大。自回归的 causal mask 是防止过拟合稀疏特征的有益正则化。
 
 **Q2: Action-Oriented 把物品融进行为 token，排序时还能区分不同候选吗？**
-> A: 能。每个候选有独立 token $e_j=\varphi(x_j)+M$，物品信息通过 $\varphi(x_j)$ 区分；候选间 mask 相互屏蔽，保证评分独立。序列减半只减少位置，不混淆候选身份。
+> 答　能。每个候选有独立 token $e_j=\varphi(x_j)+M$，物品信息通过 $\varphi(x_j)$ 区分；候选间 mask 相互屏蔽，保证评分独立。序列减半只减少位置，不混淆候选身份。
 
 **Q3: 为什么相对距离衰减用 ALiBi 而非学习？**
-> A: 「越远越不重要」是普适近似线性的规律，直接编码更高效稳定、可融进 FlashAttention kernel；过度参数化反而降训练效率、增过拟合。复杂非线性模式才交给可学习 embedding。
+> 答　「越远越不重要」是普适近似线性的规律，直接编码更高效稳定、可融进 FlashAttention kernel；过度参数化反而降训练效率、增过拟合。复杂非线性模式才交给可学习 embedding。
 
-### 🔗 前后关联
+### 前后关联
 
 - **7.1（HSTU）** 本章所有「追本溯源」都建立在其架构/工程之上，直接回应「哪些因素 essential」。
 - **7.3（MTGR）** 承接末尾的灵魂一问：效率优势是否必绑定完整生成式 formulation？MTGR 用混合范式给出否定答案。
@@ -159,27 +158,23 @@ $$\text{bias}_{i,j} = -m_p \cdot (p_i - p_j) - m_t \cdot \text{bucket}(t_i - t_j
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 7.2.1 — 自回归必要性判断** 🟢 Easy
+**练习 7.2.1 — 自回归必要性判断** 基础
 
 以下两个改动哪个预期会 **提升** 性能、哪个会 **下降** ？说明原因。
 - (a) 历史位置也计算 loss（更多监督信号）
 - (b) 保持 user-level 序列，但只在最后候选位置算 loss
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 对应正文两组实验结论。
+**思路** 对应正文两组实验结论。
 
 - (a) **下降** ：历史位置算 loss 让模型记细节、难泛化（one-epoch 过拟合），AUC 显著降。
 - (b) **几乎不变** ：这正是 GenRank 验证的——user-level 组织主要带来工程便利，非性能来源。
 
-**Key points:**
+**要点**
 - 自回归（causal）是本质，加双向监督反而伤。
 - 组织方式灵活，架构约束才是核心。
 
@@ -187,20 +182,20 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 7.2.2 — Action-Oriented 序列长度** 🟢 Easy
+**练习 7.2.2 — Action-Oriented 序列长度** 基础
 
 HSTU 交织序列对 $n_c=800$ 次历史交互，序列 token 数是多少？GenRank 的 Action-Oriented 下是多少？attention 计算量（正比于长度平方）相对降低多少？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 直接套公式。
+**思路** 直接套公式。
 
 - HSTU：$2n_c = 1600$ 个 token。
 - GenRank：$n_c = 800$ 个 token（行为作主体，物品作属性融合）。
 - attention 计算量正比于长度平方：$(800/1600)^2 = 1/4$，即 **降低 75%**。
 
-**Key points:**
+**要点**
 - 序列减半 → 平方级计算大降。
 - 这与正文「attention 减 75%」一致。
 
@@ -208,19 +203,19 @@ HSTU 交织序列对 $n_c=800$ 次历史交互，序列 token 数是多少？Gen
 
 ---
 
-**Problem 7.2.3 — 编码分工** 🟡 Medium
+**练习 7.2.3 — 编码分工** 进阶
 
 GenRank 对「用户第几次打开 App（request index）」和「两个交互相隔多久（相对时间）」分别用什么方式编码？为什么这样分工？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 区分绝对信息 vs 相对信息。
+**思路** 区分绝对信息 vs 相对信息。
 
 - request index（第几次打开）= 绝对、结构化、不同位置语义不同 → 用 **可学习 Request Index Embedding** $E_{ri}$。
 - 相对时间衰减（越远越不重要）= 普适近似线性规律 → 用 **无参数 ALiBi bias** $-m_t\cdot\text{bucket}(t_i-t_j)$。
 
-**Key points:**
+**要点**
 - 原则：复杂非线性用参数，普适线性用规则。
 - 避免过度参数化导致的过拟合与 $O(N^2)$ 内存瓶颈。
 
@@ -228,18 +223,18 @@ GenRank 对「用户第几次打开 App（request index）」和「两个交互�
 
 ---
 
-**Problem 7.2.4 — 加速归因** 🔴 Hard
+**练习 7.2.4 — 加速归因** 挑战
 
 某团队复现 GenRank：仅做 Action-Oriented 得 78.7% 加速，再加新位置/时间编码得 94.8% 总加速。问新编码相对「已 Action-Oriented 的基线」贡献了多少额外加速？（提示：加速 78.7% 意味着耗时降到 21.3%）
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 用耗时比例相乘。
+**思路** 用耗时比例相乘。
 
 Action-Oriented 后耗时 = $1 - 0.787 = 0.213$。总加速 94.8% 后耗时 = $0.052$。新编码相对 Action-Oriented 基线的加速比 $= 0.213 / 0.052 \approx 4.10$，即额外约 **75.6% 加速** （或说新编码使耗时再降到 $0.052/0.213 \approx 24.4\%$）。
 
-**Key points:**
+**要点**
 - 加速是乘性叠加，不是简单相加。
 - 这也印证「轻量编码」在 Action-Oriented 之上再省 25% 总耗时。
 
@@ -247,12 +242,12 @@ Action-Oriented 后耗时 = $1 - 0.787 = 0.213$。总加速 94.8% 后耗时 = $0
 
 ---
 
-**🏆 Challenge: 设计优化论证**
+**挑战题 · 设计优化论证**
 
 你要在算力有限的场景落地生成式排序。请写 150 字内论证：应优先保留 HSTU/GenRank 中的哪两项设计，可放弃哪类特征工程？结合「自回归是本质」与「实时特征仍重要」两点。
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
 必保留：(1) 自回归 causal mask（本质，提供因果归纳偏置）；(2) user-level 序列组织 + Action-Oriented（工程红利，训练近 80% 加速）。可放弃：大部分历史聚合特征（序列建模自动学），但保留实时特征（训练窗口外新信息）。这正呼应 7.2 的实验结论。
 

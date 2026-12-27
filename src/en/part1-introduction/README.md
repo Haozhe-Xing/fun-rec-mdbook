@@ -14,7 +14,7 @@ Recommender systems are among the most critical pieces of infrastructure in the 
 |---------|-------|--------------|
 | **1.1** | What Is a Recommender System | Understand recommendation from three levels: the two paradigms, the three-stage pipeline, and the ecosystem triangle |
 | **1.2** | Book Overview and Technology Map | Follow the two main storylines — discriminative and generative — tracing the capability evolution from memorization and generalization to understanding and reasoning |
-| **1.3** | Feature and Embedding Basics | Starting from `slotId / featureSign / value`, connect business fields, feature representation, Embeddings, and online engineering boundaries |
+| **1.3** | Feature and Embedding Basics | Starting from `slot_id / feature_sign / value`, connect business fields, feature representation, Embeddings, and online engineering boundaries |
 
 ---
 
@@ -24,7 +24,7 @@ Recommender systems are among the most critical pieces of infrastructure in the 
 - 🟢 **Explain** why industrial recommendation adopts the "retrieval—ranking—re-ranking" three-stage funnel, and what each stage is responsible for
 - 🟡 **Analyze** how end-to-end generative architectures dissolve the cascading architecture's objective misalignment, information loss, and computational fragmentation
 - 🟡 **Locate** every later chapter on the "capability evolution" curve using the book's technology map
-- 🟡 **Explain** how business fields enter the model through `slotId / featureSign / value`, and distinguish Sparse, Dense, bucketed, and Embedding representations
+- 🟡 **Explain** how business fields enter the model through `slot_id / feature_sign / value`, and distinguish Sparse, Dense, bucketed, and Embedding representations
 
 ---
 
@@ -55,7 +55,7 @@ Recommender systems are among the most critical pieces of infrastructure in the 
 1. **Build the framework first, sweat the details later.** The first two sections focus on the "cognitive map"; specific algorithms unfold gradually in later parts.
 2. **Read the two paradigms comparatively.** Each time you encounter a new model, first decide whether it is discriminative or generative.
 3. **Memorize the three-stage funnel.** It is the organizing thread of Parts 2–4.
-4. **Treat 1.3 as the representation foundation.** When you later see Embeddings, feature crossing, or vector concatenation, return to `slotId / featureSign / value` to check where the information actually lives.
+4. **Treat 1.3 as the representation foundation.** When you later see Embeddings, feature crossing, or vector concatenation, return to `slot_id / feature_sign / value` to check where the information actually lives.
 
 ---
 

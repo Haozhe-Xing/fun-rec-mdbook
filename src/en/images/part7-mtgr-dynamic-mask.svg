@@ -1,64 +1,90 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380" width="800" font-family="Arial, sans-serif">
-  <defs>
-    <filter id="sh10"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.12"/></filter>
-  </defs>
-  <rect width="800" height="380" fill="#f8f9fc"/>
-  <text x="400" y="34" font-size="18" font-weight="700" fill="#1e293b" text-anchor="middle">MTGR 的 Dynamic Masking</text>
-
-  <!-- mask matrix 8x8 -->
-  <rect x="40" y="55" width="320" height="320" rx="10" fill="#ffffff" stroke="#e8ecff" filter="url(#sh10)"/>
-  <g font-size="9" fill="#64748b" text-anchor="middle">
-    <text x="82.5" y="78">age</text><text x="112.5" y="78">ctr</text><text x="142.5" y="78">seq1</text><text x="172.5" y="78">seq2</text><text x="202.5" y="78">rt1</text><text x="232.5" y="78">rt2</text><text x="262.5" y="78">t1</text><text x="292.5" y="78">t2</text><text x="322.5" y="78">t3</text>
-    <text x="62" y="100">age</text><text x="62" y="130">ctr</text><text x="62" y="160">seq1</text><text x="62" y="190">seq2</text><text x="62" y="220">rt1</text><text x="62" y="250">rt2</text><text x="62" y="280">t1</text><text x="62" y="310">t2</text><text x="62" y="340">t3</text>
-  </g>
-  <g>
-    <!-- static (User + Seq) all visible columns: rows age,ctr,seq1,seq2 visible to all -->
-    <!-- We'll fill: User(age,ctr) and Seq(seq1,seq2) columns all white -->
-    <rect x="70" y="85" width="25" height="25" fill="#10b981"/>
-    <rect x="100" y="85" width="25" height="25" fill="#10b981"/>
-    <rect x="130" y="85" width="25" height="25" fill="#10b981"/>
-    <rect x="160" y="85" width="25" height="25" fill="#10b981"/>
-    <rect x="70" y="115" width="25" height="25" fill="#10b981"/>
-    <rect x="100" y="115" width="25" height="25" fill="#10b981"/>
-    <rect x="130" y="115" width="25" height="25" fill="#10b981"/>
-    <rect x="160" y="115" width="25" height="25" fill="#10b981"/>
-    <rect x="70" y="145" width="25" height="25" fill="#10b981"/>
-    <rect x="100" y="145" width="25" height="25" fill="#10b981"/>
-    <rect x="130" y="145" width="25" height="25" fill="#10b981"/>
-    <rect x="160" y="145" width="25" height="25" fill="#10b981"/>
-    <rect x="70" y="175" width="25" height="25" fill="#10b981"/>
-    <rect x="100" y="175" width="25" height="25" fill="#10b981"/>
-    <rect x="130" y="175" width="25" height="25" fill="#10b981"/>
-    <rect x="160" y="175" width="25" height="25" fill="#10b981"/>
-    <!-- RealTime rows causal partial: rt1 row visible to rt1,t1,t2,t3; rt2 to rt2,t1.. (timestamp) -->
-    <rect x="190" y="205" width="25" height="25" fill="#10b981"/>
-    <rect x="220" y="205" width="25" height="25" fill="#10b981"/>
-    <rect x="250" y="205" width="25" height="25" fill="#10b981"/>
-    <rect x="280" y="205" width="25" height="25" fill="#10b981"/>
-    <rect x="310" y="205" width="25" height="25" fill="#10b981"/>
-    <rect x="190" y="235" width="25" height="25" fill="#10b981"/>
-    <rect x="250" y="235" width="25" height="25" fill="#10b981"/>
-    <rect x="280" y="235" width="25" height="25" fill="#10b981"/>
-    <rect x="310" y="235" width="25" height="25" fill="#10b981"/>
-    <!-- candidates diagonal -->
-    <rect x="250" y="265" width="25" height="25" fill="#10b981"/>
-    <rect x="280" y="295" width="25" height="25" fill="#10b981"/>
-    <rect x="310" y="325" width="25" height="25" fill="#10b981"/>
-  </g>
-  <text x="200" y="375" font-size="10" fill="#64748b" text-anchor="middle">白=可见 灰=不可见</text>
-
-  <!-- rules -->
-  <rect x="400" y="55" width="360" height="320" rx="12" fill="#ffffff" stroke="#e8ecff" filter="url(#sh10)"/>
-  <text x="580" y="85" font-size="14" font-weight="700" fill="#1e293b" text-anchor="middle">三条规则（动态生成）</text>
-  <g font-size="12" fill="#1e293b">
-    <text x="420" y="125" font-size="13" font-weight="700" fill="#4A6CF7">规则1 · 静态序列全可见</text>
-    <text x="420" y="147" font-size="11.5">User / Seq 列全白，对所有 token 可见</text>
-    <text x="420" y="185" font-size="13" font-weight="700" fill="#f59e0b">规则2 · 动态序列按因果</text>
-    <text x="420" y="207" font-size="11.5">RT 间下三角；RT→Cand 按时间戳动态</text>
-    <text x="420" y="245" font-size="13" font-weight="700" fill="#ef4444">规则3 · 候选相互独立</text>
-    <text x="420" y="267" font-size="11.5">Cand blocks 间对角 mask，仅自己可见</text>
-  </g>
-  <rect x="420" y="295" width="320" height="60" rx="8" fill="#f0fdf4" stroke="#10b981"/>
-  <text x="580" y="318" font-size="11.5" fill="#1e293b" text-anchor="middle">训练防信息泄露（RT₂ 不泄露给早于它的 Cand）</text>
-  <text x="580" y="340" font-size="11.5" fill="#1e293b" text-anchor="middle">推理同请求候选并行（RT 仅含请求前交互）</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="443" viewBox="0 0 800 443" role="img" aria-labelledby="name description" lang="en">
+<title id="name">How MTGR masks events by exposure time</title>
+<desc id="description">Rows are queries. Columns are keys. Each candidate can see itself but no other candidate.</desc>
+<defs><marker id="blue" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#2b52b4"/></marker><marker id="sea" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#096d61"/></marker><marker id="orange" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#9a461e"/></marker><marker id="muted" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#405976"/></marker></defs>
+<g font-family="Arial, sans-serif">
+<rect x="1" y="1" width="798" height="441" fill="#f5f8fd" rx="14" stroke="#cfdbec" stroke-width="1.3"/><text x="400" y="36" fill="#193153" font-size="21" font-weight="700" text-anchor="middle">How MTGR masks events by exposure time</text>
+<text x="400" y="65" fill="#405976" font-size="16" font-weight="500" text-anchor="middle">Read across a row to see which columns are available to that token.</text><rect x="18" y="82" width="365" height="344" fill="#fff" rx="12" stroke="#cfdbec" stroke-width="1.3"/><rect x="397" y="82" width="385" height="344" fill="#fff" rx="12" stroke="#cfdbec" stroke-width="1.3"/><text x="87.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">U1</text><text x="49" y="140.85" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">U1</text><rect x="73" y="118" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="87.5" cy="132.5" r="3.5" fill="#096d61"/>
+<rect x="105" y="118" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="119.5" cy="132.5" r="3.5" fill="#096d61"/>
+<rect x="137" y="118" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="151.5" cy="132.5" r="3.5" fill="#096d61"/>
+<rect x="169" y="118" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="183.5" cy="132.5" r="3.5" fill="#096d61"/>
+<rect x="201" y="118" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="233" y="118" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="265" y="118" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="297" y="118" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="329" y="118" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<text x="119.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">U2</text><text x="49" y="172.85" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">U2</text><rect x="73" y="150" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="87.5" cy="164.5" r="3.5" fill="#096d61"/>
+<rect x="105" y="150" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="119.5" cy="164.5" r="3.5" fill="#096d61"/>
+<rect x="137" y="150" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="151.5" cy="164.5" r="3.5" fill="#096d61"/>
+<rect x="169" y="150" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="183.5" cy="164.5" r="3.5" fill="#096d61"/>
+<rect x="201" y="150" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="233" y="150" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="265" y="150" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="297" y="150" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="329" y="150" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<text x="151.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">S1</text><text x="49" y="204.85" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">S1</text><rect x="73" y="182" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="87.5" cy="196.5" r="3.5" fill="#096d61"/>
+<rect x="105" y="182" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="119.5" cy="196.5" r="3.5" fill="#096d61"/>
+<rect x="137" y="182" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="151.5" cy="196.5" r="3.5" fill="#096d61"/>
+<rect x="169" y="182" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="183.5" cy="196.5" r="3.5" fill="#096d61"/>
+<rect x="201" y="182" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="233" y="182" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="265" y="182" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="297" y="182" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="329" y="182" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<text x="183.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">S2</text><text x="49" y="236.85" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">S2</text><rect x="73" y="214" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="87.5" cy="228.5" r="3.5" fill="#096d61"/>
+<rect x="105" y="214" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="119.5" cy="228.5" r="3.5" fill="#096d61"/>
+<rect x="137" y="214" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="151.5" cy="228.5" r="3.5" fill="#096d61"/>
+<rect x="169" y="214" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="183.5" cy="228.5" r="3.5" fill="#096d61"/>
+<rect x="201" y="214" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="233" y="214" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="265" y="214" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="297" y="214" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="329" y="214" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<text x="215.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">R1</text><text x="49" y="268.85" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">R1</text><rect x="73" y="246" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="87.5" cy="260.5" r="3.5" fill="#096d61"/>
+<rect x="105" y="246" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="119.5" cy="260.5" r="3.5" fill="#096d61"/>
+<rect x="137" y="246" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="151.5" cy="260.5" r="3.5" fill="#096d61"/>
+<rect x="169" y="246" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="183.5" cy="260.5" r="3.5" fill="#096d61"/>
+<rect x="201" y="246" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="215.5" cy="260.5" r="3.5" fill="#096d61"/>
+<rect x="233" y="246" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="265" y="246" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="297" y="246" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="329" y="246" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<text x="247.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">R2</text><text x="49" y="300.85" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">R2</text><rect x="73" y="278" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="87.5" cy="292.5" r="3.5" fill="#096d61"/>
+<rect x="105" y="278" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="119.5" cy="292.5" r="3.5" fill="#096d61"/>
+<rect x="137" y="278" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="151.5" cy="292.5" r="3.5" fill="#096d61"/>
+<rect x="169" y="278" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="183.5" cy="292.5" r="3.5" fill="#096d61"/>
+<rect x="201" y="278" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="215.5" cy="292.5" r="3.5" fill="#096d61"/>
+<rect x="233" y="278" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="247.5" cy="292.5" r="3.5" fill="#096d61"/>
+<rect x="265" y="278" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="297" y="278" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="329" y="278" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<text x="279.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">C1</text><text x="49" y="332.85" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">C1</text><rect x="73" y="310" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="87.5" cy="324.5" r="3.5" fill="#096d61"/>
+<rect x="105" y="310" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="119.5" cy="324.5" r="3.5" fill="#096d61"/>
+<rect x="137" y="310" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="151.5" cy="324.5" r="3.5" fill="#096d61"/>
+<rect x="169" y="310" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="183.5" cy="324.5" r="3.5" fill="#096d61"/>
+<rect x="201" y="310" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="233" y="310" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="265" y="310" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="279.5" cy="324.5" r="3.5" fill="#096d61"/>
+<rect x="297" y="310" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="329" y="310" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<text x="311.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">C2</text><text x="49" y="364.85" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">C2</text><rect x="73" y="342" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="87.5" cy="356.5" r="3.5" fill="#096d61"/>
+<rect x="105" y="342" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="119.5" cy="356.5" r="3.5" fill="#096d61"/>
+<rect x="137" y="342" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="151.5" cy="356.5" r="3.5" fill="#096d61"/>
+<rect x="169" y="342" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="183.5" cy="356.5" r="3.5" fill="#096d61"/>
+<rect x="201" y="342" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="215.5" cy="356.5" r="3.5" fill="#096d61"/>
+<rect x="233" y="342" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="265" y="342" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="297" y="342" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="311.5" cy="356.5" r="3.5" fill="#096d61"/>
+<rect x="329" y="342" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<text x="343.5" y="110" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">C3</text><text x="49" y="396.85" fill="#193153" font-size="13" font-weight="700" text-anchor="middle">C3</text><rect x="73" y="374" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="87.5" cy="388.5" r="3.5" fill="#096d61"/>
+<rect x="105" y="374" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="119.5" cy="388.5" r="3.5" fill="#096d61"/>
+<rect x="137" y="374" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="151.5" cy="388.5" r="3.5" fill="#096d61"/>
+<rect x="169" y="374" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="183.5" cy="388.5" r="3.5" fill="#096d61"/>
+<rect x="201" y="374" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="215.5" cy="388.5" r="3.5" fill="#096d61"/>
+<rect x="233" y="374" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="247.5" cy="388.5" r="3.5" fill="#096d61"/>
+<rect x="265" y="374" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="297" y="374" width="29" height="29" fill="#d7dfeb" rx="4" stroke="#c0cbda" stroke-width="1.2"/>
+<rect x="329" y="374" width="29" height="29" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.2"/><circle cx="343.5" cy="388.5" r="3.5" fill="#096d61"/><text x="419" y="119" fill="#2b52b4" font-size="16" font-weight="700" text-anchor="start">1   Static context</text><text x="419" y="145" fill="#193153" font-size="15" font-weight="500" text-anchor="start">Every row can read user attributes U1–U2</text><text x="419" y="166" fill="#193153" font-size="15" font-weight="500" text-anchor="start">and earlier sequence tokens S1–S2.</text>
+<text x="419" y="211" fill="#2b52b4" font-size="16" font-weight="700" text-anchor="start">2   Recent events</text><text x="419" y="237" fill="#193153" font-size="15" font-weight="500" text-anchor="start">Suppose C1 comes before R1, then C2,</text><text x="419" y="258" fill="#193153" font-size="15" font-weight="500" text-anchor="start">then R2 and C3. C2 can read R1 only.</text>
+<text x="419" y="303" fill="#2b52b4" font-size="16" font-weight="700" text-anchor="start">3   Independent scores</text><text x="419" y="329" fill="#193153" font-size="15" font-weight="500" text-anchor="start">C1, C2 and C3 each see their own token.</text><text x="419" y="350" fill="#193153" font-size="15" font-weight="500" text-anchor="start">They cannot read any other candidate.</text><rect x="422" y="379" width="22" height="22" fill="#fff" rx="4" stroke="#096d61" stroke-width="1.3"/><circle cx="433" cy="390" r="3" fill="#096d61"/><text x="457" y="396" fill="#193153" font-size="15" font-weight="600" text-anchor="start">Visible</text><rect x="580" y="379" width="22" height="22" fill="#d7dfeb" rx="4" stroke="#cfdbec" stroke-width="1.3"/><text x="614" y="396" fill="#193153" font-size="15" font-weight="600" text-anchor="start">Masked</text></g>
 </svg>

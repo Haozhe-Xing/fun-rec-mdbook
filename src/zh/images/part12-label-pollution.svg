@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="448" viewBox="0 0 680 448" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-label-title svga-label-desc" font-family="Segoe UI, PingFang SC, Noto Sans SC, Microsoft YaHei, system-ui, sans-serif">
+  <title id="svga-label-title">胜出偏差与延迟反馈如何污染广告标签</title>
+  <desc id="svga-label-desc">左侧说明竞价日志只记录赢家，探索流量为输家补充反馈。右侧说明转化在标签窗口后才回流，过早截断会漏记真实转化并造成系统性低估。</desc>
+  <defs>
+    <marker id="svga-label-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#2563EB"/></marker>
+    <marker id="svga-label-green-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#059669"/></marker>
+  </defs>
+  <rect width="680" height="448" fill="#F8FAFC"/>
+  <text x="24" y="39" font-size="18" font-weight="700" fill="#1E293B">标签污染：看见谁，以及等多久，都会改变训练答案</text>
+  <text x="24" y="60" font-size="12" fill="#475569">胜出偏差遗漏输家反馈；延迟反馈把尚未成熟的转化误当作负例。</text>
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">关键结论：先补齐无偏反馈、再等标签成熟，校准才有可信的目标分布。</text>
+
+  <rect x="24" y="136" width="300" height="246" rx="12" fill="#FEE2E2" stroke="#FECACA"/>
+  <text x="40" y="160" font-size="13" font-weight="600" fill="#991B1B">胜出偏差：日志只留下赢家</text>
+  <rect x="52" y="184" width="104" height="46" rx="9" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="104" y="211" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">竞价</text>
+  <rect x="190" y="176" width="102" height="56" rx="9" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="241" y="199" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">赢家 A</text>
+  <text x="241" y="218" text-anchor="middle" font-size="12" fill="#475569">可展示，可观测</text>
+  <line x1="156" y1="204" x2="181" y2="204" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-label-arrow)"/>
+  <rect x="190" y="250" width="102" height="56" rx="9" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="241" y="273" text-anchor="middle" font-size="13" font-weight="600" fill="#991B1B">输家 B</text>
+  <text x="241" y="292" text-anchor="middle" font-size="12" fill="#991B1B">未展示，没标签</text>
+  <path d="M156 211 V278 H181" fill="none" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="52" y="337" font-size="12" fill="#991B1B">风险：模型只从历史赢家学习</text>
+  <rect x="52" y="347" width="240" height="24" rx="7" fill="#FFFFFF" stroke="#D97706"/>
+  <text x="172" y="364" text-anchor="middle" font-size="12" fill="#92400E">探索流量：偶尔让输家获得反馈</text>
+
+  <rect x="356" y="136" width="300" height="246" rx="12" fill="#EDE9FE" stroke="#DDD6FE"/>
+  <text x="372" y="160" font-size="13" font-weight="600" fill="#5B21B6">延迟反馈：标签需要时间成熟</text>
+  <line x1="386" y1="230" x2="626" y2="230" stroke="#7C3AED" stroke-width="2" marker-end="url(#svga-label-arrow)"/>
+  <text x="388" y="209" font-size="12" fill="#475569">点击</text>
+  <circle cx="404" cy="230" r="6" fill="#2563EB"/>
+  <text x="472" y="209" text-anchor="middle" font-size="12" fill="#991B1B">过短窗口</text>
+  <line x1="472" y1="215" x2="472" y2="250" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="472" y="270" text-anchor="middle" font-size="12" fill="#991B1B">误记为负例</text>
+  <text x="578" y="209" text-anchor="middle" font-size="12" fill="#065F46">成熟窗口</text>
+  <line x1="578" y1="215" x2="578" y2="250" stroke="#059669" stroke-width="1.5"/>
+  <circle cx="555" cy="230" r="6" fill="#059669"/>
+  <text x="566" y="270" text-anchor="middle" font-size="12" fill="#065F46">转化回流</text>
+  <rect x="382" y="304" width="248" height="48" rx="9" fill="#FFFFFF" stroke="#7C3AED"/>
+  <text x="506" y="325" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">固定标签窗口</text>
+  <text x="506" y="343" text-anchor="middle" font-size="12" fill="#475569">点击 1 天，转化 7 天等</text>
+
+  <text x="24" y="423" font-size="12" fill="#64748B">* 左边解决“谁有标签”，右边解决“标签何时可信”；两者都是训练数据生成过程的问题。</text>
+</svg>

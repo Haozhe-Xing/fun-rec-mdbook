@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="580" viewBox="0 0 680 580" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-metrics-funnel-title svga-metrics-funnel-desc" font-family="Segoe UI, PingFang SC, Noto Sans SC, Microsoft YaHei, system-ui, sans-serif">
+  <title id="svga-metrics-funnel-title">广告指标漏斗：从曝光到投资回报</title>
+  <desc id="svga-metrics-funnel-desc">广告展示经过点击、转化和收入形成主漏斗。CTR 等于点击除以曝光，CVR 等于转化除以点击，CPA 等于消耗除以转化，ROAS 与本章采用的 ROI 口径均为收入除以消耗。图中强调比例指标依赖相邻事件口径，经济指标依赖成本、收入和归因口径。</desc>
+  <defs>
+    <marker id="svga-metrics-funnel-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#2563EB"/>
+    </marker>
+    <marker id="svga-metrics-funnel-green-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#059669"/>
+    </marker>
+    <filter id="svga-metrics-funnel-card-shadow" x="-10%" y="-20%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="680" height="580" fill="#F8FAFC"/>
+
+  <text x="24" y="40" font-size="18" font-weight="700" fill="#1E293B">广告指标漏斗：从曝光到 ROI</text>
+  <text x="24" y="60" font-size="12" fill="#475569">沿主链读取用户行为，用成本与收入把效果转成经济回报。</text>
+
+  <rect x="438" y="28" width="10" height="10" rx="2" fill="#DBEAFE" stroke="#2563EB"/>
+  <text x="454" y="38" font-size="12" fill="#475569">行为漏斗</text>
+  <rect x="538" y="28" width="10" height="10" rx="2" fill="#D1FAE5" stroke="#059669"/>
+  <text x="554" y="38" font-size="12" fill="#475569">经济结果</text>
+
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0" filter="url(#svga-metrics-funnel-card-shadow)"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">关键结论：CTR、CVR 描述相邻行为的效率；CPA、ROAS/ROI 把同一漏斗连接到成本与收入。</text>
+
+  <rect x="24" y="136" width="632" height="246" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="160" font-size="13" font-weight="600" fill="#1E3A8A">用户行为主链：每一级都以前一级为分母</text>
+
+  <rect x="68" y="182" width="544" height="42" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-metrics-funnel-card-shadow)"/>
+  <text x="340" y="208" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">曝光（Impressions）</text>
+
+  <line x1="340" y1="224" x2="340" y2="250" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-metrics-funnel-arrow)"/>
+  <rect x="438" y="230" width="154" height="30" rx="8" fill="#FFFFFF" stroke="#7C3AED"/>
+  <text x="515" y="250" text-anchor="middle" font-size="12" font-weight="600" fill="#5B21B6">CTR = 点击 / 曝光</text>
+
+  <rect x="124" y="268" width="432" height="42" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-metrics-funnel-card-shadow)"/>
+  <text x="340" y="294" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">点击（Clicks）</text>
+
+  <line x1="340" y1="310" x2="340" y2="336" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-metrics-funnel-arrow)"/>
+  <rect x="438" y="316" width="154" height="30" rx="8" fill="#FFFFFF" stroke="#7C3AED"/>
+  <text x="515" y="336" text-anchor="middle" font-size="12" font-weight="600" fill="#5B21B6">CVR = 转化 / 点击</text>
+
+  <rect x="180" y="354" width="320" height="42" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-metrics-funnel-card-shadow)"/>
+  <text x="340" y="380" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">转化（Orders / Actions）</text>
+
+  <rect x="24" y="402" width="632" height="118" rx="12" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="40" y="426" font-size="13" font-weight="600" fill="#065F46">经济结果：转化要与消耗、收入在同一归因口径下结算</text>
+
+  <line x1="340" y1="396" x2="340" y2="442" stroke="#059669" stroke-width="1.8" marker-end="url(#svga-metrics-funnel-green-arrow)"/>
+  <rect x="72" y="450" width="164" height="46" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-metrics-funnel-card-shadow)"/>
+  <text x="154" y="471" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">CPA</text>
+  <text x="154" y="487" text-anchor="middle" font-size="12" fill="#475569">消耗 / 转化</text>
+
+  <rect x="258" y="450" width="164" height="46" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-metrics-funnel-card-shadow)"/>
+  <text x="340" y="471" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">ROAS</text>
+  <text x="340" y="487" text-anchor="middle" font-size="12" fill="#475569">收入 / 消耗</text>
+
+  <rect x="444" y="450" width="164" height="46" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-metrics-funnel-card-shadow)"/>
+  <text x="526" y="471" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">ROAS / 本章 ROI</text>
+  <text x="526" y="487" text-anchor="middle" font-size="12" fill="#475569">收入 / 消耗</text>
+
+  <rect x="24" y="536" width="632" height="28" rx="8" fill="#FEF3C7" stroke="#F59E0B"/>
+  <text x="40" y="555" font-size="12" fill="#92400E">口径提示：归因窗口、去重规则、退款与收入确认不同，CPA、ROAS/ROI 不能直接横比。</text>
+</svg>

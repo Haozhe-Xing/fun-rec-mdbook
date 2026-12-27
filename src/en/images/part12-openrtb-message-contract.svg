@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="438" viewBox="0 0 680 438" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-openrtb-title svga-openrtb-desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="svga-openrtb-title">The OpenRTB request and response</title>
+  <desc id="svga-openrtb-desc">An exchange sends impression details and allowed context to bidders. In this example a bidder returns a price, creative reference and tracking URL, with the asset fetched separately.</desc>
+  <defs>
+    <marker id="svga-openrtb-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#2563EB"/></marker>
+    <marker id="svga-openrtb-green-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#059669"/></marker>
+  </defs>
+  <rect width="680" height="438" fill="#F8FAFC"/>
+  <text x="24" y="39" font-size="18" font-weight="700" fill="#1E293B">What crosses the auction boundary?</text>
+  <text x="24" y="60" font-size="12" fill="#475569">In this example the bid response points to a creative stored elsewhere.</text>
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">The exchange must balance useful context, privacy and a tight deadline of about 100 ms.</text>
+
+  <rect x="24" y="136" width="632" height="160" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="161" font-size="13" font-weight="600" fill="#1E3A8A">Bid request · One exchange, multiple bidders</text>
+  <rect x="48" y="184" width="126" height="76" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="111" y="211" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">ADX</text>
+  <text x="111" y="232" text-anchor="middle" font-size="12" fill="#475569">One impression</text>
+  <line x1="174" y1="222" x2="222" y2="222" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-openrtb-arrow)"/>
+  <rect x="230" y="178" width="204" height="90" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="332" y="203" text-anchor="middle" font-size="14" font-weight="600" fill="#5B21B6">Request JSON</text>
+  <text x="332" y="225" text-anchor="middle" font-size="12" fill="#475569">Slot and page or app context</text>
+  <text x="332" y="245" text-anchor="middle" font-size="12" fill="#475569">Permitted IDs, device, floor</text>
+  <line x1="434" y1="222" x2="482" y2="222" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-openrtb-arrow)"/>
+  <rect x="490" y="184" width="142" height="76" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="561" y="211" text-anchor="middle" font-size="14" font-weight="600" fill="#065F46">DSP</text>
+  <text x="561" y="232" text-anchor="middle" font-size="12" fill="#475569">Value the slot</text>
+
+  <rect x="24" y="314" width="632" height="88" rx="12" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="40" y="340" font-size="13" font-weight="600" fill="#065F46">Bid response · From the bidder to the exchange</text>
+  <rect x="50" y="353" width="170" height="32" rx="8" fill="#FFFFFF" stroke="#059669"/>
+  <text x="135" y="374" text-anchor="middle" font-size="12" fill="#065F46">Bid price</text>
+  <rect x="255" y="353" width="170" height="32" rx="8" fill="#FFFFFF" stroke="#059669"/>
+  <text x="340" y="374" text-anchor="middle" font-size="12" fill="#065F46">Creative ID or URL</text>
+  <rect x="460" y="353" width="170" height="32" rx="8" fill="#FFFFFF" stroke="#059669"/>
+  <text x="545" y="374" text-anchor="middle" font-size="12" fill="#065F46">Tracking URL</text>
+  <text x="24" y="426" font-size="12" fill="#64748B">The publisher can fetch the asset separately. A response can also carry ad markup.</text>
+</svg>

@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~32 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Evolution of the Generative Paradigm
 
-> 📝 **Before You Continue:** Make sure you have read the two paradigms and the four capability-evolution stages in [1.1](./../part1-introduction/recommender-system-basics.md), and the semantic/cold-start foundations in [5.2](./cold-start.md). This chapter is the "hands-on edition" of Part 1's two paradigms — turning abstract concepts into concrete models.
+> Make sure you have read the two paradigms and the four capability-evolution stages in [1.1](./../part1-introduction/recommender-system-basics.md), and the semantic/cold-start foundations in [5.2](./cold-start.md). This chapter is the "hands-on edition" of Part 1's two paradigms — turning abstract concepts into concrete models.
 
 In [1.1](./../part1-introduction/recommender-system-basics.md) we planted a thread: recommendation can shift from "discriminative scoring" to "generative sequence generation", much like understanding and producing natural language as a special kind of "language". The earlier chapters of this part followed the discriminative three-stage pipeline through industrial practice; now it is time to return to that thread and see **how the generative paradigm concretely evolves**.
 
@@ -36,7 +35,7 @@ But the real change goes beyond "swapping in a generative objective" — it syst
 
 ![The three evolutionary paths of generative recommendation: retrieval → ranking → end-to-end](../images/part5-generative-evolution.svg)
 
-> 💡 **Key Insight:** These three paths do not replace one another; they are **progressively cumulative** — first prove generation works for retrieval, then push generative thinking into ranking, and finally let one model swallow the entire pipeline. Each step answers one of the questions "input / output / architecture".
+> These three paths do not replace one another; they are **progressively cumulative** — first prove generation works for retrieval, then push generative thinking into ranking, and finally let one model swallow the entire pipeline. Each step answers one of the questions "input / output / architecture".
 
 ---
 
@@ -55,7 +54,7 @@ Two technical innovations are especially key:
 
 By switching the prediction target and training head, HSTU can also operate as a ranking rather than retrieval task — a testament to the flexibility of generative architectures.
 
-### 🧠 Mental Model: From a "Ledger of Records" to an "Event Stream"
+### From a "Ledger of Records" to an "Event Stream"
 
 > The discriminative approach treats user history as a "list of candidate items" to score one by one; HSTU treats it as a **timestamped, action-typed, context-rich "diary of life"**. Instead of splitting "viewed A", "logged in", and "age 30" apart, it strings them into a chain of events over time, so the model reads the full information of both "intensity" and "order" — like reading a friend's diary rather than only their receipts, you know them far better.
 
@@ -77,7 +76,7 @@ The result is a semantic-ID tuple $(c_0, c_1, \ldots, c_{m-1})$.
 
 The costs: it may generate **invalid IDs**, and inference is expensive — a trade-off between expressiveness and computational efficiency.
 
-> **Analysis:** HSTU and TIGER tackle the "input" and the "output" respectively, matching Part 1's capability evolution from **"generalization" (deeply understanding heterogeneous signals) to "understanding" (items encoded as semantics-carrying tokens)**. TIGER's semantic IDs are a natural antidote to cold start — new items are understood without any accumulated behavior. Yet both remain "retrieval-layer" generation and have not yet shaken ranking and re-ranking.
+> HSTU and TIGER tackle the "input" and the "output" respectively, matching Part 1's capability evolution from **"generalization" (deeply understanding heterogeneous signals) to "understanding" (items encoded as semantics-carrying tokens)**. TIGER's semantic IDs are a natural antidote to cold start — new items are understood without any accumulated behavior. Yet both remain "retrieval-layer" generation and have not yet shaken ranking and re-ranking.
 
 ---
 
@@ -99,7 +98,7 @@ To process such heterogeneous sequences, MTGR introduces **Group Layer Normaliza
 
 > ⚠️ **Warning:** Despite the "generative" label, MTGR is essentially a **ranking model** — its "generative" aspect is mainly architectural style (processing token sequences with a Transformer); the final goal remains discriminative scoring and ranking. Don't be misled by the name: it is discriminative dressed in generative clothing.
 
-### 🧠 Mental Model: The Judge Reads the Entries Differently
+### The Judge Reads the Entries Differently
 
 > In discriminative ranking, the "judge" flips through each contestant's resume and scores it. GenRank/MTGR change the judge's **way of reading** — spreading all candidates side by side and scanning them at once with attention (the compute advantage of generative architectures). But the judge **still ends up scoring and selecting**, and has not become the friend who "writes out the list directly". That is the fundamental divide between generative ranking and end-to-end generation.
 
@@ -121,21 +120,23 @@ The IPA mechanism: first train a reward model to predict session quality (watch 
 
 Deployed online, OneRec delivered a **1.68% increase in total user watch time**, proving the practical value of end-to-end unified generation. The cost is training complexity: the quantization model, the base generative model, and the reward model must be trained in sequence, followed by an iterative IPA-DPO loop — demanding on engineering.
 
-### 🧠 Mental Model: From "Screening Resumes in Rounds" to "Writing the List in One Go"
+### From "Screening Resumes in Rounds" to "Writing the List in One Go"
 
 > The discriminative cascade is like hiring via HR: a massive open call first (retrieval), then ranked interviews (ranking), then final headcount decisions (re-ranking) — three teams each owning one stage, with information lost in handoffs and objectives pulling apart. OneRec is like a **manager who knows the business and holds the authority**, writing out the complete hire list in one go (session-level generation) — done in a single stroke, with one unified objective. This is what Part 1 calls "end-to-end dissolving the three pains of the cascade".
 
-> **Analysis:** End-to-end generation gains **unified optimization, no cascade information loss, and concentrated compute**; its costs are steeply higher **training complexity and inference overhead**, plus the supporting cast of DPO/reward models. It is no free lunch — complexity moves from "multi-stage coordination" to "single-model training engineering". Echoing Part 1: the generative approach replaces the discriminative "selection" with "creation", pushing memorization · generalization all the way to **understanding · reasoning**.
+> End-to-end generation gains **unified optimization, no cascade information loss, and concentrated compute**; its costs are steeply higher **training complexity and inference overhead**, plus the supporting cast of DPO/reward models. It is no free lunch — complexity moves from "multi-stage coordination" to "single-model training engineering". Echoing Part 1: the generative approach replaces the discriminative "selection" with "creation", pushing memorization · generalization all the way to **understanding · reasoning**.
 
 The interactive demo below visually contrasts the "discriminative cascade" with "generative end-to-end":
 
-<iframe src="../viz/part5-generative.html?embed&vizId=part5-generative" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+Could a later ranker rescue an item lost at retrieval? No. For direct generation, check whether its code is reachable and whether its prefix survived pruning.
+
+<iframe title="Compare staged filtering with direct generation" src="../viz/part5-generative.html?embed&vizId=part5-generative" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 Click "Next" or "Autoplay" to watch the three-stage cascade being replaced by a single generative model, and see how the paradigm shift maps to the "understanding · reasoning" stage of capability evolution.
 
 ---
 
-## ⚠️ Common Mistakes in 5.3
+## Common mistakes in 5.3
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -148,7 +149,7 @@ Click "Next" or "Autoplay" to watch the three-stage cascade being replaced by a 
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -158,7 +159,7 @@ Click "Next" or "Autoplay" to watch the three-stage cascade being replaced by a 
 | OneRec | Session-level + MoE + IPA (DPO) | End-to-end unified generation swallowing the whole pipeline |
 | Paradigm shift | Discriminative selection → generative creation | Maps to capability evolution: understanding · reasoning |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: What separates generative retrieval (HSTU/TIGER) from end-to-end generation (OneRec)?**
 > A: The former only replaces per-candidate scoring with candidate generation at the "retrieval" layer; the latter uses one model to directly generate the entire session list, swallowing the full pipeline from retrieval to ranking. The span goes from "point prediction" to "unified generation".
@@ -173,15 +174,11 @@ Click "Next" or "Autoplay" to watch the three-stage cascade being replaced by a 
 
 - **1.1 / 1.2** (paradigms and the map): this chapter grounds those two threads at the model level: discriminative → generative, and memorization · generalization → understanding · reasoning.
 - **5.2** (cold start): TIGER's semantic IDs and CB2CF reach the same destination by different routes — both let new items be understood by borrowing content.
-- **The follow-up volume (Ch6–Ch10)** builds on this chapter's OneRec to cover Scaling Laws (HSTU architecture), reasoning recommenders (OneRec-Think), diffusion models, and more.
+- **Parts 6–10** build on OneRec to explore scaling with HSTU, reasoning with OneRec-Think and diffusion models.
 
 ---
 
 ## Practice Problems
-
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
 
 **Problem 5.3.1 — Classifying Generative Models** 🟢 Easy
 
@@ -189,7 +186,7 @@ Assign each model below to one of the three evolutionary paths (generative retri
 - (a) HSTU  (b) OneRec  (c) GenRank  (d) TIGER  (e) MTGR
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Match each path's focus element and representative models.
 
@@ -212,7 +209,7 @@ Assign each model below to one of the three evolutionary paths (generative retri
 Given an item content feature $\boldsymbol{x}$, the RQ-VAE encodes it to $\boldsymbol{z}$, with the first-layer residual $\boldsymbol{r}_0=\boldsymbol{z}$. In the codebook $\{\boldsymbol{e}_k\}$, the codeword closest to $\boldsymbol{r}_0$ has index $c_0=3$, corresponding to $\boldsymbol{e}_3$. Write the selection formula for $c_0$ and the expression updating the residual $\boldsymbol{r}_1$.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Apply TIGER's quantization formulas directly.
 
@@ -239,7 +236,7 @@ $$\boldsymbol{r}_{d+1} := \boldsymbol{r}_d - \boldsymbol{e}_{c_d} \;\Rightarrow\
 Someone claims: "MTGR processes token sequences with a Transformer, so it is end-to-end generative recommendation." Point out what is wrong, and explain the key difference between GenRank and OneRec regarding "truly generative or not".
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Judge generativeness by the "final objective", not the "architectural style".
 
@@ -260,7 +257,7 @@ Someone claims: "MTGR processes token sequences with a Transformer, so it is end
 You are to run preference alignment on OneRec. Write out the complete IPA steps (including the number of candidates and the definitions of chosen/rejected responses), explain why DPO rather than direct supervision, and identify the three prerequisite models the pipeline depends on.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Unfold the IPA mechanism step by step.
 
@@ -288,7 +285,7 @@ You are to run preference alignment on OneRec. Write out the complete IPA steps 
 Suppose your company runs a discriminative three-stage system (retrieval + ranking + re-ranking) whose metrics have hit a plateau. Write an argument of at most 200 words: which **signals** should prompt you to try "generative ranking (e.g. GenRank)" first rather than jumping straight to "end-to-end generation (OneRec)"? Also state the risks and benefits of this incremental path.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Signals favoring generative ranking first: the ranking stage suffers severe compute fragmentation and high attention cost (GenRank's ALiBi cuts compute by 75%), while mature retrieval/re-ranking stages are best left untouched. The **benefits** of the incremental path: controlled risk, quick local wins, no wholesale rewrite; the **risks**: still constrained by cascade information loss and misaligned objectives — the root cause remains. Once ranking validates the generative value and engineering is ready with quantization + reward + DPO, move up to OneRec for end-to-end. This echoes Part 1's "three pains of the cascade" and the progressive logic of this chapter's three paths.
 

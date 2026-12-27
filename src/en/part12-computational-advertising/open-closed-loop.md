@@ -1,12 +1,11 @@
 <div style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~60 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Open-Loop and Closed-Loop Advertising
 
-> 📝 **Before You Continue:** This chapter requires reading 12.4 (Smart Bidding and Budget Control) first — the oCPM and deep conversion bidding formulas are the foundation for "what closed-loop can do"; as well as 12.5 (Estimation Bias and Calibration) — attribution and delayed feedback are the prerequisite for "why open-loop is hard." This chapter closes out all of Part 12 from the perspective of **data observability**.
+> This chapter requires reading 12.4 (Smart Bidding and Budget Control) first — the oCPM and deep conversion bidding formulas are the foundation for "what closed-loop can do"; as well as 12.5 (Estimation Bias and Calibration) — attribution and delayed feedback are the prerequisite for "why open-loop is hard." This chapter closes out all of Part 12 from the perspective of **data observability**.
 
 The previous five chapters covered four facets of one thing: how to deliver (12.1), how to bill (12.2), how to price (12.3), how to bid (12.4), and how to measure (12.5). But all of these elaborate mechanisms rest on one unstated assumption — **how much conversion data the platform can observe**. Consider the same oCPM bid formula: $\text{eCPM} = 1000 \cdot \text{pCTR} \cdot \text{pCVR} \cdot \text{Bid}_{\text{CPA}}$. In a Douyin store, the user places the order and pays entirely under the platform's nose, and the pCVR model has a flood of conversion labels to learn from every day; yet the moment an advertiser runs an "App download" campaign, the user jumps out of Douyin and taps the download button in the App Store, and Douyin cannot see at all whether that "conversion" actually happened. The same formula: in the first scenario pCVR is real, observed data; in the second scenario pCVR is half guesswork and half waiting.
 
@@ -16,8 +15,8 @@ After reading this chapter, you will be able to:
 
 - Use the criterion "whether the conversion is inside the platform's observable domain" to classify any advertising scenario as closed-loop or open-loop, and explain that what it affects is not the ad format but the data link
 - Explain why closed-loop lets the platform train deep pCVR models, do deep conversion bidding (payment/ROI/next-day retention/7-day ROI), and how the "the more you bid, the more accurate" positive loop pushes eCPM higher
-- Describe the complete open-loop attribution flow (clickid issuance → postback → ip+ua fallback) and the allocation rules of six attribution models, and explain why MMPs can counter double counting
-- Explain how ATT, SKAdNetwork, and Android Privacy Sandbox collapse deterministic attribution, and the hybrid attribution strategies in open-loop scenarios
+- Trace touchpoints, callbacks and MMP deduplication across six credit rules
+- Distinguish ATT authorization, SKAN postbacks, cohort statistics and historical Android designs
 - Walk through the six-layer open-loop engineering stack — postback protocol (clickid/idempotency/out-of-order), MMP arbitration and anti-fraud, SKAN implementation (conversion-value encoding), modeling under sparse delayed labels (shallow proxy + deep correction), semi-closed-loop incentive design, and incrementality measurement (geo experiments/synthetic control/MMM)
 - Use one comparison table to tie together the full differences between closed-loop and open-loop across bidding goals, data availability, delayed feedback, model training, and attribution certainty, and complete the tiered practice problems
 
@@ -35,7 +34,7 @@ There is one understanding that must be nailed down first: **open-loop vs closed
 
 In the left closed-loop chain, all four steps are enclosed in the "platform domain" box, conversion data flows back immediately along solid arrows, and both the model and the bidding get complete labels. In the right open-loop chain, "impression→click" is still inside the platform, but the "conversion" step jumps out of the box, pointing to the App Store, the brand's official site, or an offline store — between the platform and the conversion there is only a dashed line that requires the advertiser's postback, and that line can break at any moment.
 
-### 🧠 Mental Model: Who Holds the Ledger
+### Who Holds the Ledger
 
 > Closed-loop advertising is like running the cash register in your own store: every transaction is recorded in your own ledger — what sold today, who bought it, and what they bought next — just flip the ledger to find out. Open-loop advertising is like settling the bill in someone else's store: you can only watch the customer walk in (the click); whether they bought anything inside, and how much, you have to rely on the shop owner texting you afterward (the postback). Whoever holds the ledger decides how smartly you can restock the next day.
 
@@ -43,36 +42,28 @@ This section establishes the criterion for this chapter. The next four sections 
 
 ---
 
-## 12.6.1 Why Closed-Loop Changes Everything
+## 12.6.1 What can we learn from recorded payments?
 
-The value of closed-loop is not in "looking good," but in the one thing all the mechanisms of the previous five chapters crave most: **complete conversion labels**. Recall the conclusion of 12.4 — the essence of oCPM is the platform trading predictive power for pricing power, and the precondition for the platform daring to accept conversion bidding is that pCVR estimation is accurate enough. And for pCVR to be accurate, there must be conversion labels to learn from. In the closed-loop scenario, this precondition holds naturally: every step of impression, click, order, and payment happens inside the platform's domain, and the platform can directly observe "after this user clicked the ad, did they actually pay." Only then can it train a true deep pCVR model, and only then does it dare to promise **deep conversion bidding** — payment-per-order bidding, payment ROI bidding, activation–next-day-retention dual bidding, and 7-day ROI bidding, these back-funnel objectives.
+An ad gets 100 clicks. By midnight the platform has recorded eight payments. Two more readers put away their phones and order the following day. Labelling all 92 remaining clicks as “no purchase” at midnight would give at least two incorrect labels.
 
-This layer of difference splits bidding goals into two worlds. In open-loop scenarios, the platform can only do **shallow-funnel goals**: click, activation, form submission, registration — because it cannot see the conversions any further down. In closed-loop scenarios, the platform can do **deep-funnel goals**: payment, ROI, next-day retention, 7-day ROI — because these behaviors happen inside its domain. The oCPM two-phase practice of 12.4.1 (first CPC cold start to accumulate conversions, then switch to conversion bidding) gains a new reading here: the "conversion data" that cold start must accumulate is something a closed-loop platform can obtain through its own full-link observation, while an open-loop platform can only wait for the advertiser's sparse postbacks to slowly pile up.
+In a closed loop, the same platform records the click and payment. That makes matching easier, though refunds, delays and device changes can still matter. In an open loop, a customer may pay in the merchant’s app. If the merchant reports the payment time and a matching ID, the platform can still learn from purchases. A missing report leaves the outcome unknown.
 
-Deeper still, closed-loop triggers a **positive loop**. The platform trains a deep model on the complete behavior of paying users; the more accurate the model, the better it can distribute ads to people "more likely to pay"; the better the delivery, the more budget the advertiser is willing to add; the platform gains more conversion data; the model improves further — the "the more you bid, the more accurate" flywheel starts spinning. The endpoint of this flywheel is the deepest end of 12.2's risk-attribution lineage: the platform even dares to manage bids on behalf of the advertiser toward "payment," the objective closest to money, taking almost all conversion risk onto itself. The source material's Toutiao/Douyin industry account states this value plainly: a model trained on paying users, once stabilized, delivers excellent results in broad targeting and higher front-end bids, with **eCPM generally about 20% higher (industry figures)** — the advertiser buys higher-quality traffic, and the platform's per-thousand-impression revenue is higher too; this is a structure that benefits both sides.
+Before estimating the probability of purchase after a click (pCVR), set an observation period. On the same clicks the first day gives 8%. Counting the two later orders gives 10%. Compare models over equal observation periods.
 
-This explains the underlying logic of advertising growth for the super apps (Douyin, Kuaishou, Taobao). They are not satisfied with being "traffic transit stations," but work hard to move transactions into their own ecosystems — building stores, running livestream commerce, doing local services — because every extra segment of the conversion link they enclose is one more piece of training data no one else can get. When a platform simultaneously holds "massive traffic" and "complete conversion observation," its advertising system can do deep optimization that other platforms cannot — and this constitutes a nearly insurmountable moat. 12.1's ecosystem evolution was about "who can buy traffic"; this chapter adds "who can see conversions" — and the latter is the scarcer resource in modern advertising competition.
-
-### 🧠 Mental Model: The Compounding of "The More You Bid, the More Accurate"
-
-> Closed-loop advertising is like a business with compound interest: the first batch of conversion data is the principal, the model is the interest rate, and every round of delivery uses "principal + interest" to earn the next, larger batch of conversion data. Open-loop advertising is like a business settled per transaction, with no access to the ledger — when each delivery round ends, all you can be sure of is "how many clicks there were"; you cannot even save up the principal, let alone compound it. Data observability is the true source of compounding in this industry.
-
-> **Analysis:** The "about 20% eCPM premium" of closed-loop must be read within its framing: it is a third-party industry-report restatement of the Toutiao/Douyin figure, reflecting the overall gain from "deep models + full-link data," and it fluctuates across industries and categories. Treat it as trend evidence rather than a universal constant. Also note: closed-loop's deep conversion bidding is not without a threshold — deep back-funnel events (such as payment) are sparse and have higher latency and need data accumulation; this is also why platforms such as Kuaishou require allow-listing for "payment ROI bidding and 7-day ROI bidding" products (the comparison table in 12.6.4 will return to this point).
-
----
+**One more question.** Does matching ten payments to clicks mean that advertising brought in ten extra orders? Some customers might have bought anyway. To measure the additional effect you need a comparable control group.
 
 ## 12.6.2 The Attribution Problem of Open-Loop
 
 Now turn the lens to the open-loop end. The conversion happens outside the domain and the platform cannot see it, so the question standing between the advertiser and the platform is: **which ad deserves credit for this conversion?** This is **attribution (Attribution)** — in the advertising behavior chain, identifying which ad, which channel, brought about the "key behavior." In closed-loop scenarios this problem barely exists (the conversion happens inside the platform, and the link is unique); in open-loop scenarios it becomes a problem that must be solved with infrastructure.
 
-The premise of attribution is that the platform can receive the message that "the conversion actually happened," and that message depends on the advertiser's **postback**. The complete flow has three steps. First, **ad-touchpoint tracking**: when the user clicks or sees the ad, the media issues **clickid**, ad id, ip, ua, and other parameters through the tracking link, stamping this impression or click with a unique mark. Second, **conversion postback**: when the user completes a conversion such as activation, registration, or order, the advertiser's app or website posts the device ID, clickid, and timestamp back to the media platform via SDK/API — "this is the user I wanted." Third, **fallback attribution**: when a device ID is unavailable, fall back to fuzzy matching with ip+ua, and precision drops accordingly. The postback is not only for "settling accounts" but also the basis for the platform's look-alike audience discovery and scaling decisions: the media must know which traffic actually works before it knows where to add budget.
+Where linking is permitted, the publisher assigns a click ID. On purchase the advertiser sends an event ID, time and any permitted click ID through an SDK or API. The receiver deduplicates events, checks the attribution window and assigns credit. The resulting statistics can guide spending. Leave orders without a permitted key unmatched. Cohort estimates cannot establish individual links.
 
 After getting "who converted at which step," one must still decide "how to split the credit" — this is the **attribution model (Attribution Model)**. Note its essence: attribution is not the measurement of objective fact, but a convention of **allocation rules**. For the same user journey, switch the model and the conclusion can be diametrically opposite. The common attribution-model spectrum is shown in the following table:
 
 | Model | Credit allocation rule | Applicable scenario |
 |------|-------------|---------|
-| Last-click | 100% to the last touchpoint before conversion | Simple and direct; mobile default |
-| First-click | 100% to the first touchpoint | Measures top-of-funnel discovery/awareness |
+| Last-click | 100% to the last click before conversion | Simple and direct; mobile default |
+| First-touch | 100% to the first touchpoint | Measures top-of-funnel discovery/awareness |
 | Linear | Split evenly across all touchpoints | Treats every interaction as equally valuable |
 | Time-decay | Touchpoints closer to conversion get more | Short-cycle intent-driven |
 | Position-based | More to the first and last touchpoints, less to the middle (U-shaped) | Balances discovery and closing |
@@ -80,37 +71,39 @@ After getting "who converted at which step," one must still decide "how to split
 
 ![Attribution model spectrum: the same multi-touchpoint path receives completely different credit allocations under five models](../images/part12-attribution-models.svg)
 
-The same journey of "Ad A impression → Ad B click → Ad C click → conversion order" yields five answers under five models: last-click gives all credit to C, first-click gives all to A, linear splits three ways, time-decay decreases with "distance from conversion," and position-based raises the ends (A, C) and flattens the middle (B). This is not about who is right or wrong, but a stance on "which step you believe is worth more" — the interactive simulator below lets you switch models by hand and step through how the same journey's conclusion flips.
+A shopper sees ad A, clicks B, then clicks C and places an order. **A is the first touchpoint, B gets the first click and C gets the last click.** If impressions count as touchpoints, first-touch attribution credits A with the entire order. Last-click attribution credits C.
 
-<iframe src="../viz/part12-attribution.html?embed&vizId=part12-attribution" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+<iframe title="Allocate one conversion across touchpoints under different rules" src="../viz/part12-attribution.html?embed&vizId=part12-attribution" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
-Follow the script in order: first see the three-touchpoint journey in the "Setup" step, then switch in turn through last-click, first-click, linear, time-decay, and position-based, watching how the credit allocation in the horizontal bar chart is "reshuffled" by the same journey. The final summary step tells you why "attribution is an allocation rule, not objective fact."
+Switch models and watch B’s share. It receives one third under a linear rule, but just one fifth under a 40/20/40 split. With time decay, its share also depends on how long before the purchase the click occurred. Each time, the total is one order.
 
 Attribution also has a question of "who does the counting." **Self-attribution**: the platform or media completes the attribution itself and claims "this install was brought by me" — Apple Search Ads and some leading platforms take this approach. **Non-self-attribution**: the advertiser matches users to media information itself and completes attribution independently. The problem is that if every ad network "claims its own win," then when multiple networks run in parallel, the sum of the install counts each network reports far exceeds the true install count — **often reaching 200% to 300% of the true install volume**. So a neutral third-party arbiter enters the stage: the **Mobile Measurement Partner (MMP)**, such as AppsFlyer, Adjust, Branch, Singular, and Kochava. The MMP stands between the advertiser and the various ad networks, deciding with a unified standard which conversion each one should be credited for, and pressing down the "every vendor praises its own melons" double counting.
 
-### 🧠 Mental Model: Judge vs Litigant
+### Judge vs Litigant
 
 > The attribution model is the rule of "how to adjudicate" (last-click = trust only the final blow; linear = everyone gets a share), while the MMP is the institutional arrangement of "who plays judge." Letting an ad network attribute its own conversions is like letting the litigant write its own verdict — each one believes itself to be the key contributor to the conversion, so the sum naturally exceeds 100%. The value of the MMP is to move the adjudication right from the litigant's hands to a neutral third party.
 
-> **Analysis:** The choice of attribution model is fundamentally a business assumption, not an optimum that can be "computed out": last-click suits scenarios with a short decision chain and instant click-to-buy; first-click suits categories with heavy brand exposure and long decision cycles; data-driven attribution is the "smartest," but it needs a large amount of observable conversion data to learn credible contributions — which is exactly what is hardest to satisfy in open-loop, and especially privacy-restricted open-loop, scenarios. So when choosing an attribution model, ask first "how long is my conversion chain, and is my data enough," and only then "which model is more accurate."
+> Suppose the platform logs clicks only. The earliest recorded event is now B. The same rule applied to different logs can change the answer. Before comparing channels, check which events they record and how far back each looks.
 
 ---
 
 ## 12.6.3 The Privacy Wave Makes Open-Loop Harder
 
-The foundation of open-loop attribution is one thing: **device-level deterministic identifiers**. The platform relies on advertising identifiers such as IDFA and GAID to bind the "ad click" and the "later conversion" to the same user. This foundation began to collapse around 2021. The first piece to fall was Apple's **ATT (App Tracking Transparency)**: since iOS 14.5, an app must show a prompt and obtain user authorization to access IDFA. The result: the vast majority of users refuse — **the opt-in rate is only about 25%** — and device-level identifiers collapse across a wide area. The "unique user ID" that deterministic attribution lives on is gone, and the measurement precision of open-loop scenarios falls accordingly.
+On iOS 14.5 and later, tracking across companies and access to the advertising identifier (IDFA) are subject to Apple’s ATT permission requirements. Apple prohibits deriving a unique device identifier from IP addresses, browser configuration or other device data. Tracking permission does not authorize fingerprinting.
 
-The replacement Apple then offered is **SKAdNetwork (SKAN)**: a privacy-preserving attribution framework in which Apple itself verifies installs and posts conversion data back in an aggregated and delayed manner. Its design is everywhere "anti-deterministic": the data is **aggregated** rather than user-level; the postback carries a **random timer delay**; granularity is limited; and there is **crowd anonymity (Crowd Anonymity)** — when install volume is too small, less information is returned, preventing any single user from being reverse-identified. Conversions are reported through **conversion value**, with the app recording user interaction via `updateConversionValue`. **SKAN 4.0** further structures the postback: it introduces coarse and fine conversion values, and sets **three postback windows (roughly 0–2 days, 3–7 days, 8–35 days)**, allowing multiple postbacks as the conversion progresses; the hierarchical **source identifier** uses a 4-digit layered encoding (first 2 digits campaign, 3rd digit position, 4th digit placement), returning more digits as the crowd anonymity level rises. Note: SKAN is not an equivalent replacement for IDFA; it is a brand-new contract of "trading determinism for privacy."
+**SKAdNetwork (SKAN)** lets the device send privacy-limited install-validation postbacks to ad networks. The advertised app’s developer may configure a copy of winning postbacks. An individual postback omits direct user identifiers. The recipient can subsequently aggregate records by campaign.
 
-The Android side is walking the same road. **Android Privacy Sandbox** (2024+) is Google's cookieless attribution solution: the **Attribution Reporting API** provides event-level and aggregated attribution reports, with aggregated reports carrying **differential privacy** noise; the Topics API is for interest-based advertising. The three platforms converge on the same destination: they all erase "who you are" from the attribution signal, leaving only noise-added "a group of people did something."
+![SKAN 4 observes conversions in three windows. After closure or locking and a random delay, the device sends postbacks to the ad network and optional winning copies to the developer.](../images/part12-skan-privacy-attribution.svg)
 
-The practical consequence of this privacy wave is: **open-loop deterministic attribution has collapsed entirely, and one can only settle for a "mix-and-match" fallback**. On iOS, advertisers and MMPs must now mix three layers of signals: SKAN's aggregated postback (private but blurry and delayed) + the deterministic data from the few opt-in users who authorized (precise but small-sample) + the modeling estimates trained on these two (filling in the blur into a usable prediction). Accepting more noise means accepting that "where every penny is spent" degrades from precise bookkeeping to an estimate with error. It is exactly this "seeing more and more blurrily" situation that pushes the whole industry in two directions: those who can close the loop desperately pull conversions back into their own domain (closing the loop); those who cannot turn to a first-party data strategy — no longer relying on cross-app tracking, but operating the lawful, compliant data relationship that an enterprise has directly with its users.
+Count days from first launch. Consider three cases.
 
-### 🧠 Mental Model: Frosted Glass
+- Tier 0 sends only the first winning postback, with a two-digit source identifier and no conversion value.
+- In eligible higher tiers the winning network can receive up to three postbacks. For example, record first purchase in window one, day-three retention in window two and later spending bands in window three. Count the install once.
+- Without a configured copy, the network still receives postbacks and the developer endpoint receives zero copies.
 
-> Attribution in the IDFA era was like clear glass: who clicked the ad and who installed the app were seen crystal clear. After ATT, frosted glass was installed: you can only see that "someone came in," not who. SKAN adds a layer of venetian blinds on top of the glass: every so often, Apple cracks open a slit and shows you a blurry, noise-added, late result. What advertisers and MMPs can do is piece back "what actually happened" through these three layers of obstruction — the closer the reconstruction, the closer to the determinism of the past.
+**Historical Android example (December 2026).** Google lists Android Privacy Sandbox’s Attribution Reporting and Topics APIs as deprecated and scheduled for removal. The former offered event-level and noisy aggregate reports. The latter supplied interest topics. Compare their privacy and granularity tradeoffs as historical designs. Verify platform support separately for new systems.
 
-> **Analysis:** The privacy wave's blow to open-loop is structural, not a one-off policy friction: ATT cuts away the "unique identifier," SKAN cuts away "timeliness and granularity," and Privacy Sandbox cuts away "noise-free event-level postback." Stacked together, these three mean open-loop measurement precision has a ceiling locked in by institutions — something no better algorithm can fully make up. This is also why this chapter elevates "data observability" to a fourth pillar alongside mechanisms, bidding, and measurement: when the measurement signal itself is institutionally weakened, whoever can rebuild observation with first-party data holds the initiative for the next decade.
+Report authorized matches, postback aggregates and uncertainty intervals for unmatched outcomes separately. Sources can overlap, so define a deduplication rule before combining them.
 
 ---
 
@@ -124,7 +117,7 @@ Gather the differences of the previous three sections into one table, and the di
 | Data availability | Full link inside the platform domain, directly observed | Conversion outside the domain, depends on advertiser postback |
 | Delayed-feedback severity | Low: instant platform visibility, controllable label window | High: postback delay + SKAN random delay, labels arrive late |
 | Model training | Directly trains deep pCVR / pDeepCVR | Relies on sparse postback labels, mostly shallow models |
-| Attribution certainty | Deterministic: device-level, unique link | Probabilistic/aggregated: SKAN crowd anonymity, ip+ua fallback |
+| Attribution evidence | Permitted links between first-party events | Authorized callbacks, privacy reports and cohort estimates |
 
 This table is not an isolated checklist; it collects, one by one, the foreshadowing planted in earlier chapters. The **bidding goal** column corresponds to the oCPM deep conversion bidding of 12.4.1 — only closed-loop qualifies to do back-funnel objectives such as "payment/ROI," while open-loop can only stop at "activation/form." The **delayed-feedback severity** column corresponds to the delayed feedback and label window of 12.5.3: in closed-loop, conversions are instantly visible and the label window is easy to set; in open-loop, conversions must wait for both the advertiser's postback and SKAN's random delay, so the time for labels to mature is stretched and uncontrollable — the risk of "calibrating before labels mature" is multiplied in open-loop. The **model training** and **attribution certainty** columns correspond to the sample-selection bias of 12.5.2 and the winner bias of 12.5.3: the conversion labels an open-loop model can get are sparse and biased, and the crack between the training space and the inference space is far wider than in closed-loop.
 
@@ -142,19 +135,31 @@ The previous sections characterized the open-loop predicament at the conceptual 
 
 ### Layer 1: Postback Protocol and Touchpoint-Identifier Engineering
 
-A postback sounds like "the advertiser sends an HTTP request," but engineering-wise it is a full **protocol design**. On the touchpoint side, the parameters the media issues through the tracking URL when the user clicks/views form a tuple: **clickid** (a globally unique ID for this touchpoint), **ad id / creative id / campaign id** (which level the attribution lands on is decided by these fields), **ip + ua** (the fallback matching key when no device ID is available), and a **timestamp**. On the conversion side, the advertiser's postback payload must contain: the device identifier (IDFA/CAID on iOS, OAID/GAID on Android — note that in open-loop scenarios, what device identifiers the media can obtain directly decides the matching precision), the clickid passed back verbatim (if the landing-page parameters can be parsed inside the app), the conversion event type and level (the event stream activation → registration → first purchase → repeat purchase), and the amount and time.
+Record the ad, creative, campaign, time and a click ID where permitted. A conversion includes an event ID, type, event time and any required amount. A web-to-app transition can lose the click ID, so some events will remain unlinked.
 
-There are three design decisions that must be thought through. **First, the matching-key hierarchy**: clickid matching is deterministic (the same stamp), but it requires the "browser/landing-page context at click time" to be chained with the "app context at conversion time" — the Web→App crossing (click in the browser, activation in the app) breaks the clickid chain, which is why fingerprint-style schemes (the various proprietary clickid solutions of Alipay/WeChat and others) exist. **Second, postback timeliness and semantics**: real-time postback (seconds after the conversion) serves the platform's online learning and bid control; batch postback (hourly/daily) serves reconciliation. The fields can be identical, but the platform must distinguish the consumers. **Third, idempotency and out-of-order arrival**: network retries cause the same conversion to be posted back multiple times (duplicates), and cross-event-stream postbacks arrive out of order (payment reaching the platform before activation); the receiving end must dedupe by "device × event type × dedup key" and reorder the funnel by event timestamp (not arrival time).
+Real-time callbacks support bidding and batches help reconcile accounts. Deduplicate by advertiser, event type and event ID. Within a permitted event stream, reorder by event time. Payment can arrive before activation even if it happened later.
 
 ### Layer 2: The MMP's Arbitration Mechanism and Anti-Fraud
 
-As a neutral third party, the MMP's core asset is its **single vantage point over device identifiers**: the click and conversion logs of all the advertiser's channels (Douyin, Kuaishou, Apple Search Ads, Facebook, ...) are aggregated at the MMP, which credits conversions by a unified rule. The adjudication flow is a **multi-path match**: when an install event arrives, the MMP first checks whether the device ID appears in any channel's click log (deterministic matching, constrained by the attribution window — e.g., only installs within 7 days of a click are credited); if not found, it falls back to probabilistic matching (ip+ua+fuzzy fingerprint); if still not found, the install is recorded as organic. The **attribution window** is itself a protocol parameter: the click window (commonly 7 days) and the view window (commonly 1 day) are set separately — the longer the window, the more opportunity that channel has to "claim credit," a perennial source of cross-channel disputes.
+An MMP applies consistent rules across permitted channel data. With a seven-day click window and a one-day view window, a click two days earlier and a same-day view may both qualify. Apply the chosen credit rule. Keep installs without evidence unattributed. Some may be organic.
 
-The MMP's anti-fraud duty is equally critical. It must verify the **authenticity of clicks** (click-density anomalies, click-to-install intervals suspiciously short — the hallmarks of click flooding), **impression hijacking and click injection** (the two classes of attribution fraud from 12.11 show up on the MMP side as abnormally concentrated attribution distributions), and **fabricated postbacks** (some channels forging device IDs to bulk-"claim" organic installs). Engineering countermeasures include device-fingerprint dedup, monitoring of the click-to-install time distribution, and reconciliation-difference monitoring against media-side logs.
+![The measurement partner matches publisher touchpoints to a reported conversion, then applies one attribution rule.](../images/part12-open-loop-mmp-arbitration.svg)
+
+A user clicks on channel A on Monday and channel B on Wednesday, then installs on Thursday. Both clicks fall inside a seven-day window. A last-click rule gives B one install and A zero. The measurement partner needs both logs to avoid counting that single install twice.
+
+To spot duplicate callbacks, click injection and false claims, deduplicate event IDs, examine click density and click-to-install times, and reconcile channel totals. Investigate anomalies before drawing conclusions.
 
 ### Layer 3: SKAN Implementation Engineering
 
-SKAN's official protocol is only a few pages, but landing it in a delivery system is a substantial engineering effort. There are four hard constraints to handle: **the postback's recipient and signature verification** (SKAN postbacks go to the MMP or self-hosted endpoint the advertiser configured, and must be signature-verified against forgery); **the conversion-value encoding design** — SKAN 3.x has only 6 bits (64 values), SKAN 4.x has coarse (low/medium/high tiers) and fine (64 values) layers, and the advertiser must compress "the funnel progress they want to observe" into these few bits, a textbook **information-compression** problem (e.g., fence 1 uses fine to encode "retention + payment flags on days 0/1/2/3 after activation," and coarse to encode payment-amount tiers); **expectation management for the three postback windows** (0–2 / 3–7 / 8–35 days, with random delay stacked on top of the actual arrival time); and **the uncertainty of crowd anonymity** (when install volume is small, even the number of source-identifier digits shrinks). The implementation side has therefore evolved a **SKAN-side modeling pipeline**: train a mapping model from "SKAN aggregate distribution → true funnel" using the deterministic data of opt-in users in the same period (e.g., a small-sample-calibrated mixture model or Bayesian estimation), restoring the aggregated, noisy, delayed postback stream into an optimizable estimation signal. This technical stack of "reconstructing user-level estimates from aggregate data" belongs to the same family of problems as frequency estimation under differential privacy (noise removal).
+Validate signatures, distinguish winning from nonwinning postbacks and group by window index. A copy adds no install. Interpret SKAN 4 winning postbacks as follows.
+
+| Days observed | Random delay after closing or locking | Possible conversion value |
+|---|---|---|
+| 0–2 | 24–48 hours | Fine 0–63 in tiers 2–3, coarse in tier 1, none in tier 0 |
+| 3–7 | 24–144 hours | Coarse (low, medium, high) in tiers 1–3 |
+| 8–35 | 24–144 hours | Coarse in tiers 1–3 |
+
+For example, one bit of the first fine value might indicate a first purchase. Locking forfeits later updates in that window. The ad network and developer agree on the meaning of up to four source digits. The first winning postback may show two to four digits, later ones only two. Check selection bias before using opt-in samples to calibrate cohort estimates.
 
 ### Layer 4: Open-Loop Modeling Under Sparse, Delayed Labels
 
@@ -176,9 +181,13 @@ The semi-closed-loop (advertiser posts back only some events) is the mainstream 
 
 Attribution answers "who gets the credit"; incrementality measurement answers the more fundamental question: **if these ad budgets were not spent, would the conversions have happened anyway?** In open-loop scenarios, where the attribution chain is already full of holes, the standing of incrementality measurement rises instead. Three tiers of methods: **the experimental method** (geo experiments / audience holdout — split traffic by geography or audience, with the control group receiving no ads at all, and directly measure incremental conversions; causally the cleanest, at the cost of sacrificing control-group revenue); **synthetic control** (use similar unexposed geographies/periods to synthesize a "counterfactual baseline" and estimate the increment during the delivery period); and **marketing mix modeling (MMM)** (decompose sales volume into channel inputs via macro time-series regression, requiring no user-level data — hence its revival in the privacy era). Engineering-wise, the incrementality conclusions must be wired back into delivery: the **channel/creative-level incrementality coefficients** obtained from measurement can correct the "phantom credit" of the attribution caliber and guide budget reallocation across channels — exactly the division of labor of "attribution for accounting, incrementality for decisions."
 
-> **Analysis:** Stringing the six layers together, the engineering philosophy of open-loop advertising is **engineering approximation in a world lacking certainty**: the postback protocol solves "can we get the data," the MMP solves "is the data we got trustworthy," SKAN modeling solves "how to restore signal from aggregate noise," delayed/bias modeling solves "how to use incomplete labels," the semi-closed-loop mechanism solves "how to incentivize the data to become more complete," and incrementality measurement solves "what decision does this whole ledger actually point to." No layer is a perfect solution, but stacked together, an open-loop platform can support a complete delivery loop at 70%–80% precision — and the core competence of an open-loop advertising engineer is knowing the precision boundary and failure mode of each layer.
+![Two equal randomized groups record 120 conversions with the campaign and 80 without it. Estimated lift is 40, while attribution credits 60.](../images/part12-incrementality-experiment.svg)
 
-### 🧠 Mental Model: The Archaeology Team
+With equally sized randomized groups, the estimated lift is **120 − 80 = 40 conversions**. The attribution rule credits the campaign with 60. The difference of 20 is a gap between two counts. The experiment cannot identify which individual customers would have purchased anyway. With unequal groups, compare conversion rates before scaling the difference to the treated population.
+
+> Stringing the six layers together, the engineering philosophy of open-loop advertising is **engineering approximation in a world lacking certainty**: the postback protocol solves "can we get the data," the MMP solves "is the data we got trustworthy," SKAN modeling solves "how to restore signal from aggregate noise," delayed/bias modeling solves "how to use incomplete labels," the semi-closed-loop mechanism solves "how to incentivize the data to become more complete," and incrementality measurement solves "what decision does this whole ledger actually point to." No layer is a perfect solution, but stacked together, an open-loop platform can support a complete delivery loop at 70%–80% precision — and the core competence of an open-loop advertising engineer is knowing the precision boundary and failure mode of each layer.
+
+### The Archaeology Team
 
 > Closed-loop advertising is like a museum under surveillance: every exhibit's full provenance is on camera. Open-loop advertising is like an excavation site: the artifacts (conversions) are scattered in the soil outside the domain — you first need an excavation protocol (the postback spec), then a neutral appraiser (the MMP) to stop everyone from claiming they dug it up, plus carbon dating (SKAN modeling) to date things from aggregate fragments, probabilistic models (delayed-feedback modeling) to infer the missing parts, and incentive mechanisms (the semi-closed-loop) to make collectors willing to hand over their private holdings. The archaeology team will never get the surveillance footage, but a fully equipped team can reconstruct history well enough to guide today's decisions.
 
@@ -198,47 +207,47 @@ The final trend judgment lands on three parallel migrations. First, **super-app 
 
 ---
 
-## ⚠️ Common Mistakes in 12.6
+## Common mistakes in 12.6
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
 | 1 | Thinking open-loop/closed-loop is an ad format rather than a data link | "Native ads are closed-loop ads" | The same feed native ad: promoting an on-platform store is closed-loop, promoting an App download is open-loop; the only criterion is "whether the conversion is inside the platform's observable domain" | Use the switch of "where the conversion happens" to judge, not the ad format |
 | 2 | Treating attribution as objective fact rather than an allocation rule | "Data-driven attribution computed the true credit" | The attribution model is a convention of "how to split credit"; switch the model and the same journey yields a diametrically different conclusion — there is no single "truth" | Choose the attribution model as a business assumption; ask about chain length and data volume first, then choose the allocation rule |
 | 3 | Ignoring postback pollution and attribution fraud | "Trust whatever the advertiser posts back" | Under self-attribution, double counting across networks can reach 200%–300% of the true volume; the postback itself can be faked and polluted | Bring in an MMP for neutral arbitration, unify the standard, and verify postback authenticity |
-| 4 | Thinking SKAN is an equivalent replacement for IDFA | "Plug in SKAN and the original attribution precision returns" | SKAN is an aggregated, randomly delayed, crowd-anonymized privacy framework that trades determinism for privacy; both granularity and timeliness cannot go back | Understand SKAN's three postback windows and crowd anonymity, and rebuild with the three layers of "SKAN + authorized determinism + modeling" |
+| 4 | Looking for a person in SKAN | Inferring identity | Fields are limited and delayed | Aggregate by window |
 | 5 | Applying closed-loop deep bidding directly to open-loop scenarios | "App download ads directly enable payment ROI bidding" | Payment is outside the domain; the platform cannot see it and cannot receive enough postbacks, so pDeepCVR has nothing to train on | Open-loop should first use shallow goals (activation/form); deep goals require continuous advertiser postback + a data-accumulation threshold |
 
 ---
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
 | Data observability | Open-loop vs closed-loop = whether conversion happens inside the platform's observable domain; a data-link difference, not an ad-format difference | The second axis of the advertising world; decides how deep the platform can optimize |
 | The value of closed-loop | Directly observe conversions → deep pCVR models → deep conversion bidding (payment/ROI/next-day retention/7-day ROI) → the "the more you bid, the more accurate" flywheel | Industry figures show eCPM generally about 20% higher; the underlying logic of the super-app moat |
-| Open-loop attribution | clickid issuance → conversion postback → ip+ua fallback; six attribution models are allocation rules, not objective facts | The same journey yields completely different conclusions under different models; choose the model by asking about chain and data first |
+| Open-loop attribution | Link, deduplicate and assign credit where permitted | Report unmatched events separately |
 | The value of MMP | Neutral third-party arbitration, countering self-attribution double counting | With multiple networks in parallel, reported install counts often reach 200%–300% of the true volume |
-| The privacy wave | ATT (opt-in ~25%) → SKAN (aggregated/random delay/crowd anonymity, SKAN 4.0 three postbacks 0-2/3-7/8-35 days) → Privacy Sandbox | Deterministic attribution collapses; can only mix SKAN + authorized determinism + modeling estimates |
+| Privacy | ATT governs permission, SKAN 4 has up to three windows | Android Attribution Reporting and Topics are deprecated and scheduled for removal |
 | Open-loop engineering, six layers | Postback protocol (clickid/idempotency/out-of-order) → MMP arbitration and anti-fraud → SKAN implementation (conversion-value encoding) → sparse delayed-label modeling (shallow proxy + deep correction) → semi-closed-loop incentivized postback → incrementality measurement | Wire the broken link back layer by layer, engineering-style; 70%–80% precision supports a complete delivery loop |
 | Part 12 closing | Advertising system = Mechanism (12.3) × Bidding (12.4) × Measurement (12.5) × Data observability (this chapter) | The decisive battleground shifts from "who can buy traffic" to "who can see conversions" |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Is closed-loop advertising necessarily better than open-loop advertising?**
 > A: For the platform, closed-loop usually has higher data completeness and optimization depth, but it has a cost: when the advertiser pulls conversions into the platform, it also hands the transaction data and customer relationships to the platform, and its private-domain control declines. For the advertiser, open-loop preserves freedom and first-party data, at the cost of lower measurement precision and no deep optimization. So "closed-loop vs open-loop" is not an absolute good-vs-bad, but a trade-off between data sovereignty and optimization depth — semi-closed-loop (posting back only some events) is exactly the compromise point on this trade-off line.
 
 **Q2: Which attribution model is best? Is data-driven attribution always optimal?**
-> A: Data-driven attribution does best reflect true contribution when "data is sufficient," but it needs a large amount of observable conversion samples to learn — under open-loop and privacy-restricted scenarios it is often under-fed. Short decision chain, instant click-to-buy → choose last-click; heavy brand exposure, long cycle → choose first-click or position-based; short-lived intent → choose time-decay. There is no universally best, only the most suitable match for "chain length + data volume."
+> Last-click attribution identifies the click closest to purchase. First-touch attribution identifies the first recorded contact, provided the relevant impressions were logged. A data-driven model also depends on what was recorded. Even a large collection of touchpoints cannot by itself tell us how many orders we would lose by withdrawing the ad.
 
-**Q3: What do SKAN's three postback windows mean? How should advertisers use them?**
-> A: SKAN 4.0 splits the postback into three windows of roughly 0–2 days, 3–7 days, and 8–35 days, meaning conversion data does not arrive all at once but flows back in batches with random delay as the conversion progresses. The right posture for advertisers is not "wait for one complete report," but to combine the three layers of signals — SKAN's aggregated postback, opt-in users' deterministic data, and the modeling estimates trained on both — accepting "blurry but compliant" measurement rather than pursuing the precision of the IDFA era.
+**Q3. Can day-three retention go in the first window?**
+> It belongs to days 3–7 in the second window and may use a coarse value. Tier 0 sends no second postback. Missing data cannot establish churn.
 
 **Q4: For delayed-feedback modeling in open-loop, how should the three solution families (importance sampling / fake negatives / streaming FTRL) be chosen?**
 > A: Small data volume with tolerance for periodic retraining → importance sampling — model the delay distribution offline and reweight; simplest to implement. Online real-time training (data arriving as a time stream, samples learned as they arrive) → fake-negative correction — treat a conversion as negative until its postback arrives, then correct it, combined with FTRL updates. In between, a "delay window + periodic backfill" compromise works. The shared premise is that samples must be organized by event time (see Problem 12.6.5); otherwise all three families are correcting the wrong bias.
 
-### 🔗 Connections to Other Chapters
+### Connections to Other Chapters
 
 - **12.1** (Computational advertising panorama and ecosystem) — this chapter introduces "data observability," the second axis orthogonal to "transaction structure"; 12.1 covers how traffic flows, this chapter covers how conversions are seen, and the two form the complete advertising map.
 - **12.4** (Smart bidding and budget control) — closed-loop can do the deepest layer of the bidding stack (oCPM/deep conversion bidding) precisely because it supplies the training-data premise for pCVR in the 12.4.1 formula; the two-phase cold start recurs on deep objectives.
@@ -250,10 +259,6 @@ The final trend judgment lands on three parallel migrations. First, **super-app 
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 12.6.1 — Classify Closed-Loop or Open-Loop** 🟢 Easy
 
 Classify each of the following scenarios as closed-loop, open-loop, or semi-closed-loop advertising, and state your reasoning (look at "whether the conversion happens inside the platform's observable domain," not the ad format):
@@ -263,7 +268,7 @@ Classify each of the following scenarios as closed-loop, open-loop, or semi-clos
 (d) A brand ad in the Facebook feed, where clicking jumps to the brand's official website to complete registration.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Judge item by item using the switch of "where the conversion happens + how much the platform can see."
 
@@ -283,22 +288,22 @@ Classify each of the following scenarios as closed-loop, open-loop, or semi-clos
 **Problem 12.6.2 — Hand-Computing Attribution Model Allocation** 🟡 Medium
 
 A user journey contains three touchpoints in time order: Ad A impression (day 0) → Ad B click (day 1) → Ad C click (day 3) → conversion order on day 4.
-(a) Using the **last-click** and **first-click** models separately, write out the credit allocation for A, B, and C.
+(a) Using the **last-click** and **first-touch** models separately, write out the credit allocation for A, B, and C.
 (b) Using the **linear** model, write out the allocation.
 (c) Using **position-based** (U-shaped: first and last 40% each, middle split evenly), write out the allocation.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Map each model's allocation rule onto the three touchpoints one by one.
 
-- (a) Last-click: the last touchpoint before conversion is **C**, so A = 0%, B = 0%, **C = 100%**. First-click: the first touchpoint is **A**, so **A = 100%**, B = 0%, C = 0%.
-- (b) Linear: split three ways, **A = B = C = 33.3%**.
+- (a) Last-click: the last click before conversion is **C**, so A = 0%, B = 0%, **C = 100%**. First-touch: the first touchpoint is **A**, so **A = 100%**, B = 0%, C = 0%.
+- (b) Linear: split three ways, **A = B = C = 1/3 ≈ 33.3%**.
 - (c) Position-based (U-shaped): first touchpoint A = 40%, last touchpoint C = 40%, middle B = 20%, summing to 100%.
 
 **Key points:**
-- The same journey yields three answers under three models: C is the "closer," A is the "awareness builder," and B is the "bystander" — the attribution stance decides the answer.
-- Last-click and first-click are "all-or-nothing" extreme rules; linear and position-based are "smooth allocation" rules.
+- B receives nothing under the first two rules, a third under the linear rule and a fifth under the position-based rule. None of these numbers tells us what would happen if we removed ad B.
+- Last-click and first-touch are "all-or-nothing" extreme rules; linear and position-based are "smooth allocation" rules.
 
 </details>
 
@@ -312,7 +317,7 @@ Same journey as 12.6.2 (A impression day 0 → B click day 1 → C click day 3 �
 (c) If B and C are two clicks on the same day (B day 3, C day 3), how should the time-decay weights be adjusted? What limitation does this expose in the model?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Assign weights by the rule, then normalize to percentages; then discuss time information and the model's limitation.
 
@@ -330,23 +335,19 @@ Same journey as 12.6.2 (A impression day 0 → B click day 1 → C click day 3 �
 
 **Problem 12.6.4 — Quantifying SKAN Attribution Collapse** 🔴 Hard
 
-An iOS mobile-game advertiser delivers 10,000 installs. Before ATT, deterministic attribution (IDFA) could cover all installs; after ATT, opt-in is only about 25%, and SKAN's aggregated postback covers the rest, but SKAN postbacks are affected by crowd anonymity and random delay, with only about 60% of installs attributable to a specific campaign promptly and reliably by SKAN.
-(a) Compute the three parts of installs: deterministic coverage, SKAN coverage, and "completely unattributable."
-(b) Explain the measurement method corresponding to each of the three parts (authorized determinism / aggregated postback / modeling estimates), and the role modeling estimates play.
-(c) Why is "SKAN not an equivalent replacement for IDFA"? Explain along the two dimensions of timeliness and granularity.
+A game has 10,000 installs. Assume 25% have authorized matches and, after deduplication, SKAN covers 60% of the remainder.
+(a) Find the three group sizes.
+(b) How should unmatched outcomes be reported?
+(c) Compare SKAN timing and granularity with IDFA. Can fingerprinting or Android Topics fill identity gaps?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Split the three parts by ratio, then map each part to the three-layer hybrid attribution strategy.
 
-- (a) Deterministic coverage = $10000 \times 25\% = \mathbf{2500}$ installs (opt-in users, with IDFA). SKAN coverage = 60% of the remaining 7500, i.e., $7500 \times 60\% = \mathbf{4500}$ installs. Unattributable = $10000 - 2500 - 4500 = \mathbf{3000}$ installs (about 30% of installs lost entirely in the noise).
-- (b) The 2500 installs use **authorized deterministic data** (most precise, small sample); the 4500 use **SKAN aggregated postback** (blurry, delayed, crowd-anonymized); the 3000 have no direct signal and can only rely on **modeling estimates** — train a model on the known samples of the first two, and extrapolate "what those 3000 roughly consist of." The value of modeling estimates is exactly to fill the "completely invisible" gap with the patterns of the observable portion.
-- (c) Timeliness: SKAN postbacks carry a random timer delay and arrive in batches across three windows (0–2/3–7/8–35 days); the conversion signal takes days to weeks to fully return, far from IDFA's near-real-time. Granularity: SKAN is aggregated, not user-level, with crowd anonymity; when install volume is low there is even less information, and it can never locate "which specific user, which specific ad" at the IDFA-level determinism. So it is a new contract of "trading determinism for privacy," not an equivalent replacement.
-
-**Key points:**
-- After the privacy wave, no single signal is enough; the three-layer mix (SKAN + authorized determinism + modeling) is the standard posture.
-- Modeling estimates fill a "structural gap," not a nice-to-have — about 30% of installs depend on it to be "pieced back" into view.
+- (a) There are 2,500 authorized matches, $7500\times0.6=4500$ additional SKAN-covered installs and 3,000 remaining.
+- (b) Report unmatched counts separately, optionally with cohort estimates and uncertainty. The disjoint proportions are assumptions for this exercise.
+- (c) SKAN delays limited fields after observation windows and lacks an IDFA-style device key. Apple prohibits fingerprinting for identity. Android Topics supplied interest categories, never individual identities, and is deprecated and scheduled for removal.
 
 </details>
 
@@ -360,7 +361,7 @@ You are the postback-system engineer at an advertising platform. The advertiser'
 (c) How do you detect and mitigate the clock error?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** The three essentials of a postback protocol: the idempotency key, timestamp reordering, and clock verification.
 
@@ -386,7 +387,7 @@ You are an algorithm engineer at a super-app advertising platform that has built
 (d) Discuss this plan's advantages over an "open-loop App download ad" along three dimensions: data, bidding depth, and delayed feedback.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Extend 12.4's oCPM bidding stack to closed-loop back-funnel objectives, then constrain the plan with 12.5's delayed feedback and cold-start discipline.
 

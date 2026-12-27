@@ -1,12 +1,11 @@
 <div style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(217,119,6,0.2);">⏱️ ~45 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Contract Advertising: Product Forms and Selling Models
 
-> 📝 **Before You Continue:** Read 12.1 (the ecosystem panorama) first — for where contract advertising sits in the ecosystem; and 12.7.0 (guaranteed-delivery advertising) — the scheduling system and blank-slot-prevention engineering details are covered there, and this chapter takes the product perspective without repeating them. 12.8 (audience targeting) covers "how labels are assigned"; this chapter covers "how labels are sold": the two chapters together complete the story of targeted selling.
+> Read 12.1 (the ecosystem panorama) first — for where contract advertising sits in the ecosystem; and 12.7.0 (guaranteed-delivery advertising) — the scheduling system and blank-slot-prevention engineering details are covered there, and this chapter takes the product perspective without repeating them. 12.8 (audience targeting) covers "how labels are assigned"; this chapter covers "how labels are sold": the two chapters together complete the story of targeted selling.
 
 At this point in Part 12 you have seen the full machinery of the auction marketplace: eCPM ranking, GSP pricing, and game-theoretic mechanisms (12.2–12.3). But online advertising was not born an auction marketplace. In the industry's early days, media and advertiser agencies were the primary market participants, and the commercial logic of offline advertising was transplanted online wholesale: agencies signed agreements with media guaranteeing that certain ad slots would be held for specified advertisers over certain periods, with fees settled as a lump-sum contract. This is **contract advertising** — "guaranteed-volume impression delivery," with both volume and price written into the contract rather than left to market clearing.
 
@@ -32,7 +31,7 @@ As technology and business developed, the object of sale was progressively refin
 
 There is an easily missed thread in the figure: as the selling form evolved, **all the technical complexity was pushed onto the supply side (the media)**. In the CPT era, media only needed a scheduling system to execute contracts automatically; with impression-volume contracts, media had to forecast traffic, plan allocation, and decide in real time. The demand side (advertisers), by contrast, had almost no room for optimization in contract advertising — delivery requirements were handed to the supply side in the contract, and both volume and price were locked. It was precisely the demand side's desire for deeper performance optimization that gave birth to auction-based selling systems. This causal chain — "supply-side technical pressure → demand-side optimization demand → change of transaction form" — is the through-line of this chapter.
 
-### 🧠 Mental Model: Two Ways to Sell Concert Tickets
+### Two Ways to Sell Concert Tickets
 
 > Think of ad traffic as tickets to a concert. **Contract advertising is wholesale distribution**: the organizer pre-sells a fixed number of tickets to channel distributors at agreed prices, promising "tickets guaranteed" — so the organizer must forecast how many tickets can be sold (traffic forecasting) and plan which stands go to which channel (online allocation). The risk of unsold tickets and the responsibility of fulfillment both rest with the organizer. **Auction advertising is box-office sales**: doors open, highest bidder wins; the organizer promises no one a ticket, and prices clear automatically by supply and demand. Wholesale means a worried organizer and carefree channels; box office means a carefree organizer and risk on the buyers. Neither mode is absolutely better — big brand clients want certainty and still choose "wholesale" today; long-tail advertisers want flexibility, so the market moved to "box office."
 
@@ -49,7 +48,7 @@ Beyond exclusive selling there is an important variant: **rotation selling per s
 
 ![The rotation mechanism: a random starting sequence number keeps traffic even across rotations](../images/part12-contract-rotation.svg)
 
-> **Analysis:** The engineering cost of rotation is minimal: the server (or even a front-end script) only needs the counter of "how many times this user has seen this slot" and a modulo operation; the only state is the random starting number. Its limitation is exactly there — rotation splits traffic by "visit order," not by "audience," so all rotation creatives reach an identical audience structure. Showing different creatives to different people in the same slot requires the creative differentiation of audience targeting (12.8), not rotation itself.
+> The engineering cost of rotation is minimal: the server (or even a front-end script) only needs the counter of "how many times this user has seen this slot" and a modulo operation; the only state is the random starting number. Its limitation is exactly there — rotation splits traffic by "visit order," not by "audience," so all rotation creatives reach an identical audience structure. Showing different creatives to different people in the same slot requires the creative differentiation of audience targeting (12.8), not rotation itself.
 
 The tool that executes CPT selling is the **ad scheduling system**: once the contract is signed, delivery runs automatically per the schedule. Representative products include DoubleClick's DFP, comparable products from Allyes in the Chinese market, and Baidu's free ad manager for small and mid-size sites. Scheduling systems are not personalized — creatives are inserted directly into pages per a predetermined schedule and accelerated via CDN, so the server side has almost no decision load; the only engineering point worth noting is mixed-delivery orchestration and the **blank-slot-prevention** fallback (rendering a fallback creative when a dynamic ad times out or errors, so a slot is never blank), detailed in 12.7.0 and not repeated here. As audience targeting and RTB spread, these scheduling products evolved: with dynamic allocation and RTB capabilities added, they approach the supply-side platform (SSP).
 
@@ -84,9 +83,9 @@ The second use is on the delivery side: every online allocation algorithm depend
 
 The core engineering difficulty: the space of label combinations is astronomically large, so pre-computing traffic for every combination is impossible. The viable idea is **bucket-then-aggregate, then assemble by query**: aggregate historical traffic by label combination into supply nodes and build an inverted index (the documents are label-combination traffic; the queries are ads' targeting conditions); at selling or allocation time, retrieve candidate nodes by query and sum to obtain the estimate. The concrete four steps and sampling tricks of this inverted-index scheme are fully laid out in 12.7.2 — what to take away here is its product meaning: **traffic forecasting is the process that turns "audiences" into standardized goods that can be priced and guaranteed**. Without it, every line of the contract catalog is a promissory note backed by nothing.
 
-Alongside forecasting there is a proactive lever: **traffic shaping**. Rather than passively measuring traffic, actively influence it to help contracts close. The canonical scenario is portals: sub-channel traffic depends heavily on homepage links — when auto shows drive demand for the auto channel, the homepage should funnel more traffic there. The idea is widely used in practice, but doing it systematically and efficiently requires打通ing the supply-demand states of the user product and the ad product, improving monetization without hurting user experience; this thread connects closely to native advertising (the fusion of user and commercial products).
+**Traffic shaping** lets a publisher steer traffic as well as forecast it. During a car show, a portal can give its automotive section more space on the homepage to meet demand for ad impressions. The editorial and advertising teams share supply and demand forecasts and adjust placement within user-experience limits. Native advertising raises a similar coordination problem.
 
-> **Analysis:** Traffic-forecast difficulty rises steeply as selling granularity refines: the richer the labels, the thinner each supply node's traffic, and the higher the variance of small-sample estimation. This explains why the contract catalog must stay "broad" — and sets up this chapter's final section: when the market demands granularity finer than the contract system can support, the transaction form itself must be replaced.
+> Traffic-forecast difficulty rises steeply as selling granularity refines: the richer the labels, the thinner each supply node's traffic, and the higher the variance of small-sample estimation. This explains why the contract catalog must stay "broad" — and sets up this chapter's final section: when the market demands granularity finer than the contract system can support, the transaction form itself must be replaced.
 
 ---
 
@@ -119,7 +118,7 @@ Finally, a knowledge map situating this chapter in Part 12's coordinate system:
 
 ---
 
-## ⚠️ Common Mistakes in 12.12
+## Common mistakes in 12.12
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -134,7 +133,7 @@ Finally, a knowledge map situating this chapter in Part 12's coordinate system:
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -144,7 +143,7 @@ Finally, a knowledge map situating this chapter in Part 12's coordinate system:
 | Traffic forecasting | Three uses: pre-sales / allocation / bid guidance; the $t(u, b)$ function, contracts being the $b \to \infty$ case; bucket-then-query | The prerequisite process of guaranteed selling; without it the catalog is empty promises |
 | Contract vs. auction | Guaranteed volume vs. guaranteed price; scheduled vs. real-time; label refinement breaks contracts, fueling auctions | The product-history background that makes 12.3's mechanism design "motivated" |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Contract advertising is "non-mainstream" — why devote a chapter to it?**
 > Three reasons. First, it still serves brand advertisers' certainty needs; top media's brand contract lines run this logic daily. Second, it contributed online advertising's core technical foundations: audience targeting, traffic forecasting, and online allocation were all born under the pressure of guaranteed-volume selling. Third, it is the control group for understanding auctions — auction mechanisms solve problems the contract system could not; without knowing the problem, the solution's shape is opaque.
@@ -155,7 +154,7 @@ Finally, a knowledge map situating this chapter in Part 12's coordinate system:
 **Q3: Why not bundle all slots and sell by CPM like an exchange?**
 > Because CPM contracts fix the unit price in advance, while impression effectiveness differs enormously across slots — bundled pricing is meaningless. Exchanges can bill CPM widely precisely because they guarantee no volume and auction each impression individually with real-time market clearing — the common root of both "guaranteed contracts stuck on high-volume slots" and "non-guaranteed CPM belongs to auctions."
 
-### 🔗 Connections
+### Connections
 
 - **12.1** (ecosystem panorama): this chapter gives contract advertising's origin position and the "slots before ads" evolution thread
 - **12.7** (online allocation & traffic management): this chapter only covers the product motivation; bipartite modeling, the forecasting inverted-index steps, duality, and HWM are all in 12.7
@@ -167,10 +166,6 @@ Finally, a knowledge map situating this chapter in Part 12's coordinate system:
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 12.12.1 — Traffic Evenness of Rotation Selling** 🟢 Easy
 
 A slot is sold with 4 rotating creatives; a user visits the slot 7 times in one day. (1) With a fixed start at number 1, how many impressions does each number get? (2) With the first impression's starting number drawn uniformly at random, what is the expected number of impressions per number?
@@ -178,7 +173,7 @@ A slot is sold with 4 rotating creatives; a user visits the slot 7 times in one 
 **Sample Input:** rotations $N = 4$; visits $T = 7$
 **Sample Output:** fixed start $\{2, 2, 2, 1\}$; random start expectation $1.75$ each
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** For the fixed start, expand the cycle and count; for the random start, use symmetry for expectations.
 
 - Fixed start: the visit sequence numbers are $1, 2, 3, 4, 1, 2, 3$ — numbers 1/2/3 get 2 each, number 4 only 1: the smallest is 50% below the largest, so the number-4 buyer is systematically under-delivered.
@@ -199,7 +194,7 @@ A media homepage banner has 1000k daily impressions: female 600k (of which femal
 **Sample Input:** supply: females 25–40 250k, other females 350k, male 400k; demand: A 300k, B 250k, C 300k
 **Sample Output:** total supply is not sufficient evidence; feasible allocation $B \leftarrow 250$, $A \leftarrow 300$, $C \leftarrow 300$, 150k remaining
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Check supply-demand per audience segment; note that $B$'s audience is a subset of $A$'s (nesting), so allocation order determines success.
 
 - (1) No. Enough total does not mean enough structure: if $A$ takes 300k females first (e.g., all 250k of females 25–40 plus 50k others), $B$'s candidate pool drops to 0 and its 250k promise fails — the product-language version of "contracts seizing supply nodes" from 12.7.
@@ -220,7 +215,7 @@ A media sells a 950k-impression audience contract at CPM ¥10. Actual traffic re
 **Sample Input:** contract 950k @ ¥10/CPM; actual 800k; compensation 20%; baseline: 780k @ ¥10/CPM + 20k @ ¥6/CPM
 **Sample Output:** overestimated plan nets ¥7,700; baseline ¥7,920; difference ¥220
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** CPM prices bill per thousand impressions — convert "k impressions" into "thousands" before multiplying by unit price; compute gross revenue and penalty per plan.
 
 - Overestimated plan: billed on actual delivery, gross $= 800 \times 10 = 8{,}000$; shortfall $950 - 800 = 150$k, compensation $150 \times 10 \times 0.2 = 300$; net $8{,}000 - 300 = 7{,}700$.
@@ -241,7 +236,7 @@ You lead contract-ad sales at a media with 1000k daily impressions; contract sel
 **Sample Input:** coverage: female 600k, females 25–40 250k, auto 80k, maternal-infant 40k, tier-1 220k, triple-intersection 11k; minimum 50k
 **Sample Output:** 4 labels enter the catalog: female, females 25–40, auto interest, tier-1 cities; maternal-infant and the triple-intersection are rejected
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Hard-filter by minimum volume, then double-check by audience structure and allocation feasibility.
 
 - (1) Labels with daily coverage ≥ 50k: female (600k), females 25–40 (250k), auto interest (80k), tier-1 cities (220k) — 4 labels enter.

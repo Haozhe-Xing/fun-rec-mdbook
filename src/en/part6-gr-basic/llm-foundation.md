@@ -1,42 +1,23 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~40 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Large Language Model (LLM) Foundations
 
-> 📝 **Before You Continue:** You should first read the Decoder-Only architecture and self-attention in [6.2](./gr-architecture.md). This section focuses on "how LLMs are trained," laying the groundwork for later migrating this pipeline to recommendation.
+A reader opens A, B and C, then clicks D. A model can learn that D often follows this history. The IDs alone say little about whether the reader wants to revise tree traversal or try a new topic.
 
-The evolution from Transformer to LLM is not just growth in parameter scale — more importantly, it is the **systematization of the training paradigm**. Modern LLMs (GPT-3/4, LLaMA, etc.) developed a complete "**pretraining—instruction tuning—preference alignment**" three-stage training pipeline, so models can generate fluent text while also understanding instructions and following human intent.
+## 6.3.0 Three kinds of training data
 
-But applying LLMs to recommendation is **not a matter of "plugging in" off-the-shelf language models** — you must understand the modeling principles and adapt/optimize for recommendation scenarios. This section systematically introduces the basic LLM modeling pipeline, focusing on the technical links most relevant to generative recommendation.
+![A sequence predicts D. A request to learn about trees has a demonstration. Two answers to the same question receive a preference.](../images/learning-targets.svg)
 
-After reading this chapter, you will be able to:
+1. **Pretraining** can use existing sequences. Predict D from the earlier items.
+2. **Supervised fine-tuning (SFT)** uses demonstrations. Given “I want to learn about trees”, an editor picks a suitable tutorial and explains where to begin.
+3. **Preference alignment** can use comparisons. The reader prefers D to E for the same request. That judgment applies to this comparison.
 
-- Explain the goals and losses of each LLM stage (pretraining / instruction tuning / preference alignment)
-- Distinguish the pipeline differences between **RLHF** (with reward model and PPO) and **DPO**
-- Explain what **Scaling Laws** and emergent abilities imply for generative recommendation
-- **Map** the three-stage paradigm to recommendation scenarios and identify challenges specific to it, such as item tokenization
-- Complete 4 tiered practice problems to consolidate the LLM→recommendation knowledge chain
+Compare those learning goals to the diagram below. It starts with a pretrained model and shows one possible post-training recipe. After SFT, train a reward model (RM) on comparisons and use PPO to adjust the policy. DPO, later in this chapter, takes a different route.
 
----
-
-## 6.3.0 Overview of the Three-Stage LLM Paradigm
-
-Current mainstream LLMs follow the "pretraining—instruction tuning—preference alignment" three-stage paradigm, first systematized in InstructGPT and widely adopted by GPT-4, Claude, and LLaMA. The three stages have progressive goals and together form a complete capability-building system.
-
-![LLM three-stage post-training pipeline: SFT → RM → PPO](../images/part6-3-three-stages.svg)
-
-- **Step 1 (SFT)**: collect human demonstration data for supervised fine-tuning, so the model initially learns to follow instructions.
-- **Step 2 (RM)**: collect comparison data to train a reward model that automatically evaluates output quality.
-- **Step 3 (PPO)**: with the reward model as feedback, use reinforcement learning to continually optimize the generation policy, with a KL divergence constraint to prevent drifting too far from the reference model.
-
-### 🧠 Mental Model: From "Autocomplete Writer" to "Assistant"
-
-> A pretrained LLM is just a "text continuation engine" — give it an opening and it naturally keeps writing, without knowing "what you want it to do." Instruction tuning is like **onboarding training** (teaching it to understand task instructions); preference alignment is like **values calibration** (teaching it what a better answer is). Only after all three steps does it turn from a "completion tool" into a "reliable assistant."
-
----
+![One post-training recipe uses supervised fine-tuning, a reward model and PPO.](../images/part6-3-three-stages.svg)
 
 ## 6.3.1 Pretraining and Instruction Tuning
 
@@ -52,7 +33,7 @@ where $x_{<i}=(x_1,\dots,x_{i-1})$. By maximizing this likelihood, the model mas
 
 When model scale and data scale reach a certain level, **Scaling Laws** emerge: performance keeps improving with parameter count, data volume, and compute, and **Emergent Abilities** such as zero-shot/few-shot learning may even appear.
 
-> **Analysis:** Most modern LLMs use **Decoder-Only** architectures (GPT/LLaMA) — clean, efficient, and well-suited to large-scale training. Parameters range from billions to trillions (GPT-3 175B, PaLM 540B, LLaMA-2 7B–70B, GPT-4 estimated over 1T). Pretraining needs thousands to tens of thousands of GPUs/TPUs for weeks to months at extreme cost — so most teams fine-tune directly on open pretrained models (LLaMA, Mistral).
+> Most modern LLMs use **Decoder-Only** architectures (GPT/LLaMA) — clean, efficient, and well-suited to large-scale training. Parameters range from billions to trillions (GPT-3 175B, PaLM 540B, LLaMA-2 7B–70B, GPT-4 estimated over 1T). Pretraining needs thousands to tens of thousands of GPUs/TPUs for weeks to months at extreme cost — so most teams fine-tune directly on open pretrained models (LLaMA, Mistral).
 
 ### Instruction Tuning: Following Instructions
 
@@ -70,7 +51,7 @@ Output: [Artificial intelligence started in the 1950s ... and has gone through s
 
 $$\mathcal{L}_{\text{SFT}}=-\sum_{i=1}^{m}\log p_\theta(y_i\mid y_{<i},\boldsymbol{c})$$
 
-where $\boldsymbol{c}$ is the conditioning information (instruction + input) and $y$ is the target output. **Key point: the loss is computed only on output tokens** — instruction and input do not participate in gradient updates. Either full fine-tuning or parameter-efficient methods (e.g., LoRA) can be used. SFT models significantly outperform pure pretrained models on zero-shot/few-shot tasks — they have learned the meta-ability of "understanding instructions."
+Here $\boldsymbol{c}$ includes the instruction and input, and $y$ is the response. Only response positions contribute direct prediction losses. Attention still uses the prompt, so response errors can reach trainable parameters that processed it. SFT can update all parameters or a subset, as in LoRA.
 
 ---
 
@@ -124,15 +105,15 @@ Beyond adapting the three stages, generative recommendation must face four famil
 3. **Cold start**: new items/new users lack interactions; generative models can leverage LLM semantic understanding to build capability quickly from content features, but the model must be trained to adaptively switch — "collaboration when interactions exist, content when they don't."
 4. **Real-time constraints**: online services often must respond within tens of milliseconds; autoregressive token-by-token generation can take hundreds of milliseconds. Inference optimizations (quantization, KV Cache, speculative decoding) and system-level innovations (hybrid architectures, offline-online combination, caching) are needed.
 
-> 💡 **Key Insight:** Generative recommendation is not "wrapping a language model around recommendation" — it is **reconceptualizing recommendation as a sequence generation problem** and deeply adapting to recommendation's unique characteristics. It borrows the successful LLM paradigm while creatively solving recommendation-specific challenges — this chain of knowledge is the foundation for later chapters (Scaling architectures, end-to-end generation, thinking recommenders, diffusion models).
+> Generative recommendation is not "wrapping a language model around recommendation" — it is **reconceptualizing recommendation as a sequence generation problem** and deeply adapting to recommendation's unique characteristics. It borrows the successful LLM paradigm while creatively solving recommendation-specific challenges — this chain of knowledge is the foundation for later chapters (Scaling architectures, end-to-end generation, thinking recommenders, diffusion models).
 
 ---
 
-## ⚠️ Common Mistakes in 6.3
+## Common mistakes in 6.3
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
-| 1 | Computing the SFT loss on all tokens | Instructions also get gradients | SFT computes the loss only on outputs; input/instruction are conditions | Loss applies only to $y$ |
+| 1 | Confusing loss masking with freezing | Assuming no gradient path through prompts | The mask selects prediction targets | Freezing controls which parameters can change |
 | 2 | Assuming RLHF needs no reference model | Just maximize the reward directly | The model learns to "game" the reward model; quality degrades | Add a KL constraint toward $p_{\text{ref}}$ |
 | 3 | Confusing RLHF and DPO complexity | "Both need a reward model" | DPO represents the reward implicitly; no explicit RM/RL needed | DPO training resembles supervised learning |
 | 4 | Applying the LLM vocabulary to items directly | "Encode products with an off-the-shelf tokenizer" | Item IDs are alien symbols to an LLM | Item tokenization is required (see Section 6.4) |
@@ -142,7 +123,7 @@ Beyond adapting the three stages, generative recommendation must face four famil
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -153,7 +134,7 @@ Beyond adapting the three stages, generative recommendation must face four famil
 | Recommendation mapping | Three stages → behavior pretraining / task instructionalization / implicit alignment | Each stage needs repositioning |
 | Four challenges | Tokenization / collaboration / cold start / real-time | Determines whether research can reach production |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Why is DPO simpler than RLHF yet often more effective?**
 > A: DPO merges "training a reward model + reinforcement learning" into one step — the reward is represented implicitly by the ratio of policy to reference model, training looks like ordinary supervised learning, and it avoids RL's instability and the extra RM.
@@ -164,7 +145,7 @@ Beyond adapting the three stages, generative recommendation must face four famil
 **Q3: What do Scaling Laws mean for recommendation?**
 > A: Like LLMs, generative recommendation models keep improving with parameters/data/compute — which supports the "stacking is scaling" claim of [6.2] and the later Scaling chapters.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - The Decoder-Only architecture of **6.2** (architectural foundations) is exactly the main architecture for LLM pretraining.
 - **6.4** (Codebook Quantization) solves the "item tokenization" bridge problem raised repeatedly in this section.
@@ -175,18 +156,14 @@ Beyond adapting the three stages, generative recommendation must face four famil
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 6.3.1 — Scope of the SFT Loss** 🟢 Easy
 
-An instruction tuning sample: instruction "Translate into English", input "Bonjour le monde", output "Hello world". If the output is tokenized into 2 tokens, which tokens should the training loss cover? Do the instruction and input tokens participate in gradient updates?
+For the instruction “Translate into English” and input “Bonjour le monde”, the answer has two tokens, `Hello` and `world`. Which positions contribute direct losses? Can parameters processing the instruction receive gradients?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
-**Answer:** The loss covers only the output tokens `Hello` and `world` (2 tokens), computing $-\log p(y_i\mid y_{<i},\boldsymbol{c})$ at each position. The instruction "Translate into English" and the input "Bonjour le monde" serve as conditions $\boldsymbol{c}$ and **do not participate in gradient updates** — the model learns only "given instruction + input, how to generate the correct output."
+**Answer.** Compute $-\log p(y_i\mid y_{<i},\boldsymbol{c})$ for `Hello` and `world`. Masking skips direct prediction losses on the prompt. Its hidden states still affect the answer and can receive gradients. Freezing keeps selected parameters fixed. A stop-gradient operation cuts a backward path at a specific point. Masking alone does neither.
 
 **Key points:**
 - Conditional language modeling: conditions are fixed; the loss applies only to outputs.
@@ -198,14 +175,14 @@ An instruction tuning sample: instruction "Translate into English", input "Bonjo
 
 **Problem 6.3.2 — Reward Model Loss** 🟢 Easy
 
-For a preference pair $(\boldsymbol{c},y_w,y_l)$, the reward model gives $r(y_w)=2.0,\; r(y_l)=0.5$. Compute the RM loss term $\log\sigma(r(y_w)-r(y_l))$ and explain what it encourages.
+For a preference pair $(\boldsymbol{c},y_w,y_l)$, the reward model gives $r(y_w)=2.0,\; r(y_l)=0.5$. Compute the RM loss term $-\log\sigma(r(y_w)-r(y_l))$ and explain what it encourages.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Substitute values.
 
-$r(y_w)-r(y_l)=2.0-0.5=1.5$; $\sigma(1.5)=1/(1+e^{-1.5})\approx 0.818$; loss term $-\log(0.818)\approx 0.20$.
+$r(y_w)-r(y_l)=2.0-0.5=1.5$; $\sigma(1.5)=1/(1+e^{-1.5})\approx 0.818$; loss term $-\log\sigma(1.5)\approx 0.201413$.
 
 **Answer:** This small loss (near 0) indicates the reward model already scores $y_w$ higher. The RM loss overall encourages "giving higher reward scores to better outputs," enabling the RM to automatically evaluate the quality of any output.
 
@@ -222,7 +199,7 @@ $r(y_w)-r(y_l)=2.0-0.5=1.5$; $\sigma(1.5)=1/(1+e^{-1.5})\approx 0.818$; loss ter
 Briefly describe the differences between RLHF and DPO on three aspects: "whether an explicit reward model is needed," "whether reinforcement learning is used," and "training stability."
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Answer:**
 
@@ -245,7 +222,7 @@ Briefly describe the differences between RLHF and DPO on three aspects: "whether
 A music app wants to optimize recommendations with preference alignment but has only implicit signals (play completion rate, favorites, skips). In about 150 words, explain: how would you construct preference pairs $(y_w,y_l)$ from implicit behavior? Which business objectives must be balanced (list at least 2)? And state the essential difference from LLMs' explicit rankings.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Construction: generate multiple candidate sequences for the same user and context, and define quality via implicit signals — e.g., $y_w$ with high completion rate and a favorite; $y_l$ with many skips / low completion. Objectives to balance: user retention, content ecosystem health (diversity/long tail). Essential difference: LLMs have explicit human rankings, while recommendation infers preferences from behavioral proxies — noisier, with often-conflicting multi-objectives requiring weighting, not a plain "good/bad binary classification."
 

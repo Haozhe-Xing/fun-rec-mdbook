@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~40 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # End-to-End Generative Recommendation
 
-> 📝 **Before You Continue:** This chapter assumes you understand the two paradigms and the motivation for end-to-end generation from [1.1](./../part1-introduction/recommender-system-basics.md), and are familiar with the introductory concept of **semantic IDs** from [2.3](./../part2-retrieval/two-tower.md). This chapter pushes them to industrial-scale deployment.
+> This chapter assumes you understand the two paradigms and the motivation for end-to-end generation from [1.1](./../part1-introduction/recommender-system-basics.md), and are familiar with the introductory concept of **semantic IDs** from [2.3](./../part2-retrieval/two-tower.md). This chapter pushes them to industrial-scale deployment.
 
 The traditional multi-stage cascading architecture (MCA) exposes its sharpest contradictions in recommendation: massive compute is consumed by **communication and storage** rather than model computation, leaving GPU utilization far below that of large language models; each stage has scattered objectives, and divergent model structures cause inconsistent modeling; the cascade further blocks the application of advanced techniques such as **Scaling Laws** and RL alignment.
 
@@ -32,9 +31,9 @@ Recommender systems have long run on the "retrieval — pre-ranking — ranking 
 - **Conflicting optimization objectives** — retrieval optimizes relevance, ranking optimizes CTR, re-ranking optimizes diversity; each fights its own battle, yielding global sub-optimality with errors accumulating layer by layer.
 - **Disconnect from the AI frontier** — stage fragmentation makes it hard to directly import techniques validated at scale in the LLM world, such as Scaling Laws and RLHF.
 
-> 💡 **Key Insight:** The essence of the end-to-end generative architecture is not "swap in a bigger model," but **re-converging scattered sub-objectives into one unified sequence-generation loss**, thereby making global optimality possible.
+> The essence of the end-to-end generative architecture is not "swap in a bigger model," but **re-converging scattered sub-objectives into one unified sequence-generation loss**, thereby making global optimality possible.
 
-### 🧠 Mental Model: From "Talent-Show Judge" to "Personal Tailor"
+### From "Talent-Show Judge" to "Personal Tailor"
 
 > Think of cascaded recommendation as a talent show: thousands of contestants pass a first screen (retrieval), then judges score them one by one (ranking), and finally the director arranges the running order (re-ranking). Every step "shrinks the candidate pool." End-to-end generation is like a tailor who knows your taste — instead of listening to you list candidates, he directly **cuts a garment** (generates a sequence) from your measurements (context). Fewer intermediate steps, less distortion.
 
@@ -64,7 +63,7 @@ After 3 quantization layers, each video $m$ gets a coarse-to-fine semantic ident
 
 ![Hierarchical quantization of semantic IDs: from multimodal representations to discrete token sequences](../images/part8-onerec-semantic-id.svg)
 
-> **Analysis:** Semantic IDs are the bridge between the "generative model" and "discrete items." They compress a $O(|\mathcal{V}|)$ mega-vocabulary down to a controllable size, while letting semantically similar items share prefix tokens — which benefits both generation and the subsequent coarse-to-fine hierarchical decoding. The cost is that quantization is lossy, so codebooks need careful design.
+> Semantic IDs are the bridge between the "generative model" and "discrete items." They compress a $O(|\mathcal{V}|)$ mega-vocabulary down to a controllable size, while letting semantically similar items share prefix tokens — which benefits both generation and the subsequent coarse-to-fine hierarchical decoding. The cost is that quantization is lossy, so codebooks need careful design.
 
 ---
 
@@ -123,7 +122,7 @@ $$\pi_{\theta_{old}}'(o_i|u) = \max\left(\frac{\text{sg}(\pi_\theta(o_i|u))}{1+\
 
 ECPO's key improvement is **pre-clipping the policy ratio for negative-advantage samples**, avoiding the exploding gradients that arise in GRPO when the ratio for negative advantages grows arbitrarily large.
 
-> **Analysis:** V1 validated the feasibility of end-to-end generative recommendation on Kuaishou's production system. But scaling up the model exposed two bottlenecks: first, the Encoder-Decoder's **imbalanced compute allocation** — the overwhelming majority of compute goes to context encoding, while decoding the target tokens, which actually produce gradients, accounts for a tiny fraction; second, reward-model-based RL suffers from low sampling efficiency and reward-hacking risk. These gave birth to V2.
+> V1 validated the feasibility of end-to-end generative recommendation on Kuaishou's production system. But scaling up the model exposed two bottlenecks: first, the Encoder-Decoder's **imbalanced compute allocation** — the overwhelming majority of compute goes to context encoding, while decoding the target tokens, which actually produce gradients, accounts for a tiny fraction; second, reward-model-based RL suffers from low sampling efficiency and reward-hacking risk. These gave birth to V2.
 
 ---
 
@@ -194,13 +193,15 @@ GBPO has two advantages over traditional clipping: (1) **full sample utilization
 
 The interactive demo below gives you an intuitive feel for OneRec's end-to-end generative pipeline: from user-context encoding, to autoregressive semantic ID generation, to preference alignment and final list output. Click "Next" to observe each step.
 
-<iframe src="../viz/part8-pipeline.html?embed&vizId=part8-pipeline" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+With four choices at each of three levels, how many paths are possible? At most 64. Two items may still choose the same path, so check collisions even with spare capacity.
+
+<iframe title="Trace semantic ID generation in end-to-end recommendation" src="../viz/part8-pipeline.html?embed&vizId=part8-pipeline" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 Note the "Lazy decoding" step: the input has only 3 tokens (``[BOS]`` + the first two semantic IDs), and the context is accessed as static conditioning through cross-attention — this is exactly how V2 concentrates compute on target tokens and cuts cost by 94%.
 
 ---
 
-## ⚠️ Common Mistakes in 8.1
+## Common mistakes in 8.1
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -214,7 +215,7 @@ Note the "Lazy decoding" step: the input has only 3 tokens (``[BOS]`` + the firs
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -224,7 +225,7 @@ Note the "Lazy decoding" step: the input has only 3 tokens (``[BOS]`` + the firs
 | Scaling Law | $\hat L(N)=E+A/N^\alpha$ | Recommender models show predictable scaling gains for the first time |
 | GBPO | BCE gradient bounds the RL gradient | Breaks the reward-model ceiling, stably exploiting real feedback |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: How do the semantic IDs here differ from those in [2.3](./../part2-retrieval/two-tower.md)?**
 > A: The idea is the same (discretizing items into hierarchical tokens), but this chapter uses **RQ-Kmeans** to build codebooks by clustering directly on residuals, rather than an end-to-end-trained RQ-VAE; moreover, it explicitly incorporates collaborative contrastive learning, so the semantic IDs encode both content semantics and behavior patterns.
@@ -235,7 +236,7 @@ Note the "Lazy decoding" step: the input has only 3 tokens (``[BOS]`` + the firs
 **Q3: What makes real user feedback better than a reward model?**
 > A: The reward model is trained on old MCA data, so its performance ceiling is shackled by the old system; real exposure/duration/negative feedback is "ground truth," which GBPO leverages to break through the ceiling — with no separate reward model to maintain.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **8.2** (end-to-end generative search) transfers the same semantic ID + Enc-Dec approach to the cross-modal matching of "text query → products."
 - **8.3** (end-to-end generative advertising) additionally embeds auction mechanisms and economic constraints into generation.
@@ -246,16 +247,12 @@ Note the "Lazy decoding" step: the input has only 3 tokens (``[BOS]`` + the firs
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 8.1.1 — Semantic ID Encoding Space** 🟢 Easy
 
 A system has vocabulary size $N_t=4096$, and each item is encoded as $L_t=3$ semantic tokens. Questions: (a) How large is the total encoding space? (b) If the actual item count is 100 million, how many times larger is the encoding space than the item count? (c) Why is "encoding space far larger than item count" a good thing?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** The encoding space is the per-layer vocabulary size raised to the $L_t$-th power.
 
@@ -276,7 +273,7 @@ A system has vocabulary size $N_t=4096$, and each item is encoded as $L_t=3$ sem
 A one-dimensional representation $\tilde{M}=7.0$, layer-1 codebook centers $\{0, 4, 8\}$, layer-2 codebook centers $\{-2, 0, 2\}$ (on the residual). Find the two-layer semantic ID $(s^1, s^2)$ and the final reconstruction value.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** At each layer pick the nearest center; the residual passes to the next layer.
 
@@ -297,7 +294,7 @@ A one-dimensional representation $\tilde{M}=7.0$, layer-1 codebook centers $\{0,
 Encoder-Decoder (1:1) costs 296.36 GFLOPs with converged loss 3.28; Lazy Decoder-Only costs 18.89 GFLOPs with loss 3.27. If the training budget is fixed at $B$ GFLOPs, and the "effective gradient" per unit of compute is proportional to the target-token fraction, estimate how many times more samples the Lazy architecture can train under the same budget compared to the old architecture.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Assume the two produce similar effective gradients per unit of computation (the losses are nearly identical, indicating comparable learning efficiency per FLOP); then the number of samples processable under a fixed budget is inversely proportional to per-sample computation.
 
@@ -318,7 +315,7 @@ That is, under the same compute budget, the Lazy architecture can train roughly 
 Suppose an item's semantic ID has legal tokens $\{A, B\}$ at layer 3 (mapping to real items) and an illegal token $\{X\}$ (mapping to no item). After pre-training, $P(A)=0.45, P(B)=0.45, P(X)=0.10$. After applying RL on a negative-advantage item, the model squeezes probability mass onto the current best output $o^*=A$, making $P(A)=0.80, P(B)=0.15, P(X)=0.05$. What happens if no format reward is used? How does the format reward (legal advantage = 1, illegal discarded) mitigate this?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Analyze how the relative relationship between legal and illegal probabilities shifts.
 
@@ -338,7 +335,7 @@ Suppose an item's semantic ID has legal tokens $\{A, B\}$ at layer 3 (mapping to
 A short-video platform has 100 million daily active users and a typical "retrieval → ranking → re-ranking" cascade. Write roughly 180 words arguing: when introducing a OneRec-style end-to-end generative architecture, which stage should be piloted first? Which engineering problems must be solved first (refer to V1's two bottlenecks and V2's solutions)?
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Pilot generation first in "candidate generation/retrieval" or "re-ranking diversity," where risk is controllable. Engineering-wise, you must first solve: (1) building and maintaining semantic IDs (periodically re-running RQ-Kmeans); (2) compute allocation — going straight to Enc-Dec causes imbalance, so borrow V2's Lazy Decoder-Only to concentrate computation on target tokens; (3) aligning with online multi-objectives requires preference rewards (P-Score/SIR) plus a format reward against illegal sequences; (4) use real user feedback (GBPO) to break the reward-model ceiling.
 

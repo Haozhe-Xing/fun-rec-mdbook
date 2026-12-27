@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="482" viewBox="0 0 680 482" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-esmm-title svga-esmm-desc" font-family="Segoe UI, PingFang SC, Noto Sans SC, Microsoft YaHei, system-ui, sans-serif">
+  <title id="svga-esmm-title">ESMM 的全空间联合建模</title>
+  <desc id="svga-esmm-desc">全量曝光样本分两路进入 CTR 塔和 CVR 塔；pCTR 接受点击监督，pCTR 与 pCVR 的乘积在全量曝光上接受点击且转化的联合监督。</desc>
+  <defs>
+    <marker id="svga-esmm-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#2563EB"/></marker>
+    <marker id="svga-esmm-green-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#059669"/></marker>
+    <filter id="svga-esmm-shadow" x="-10%" y="-20%" width="120%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/></filter>
+  </defs>
+  <rect width="680" height="482" fill="#F8FAFC"/>
+  <text x="24" y="40" font-size="18" font-weight="700" fill="#1E293B">ESMM：把 CVR 学习拉回全量曝光空间</text>
+  <text x="24" y="61" font-size="12" fill="#475569">用概率链路连接 CTR 与 CVR，而不是只在已点击样本上训练 CVR。</text>
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0" filter="url(#svga-esmm-shadow)"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">点击且转化的概率为 pCTR × pCVR。若 pCTR 为零，乘积无法区分不同的 pCVR。</text>
+
+  <!-- ===== 全空间联合训练区 ===== -->
+  <rect x="24" y="136" width="632" height="282" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="160" font-size="13" font-weight="600" fill="#1E3A8A">全空间联合训练路径（曝光空间 → 双塔概率 → 两路监督）</text>
+
+  <!-- 曝光 -->
+  <rect x="40" y="248" width="124" height="80" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-esmm-shadow)"/>
+  <text x="102" y="278" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">全量曝光样本</text>
+  <text x="102" y="298" text-anchor="middle" font-size="12" fill="#475569">用户 · 物品 · 上下文</text>
+  <text x="102" y="318" text-anchor="middle" font-size="12" fill="#475569">点击 / 未点击都参与</text>
+
+  <!-- CTR 塔 -->
+  <rect x="210" y="196" width="130" height="74" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-esmm-shadow)"/>
+  <text x="275" y="226" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">CTR 塔</text>
+  <text x="275" y="248" text-anchor="middle" font-size="12" fill="#475569">pCTR = P(click)</text>
+
+  <!-- CVR 塔 -->
+  <rect x="210" y="308" width="130" height="74" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-esmm-shadow)"/>
+  <text x="275" y="338" text-anchor="middle" font-size="14" font-weight="600" fill="#065F46">CVR 塔</text>
+  <text x="275" y="360" text-anchor="middle" font-size="12" fill="#475569">pCVR = P(pay | click)</text>
+
+  <!-- 概率乘积 -->
+  <rect x="410" y="232" width="218" height="92" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5" filter="url(#svga-esmm-shadow)"/>
+  <text x="519" y="258" text-anchor="middle" font-size="14" font-weight="600" fill="#92400E">概率乘积</text>
+  <text x="519" y="282" text-anchor="middle" font-size="12" fill="#475569">pCTCVR = pCTR × pCVR</text>
+  <text x="519" y="302" text-anchor="middle" font-size="12" fill="#475569">全空间转化概率</text>
+
+  <!-- L_CTR -->
+  <rect x="430" y="150" width="180" height="34" rx="8" fill="#EDE9FE" stroke="#7C3AED"/>
+  <text x="520" y="172" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">L_CTR · 点击监督</text>
+
+  <!-- L_CTCVR -->
+  <rect x="430" y="352" width="180" height="34" rx="8" fill="#D1FAE5" stroke="#059669"/>
+  <text x="520" y="374" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">点击且转化监督</text>
+
+  <!-- 曝光 -> CTR / CVR（分叉） -->
+  <path d="M164 266 H187 V233 H206" fill="none" stroke="#2563EB" stroke-width="1.8"/>
+  <path d="M164 310 H187 V345 H206" fill="none" stroke="#059669" stroke-width="1.8"/>
+
+  <!-- CTR -> L_CTR（紫虚） / 乘积 -->
+  <path d="M340 210 V167 H426" fill="none" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <path d="M340 246 H380 V260 H406" fill="none" stroke="#2563EB" stroke-width="1.8"/>
+
+  <!-- CVR -> 乘积 -->
+  <path d="M340 345 H380 V296 H406" fill="none" stroke="#059669" stroke-width="1.8"/>
+
+  <!-- 乘积 -> L_CTCVR -->
+  <line x1="519" y1="324" x2="519" y2="348" stroke="#059669" stroke-width="1.8" marker-end="url(#svga-esmm-green-arrow)"/>
+
+  <text x="24" y="444" font-size="12" fill="#475569">直接训练 CVR：只看到点击样本，易产生样本选择偏差，且转化标签稀疏。</text>
+  <text x="24" y="466" font-size="12" fill="#64748B">ESMM：通过联合概率在曝光空间计算转化损失，扩大 CVR 可利用的监督范围。</text>
+</svg>

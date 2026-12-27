@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="450" viewBox="0 0 680 450" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-forecast-title svga-forecast-desc" font-family="Segoe UI, PingFang SC, Noto Sans SC, Microsoft YaHei, system-ui, sans-serif">
+  <title id="svga-forecast-title">广告流量预测的倒排索引流程</title>
+  <desc id="svga-forecast-desc">历史展示日志按用户和上下文标签聚合为供给节点，建立标签到供给节点的倒排索引。广告的定向条件作为查询，检索匹配供给后结合 eCPM 阈值直方图估计可获得展示量。</desc>
+  <defs>
+    <marker id="svga-forecast-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#2563EB"/></marker>
+    <marker id="svga-forecast-green-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#059669"/></marker>
+  </defs>
+  <rect width="680" height="450" fill="#F8FAFC"/>
+  <text x="24" y="39" font-size="18" font-weight="700" fill="#1E293B">流量预测：把未来可买流量变成一次检索查询</text>
+  <text x="24" y="60" font-size="12" fill="#475569">与广告检索相反：这里“文档”是供给标签组合，“查询”是广告的定向条件。</text>
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">关键结论：先用索引缩小标签组合，再用 eCPM 阈值和直方图折算可获得的展示量。</text>
+
+  <rect x="24" y="136" width="632" height="174" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="160" font-size="13" font-weight="600" fill="#1E3A8A">离线：把历史流量组织成可查询的供给库</text>
+  <rect x="44" y="186" width="128" height="76" rx="9" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="108" y="212" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">历史展示日志</text>
+  <text x="108" y="232" text-anchor="middle" font-size="12" fill="#475569">(u, c) 标签</text>
+  <text x="108" y="249" text-anchor="middle" font-size="12" fill="#475569">eCPM 价格</text>
+  <line x1="172" y1="224" x2="208" y2="224" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-forecast-arrow)"/>
+  <rect x="216" y="186" width="156" height="76" rx="9" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="294" y="212" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">供给节点聚合</text>
+  <text x="294" y="232" text-anchor="middle" font-size="12" fill="#475569">总量 sᵢ</text>
+  <text x="294" y="249" text-anchor="middle" font-size="12" fill="#475569">价格直方图 histᵢ</text>
+  <line x1="372" y1="224" x2="408" y2="224" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-forecast-arrow)"/>
+  <rect x="416" y="186" width="208" height="76" rx="9" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="520" y="212" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">标签倒排索引</text>
+  <text x="520" y="232" text-anchor="middle" font-size="12" fill="#475569">“一线城市” → {i₁, i₄, ...}</text>
+  <text x="520" y="249" text-anchor="middle" font-size="12" fill="#475569">正排表保存 sᵢ 与 histᵢ</text>
+
+  <rect x="24" y="328" width="632" height="82" rx="12" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="40" y="353" font-size="13" font-weight="600" fill="#065F46">在线：广告定向条件发起查询并估算可获得流量</text>
+  <rect x="52" y="366" width="160" height="28" rx="7" fill="#FFFFFF" stroke="#059669"/>
+  <text x="132" y="385" text-anchor="middle" font-size="12" fill="#065F46">定向：一线城市 + 体育</text>
+  <line x1="212" y1="380" x2="262" y2="380" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-forecast-arrow)"/>
+  <rect x="270" y="366" width="150" height="28" rx="7" fill="#FFFFFF" stroke="#7C3AED"/>
+  <text x="345" y="385" text-anchor="middle" font-size="12" fill="#5B21B6">匹配供给节点</text>
+  <line x1="420" y1="380" x2="470" y2="380" stroke="#059669" stroke-width="1.8" marker-end="url(#svga-forecast-green-arrow)"/>
+  <rect x="478" y="366" width="150" height="28" rx="7" fill="#FFFFFF" stroke="#059669"/>
+  <text x="553" y="385" text-anchor="middle" font-size="12" fill="#065F46">阈值下的预计展示量</text>
+  <text x="24" y="434" font-size="12" fill="#64748B">* 出价决定 eCPM 阈值；索引负责快速找到合规流量，直方图负责近似计数。</text>
+</svg>

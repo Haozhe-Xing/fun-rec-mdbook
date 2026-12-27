@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="438" viewBox="0 0 680 438" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-openrtb-title svga-openrtb-desc" font-family="Segoe UI, PingFang SC, Noto Sans SC, Microsoft YaHei, system-ui, sans-serif">
+  <title id="svga-openrtb-title">OpenRTB 询价与应答的消息边界</title>
+  <desc id="svga-openrtb-desc">ADX 向 DSP 广播询价消息，传递展示、上下文、设备、用户标识和底价；DSP 返回出价、创意引用与监测地址。素材不进入竞价响应，由媒体侧渲染以控制时延和数据暴露。</desc>
+  <defs>
+    <marker id="svga-openrtb-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#2563EB"/></marker>
+    <marker id="svga-openrtb-green-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#059669"/></marker>
+  </defs>
+  <rect width="680" height="438" fill="#F8FAFC"/>
+  <text x="24" y="39" font-size="18" font-weight="700" fill="#1E293B">OpenRTB：把一次竞价压缩成两类标准消息</text>
+  <text x="24" y="60" font-size="12" fill="#475569">请求给足出价所需信息；响应只传决策与引用，不传大体积素材。</text>
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">关键结论：信息充分性、隐私暴露与约 100ms 时延预算，决定了字段边界。</text>
+
+  <rect x="24" y="136" width="632" height="160" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="161" font-size="13" font-weight="600" fill="#1E3A8A">Bid Request：ADX 广播给多个 DSP</text>
+  <rect x="48" y="184" width="126" height="76" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="111" y="211" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">ADX</text>
+  <text x="111" y="232" text-anchor="middle" font-size="12" fill="#475569">一次展示机会</text>
+  <line x1="174" y1="222" x2="222" y2="222" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-openrtb-arrow)"/>
+  <rect x="230" y="178" width="204" height="90" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="332" y="203" text-anchor="middle" font-size="14" font-weight="600" fill="#5B21B6">询价 JSON</text>
+  <text x="332" y="225" text-anchor="middle" font-size="12" fill="#475569">广告位 + 页面 / App 上下文</text>
+  <text x="332" y="245" text-anchor="middle" font-size="12" fill="#475569">用户标识 + 设备 + 底价</text>
+  <line x1="434" y1="222" x2="482" y2="222" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-openrtb-arrow)"/>
+  <rect x="490" y="184" width="142" height="76" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="561" y="211" text-anchor="middle" font-size="14" font-weight="600" fill="#065F46">DSP</text>
+  <text x="561" y="232" text-anchor="middle" font-size="12" fill="#475569">识别用户并估值</text>
+
+  <rect x="24" y="314" width="632" height="88" rx="12" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="40" y="340" font-size="13" font-weight="600" fill="#065F46">Bid Response：DSP 返回给 ADX</text>
+  <rect x="50" y="353" width="170" height="32" rx="8" fill="#FFFFFF" stroke="#059669"/>
+  <text x="135" y="374" text-anchor="middle" font-size="12" fill="#065F46">出价 price</text>
+  <rect x="255" y="353" width="170" height="32" rx="8" fill="#FFFFFF" stroke="#059669"/>
+  <text x="340" y="374" text-anchor="middle" font-size="12" fill="#065F46">创意 ID / URL</text>
+  <rect x="460" y="353" width="170" height="32" rx="8" fill="#FFFFFF" stroke="#059669"/>
+  <text x="545" y="374" text-anchor="middle" font-size="12" fill="#065F46">监测打点 URL</text>
+  <text x="24" y="426" font-size="12" fill="#64748B">* 素材由 ADX / SSP 按广告位尺寸渲染，避免在竞价响应中传输大文件。</text>
+</svg>

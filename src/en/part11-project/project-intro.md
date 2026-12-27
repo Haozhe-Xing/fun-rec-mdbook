@@ -1,14 +1,13 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~18 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Project Introduction and Goals
 
-> 📝 **Before You Continue:** Finish the three-stage pipeline overview in [1.1](./project-intro.md) first. This chapter integrates the previously scattered **retrieval, ranking, and re-ranking** modules into a runnable system — the focus is not on new algorithms, but on making them work together.
+> [1.1 What Is a Recommender System](../part1-introduction/recommender-system-basics.md) separates retrieval, ranking and re-ranking. For each stage, ask what data it needs and where that data comes from.
 
-Many learners share a very real frustration: they can follow the models in papers and even get the code running, but when asked "how would you deploy a recommender in a real setting?" they have no idea where to start. The gap comes from the distance between **offline experimentation and online serving** — papers answer "is the model good?" but not "how does the system run?"
+You give a film 8 out of 10. The next request can already exclude that film. The model weights will change only after training and publishing a new release. These two updates run on different clocks.
 
 After reading this chapter, you will be able to:
 
@@ -29,13 +28,13 @@ The preceding chapters introduced the core modules of a recommender — retrieva
 - How are models deployed? Where do features live? How do retrieval and ranking **cooperate**?
 - A brand-new user with no history opens the app for the first time — what should the system **recommend**?
 
-No single paper answers these questions; you have to think at the **system level**. This chapter walks you through building a complete movie recommender from scratch: users browse, search, and rate in the browser, backed by a full engineering chain of offline training + online inference + containerized deployment.
+[11.3](./offline-pipeline.md) and [11.4](./online-pipeline.md) use two film vectors to demonstrate the handoff. Run the small lab locally before following the full application.
 
 ![FunRec movie recommender: users browse, search, rate, and see personalized recommendations in the browser](../images/part11-system-overview.svg)
 
-> 💡 **Key Insight:** The hard part of engineering practice is not any single algorithm — it is turning discrete modules into a **system that runs in concert**. Papers give you the parts; this chapter gives you the assembly drawing.
+> The hard part of engineering practice is not any single algorithm — it is turning discrete modules into a **system that runs in concert**. Papers give you the parts; this chapter gives you the assembly drawing.
 
-### 🧠 Mental Model: LEGO Parts vs. a Finished Ship
+### LEGO Parts vs. a Finished Ship
 
 > Reading the algorithm chapters is like collecting LEGO parts — each piece is exquisitely made. But users don't want parts; they want a ship that actually floats and sails. This Part is the process of assembling the parts into a ship — and keeping it afloat for real.
 
@@ -58,7 +57,7 @@ Many readers meet recommender systems through competitions or papers — setting
 
 The offline system produces at leisure: it processes the full historical data, trains models, and computes embeddings, outputting model files and embedding indexes. The online system serves in real time: it receives requests, invokes models, and assembles results, returning within a few hundred milliseconds. The two are decoupled through the **storage layer** (Redis, shared files).
 
-> **Analysis:** This decoupling is the pivotal engineering trade-off — offline can chase quality with more complex algorithms and larger data volumes; online only loads the artifacts and focuses on low-latency serving. Understand this boundary, and you understand half of industrial recommender systems.
+> This decoupling is the pivotal engineering trade-off — offline can chase quality with more complex algorithms and larger data volumes; online only loads the artifacts and focuses on low-latency serving. Understand this boundary, and you understand half of industrial recommender systems.
 
 ---
 
@@ -111,7 +110,7 @@ Every part ships with complete code. You can read and build along, or get the pr
 
 ---
 
-## ⚠️ Common Mistakes in 11.1
+## Common mistakes in 11.1
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -124,7 +123,7 @@ Every part ships with complete code. You can read and build along, or get the pr
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -133,7 +132,7 @@ Every part ships with complete code. You can read and build along, or get the pr
 | Technology stack | FastAPI + Vue + PG + Redis + ES + Compose | Close to industry, reproducible with one command |
 | Learning path | Architecture → offline → online → frontend → deployment | Macro to micro, offline to online |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Does this project use generative models, or traditional discriminative ones?**
 > A: The mainline here is a "discriminative three-stage funnel" (YoutubeDNN retrieval + DeepFM ranking + diversity re-ranking) — the classic industrial architecture. It serves as the **engineering baseline** for the generative recommendation concepts in the later chapters: understanding it is what lets you appreciate what the generative architectures of Chapters 8–10 aim to replace.
@@ -144,20 +143,16 @@ Every part ships with complete code. You can read and build along, or get the pr
 **Q3: Is MovieLens-1M big enough?**
 > A: Enough for teaching and demonstrating the architecture. It runs the full pipeline on a single machine yet contains realistic sparse interactions. Production would use bigger catalogs, but the module boundaries stay the same.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **1.1 (three-stage pipeline)** is the theoretical source of this project's architecture — the funnel structure lands directly here.
-- **2.3 (two-tower / YoutubeDNN)** and **3.x (DeepFM ranking)** provide the algorithmic basis for this project's retrieval and ranking models.
+- [2.3 Two towers](../part2-retrieval/two-tower.md) covers retrieval. [3.2 Feature crossing](../part3-ranking/feature-crossing.md) explains DeepFM scoring.
 - **11.2** immediately unfolds the system architecture, turning this section's technology choices into components and data flows.
 - **8.2 (end-to-end generation)** shows the "generative alternative" to this project's architecture, as an advanced contrast.
 
 ---
 
 ## Practice Problems
-
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
 
 **Problem 11.1.1 — Offline or Online?** 🟢 Easy
 
@@ -166,7 +161,7 @@ Decide whether each description below belongs to the **offline system** or the *
 - (ii) A user opens the homepage and receives a personalized recommendation list within 200 ms.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Answer:** (i) Offline system — batch processing, no latency constraint, produces embeddings for the online side to consume. (ii) Online system — real-time request, sub-second latency, serves real users.
 
@@ -183,7 +178,7 @@ Decide whether each description below belongs to the **offline system** or the *
 Match each requirement to a component of this project: (a) storing user rating records; (b) caching a user's real-time behavior sequence; (c) fuzzy search over movie titles; (d) starting five services with one command.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Answer:** (a) PostgreSQL; (b) Redis; (c) Elasticsearch; (d) Docker Compose.
 
@@ -200,7 +195,7 @@ Match each requirement to a component of this project: (a) storing user rating r
 A product manager says: "Our retrieval model is accurate — there's no need to handle cold start separately; vector retrieval will recommend just fine." Point out the problem with this claim, and describe how this project deals with it.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Answer:** Vector retrieval encodes the user vector from historical behavior; a new user has none, so the user vector cannot be built meaningfully and retrieval degrades or fails outright. This project sets up a dedicated cold-start flow: a three-tier strategy of UCB exploration + preference genres set by the user + popular fallback, transitioning to the normal pipeline once behavior accumulates.
 
@@ -217,7 +212,7 @@ A product manager says: "Our retrieval model is accurate — there's no need to 
 If you had to build a movie recommender that "recommends and deploys" with the fewest components, list the core components you would keep (paring down from PG/Redis/ES/FastAPI/Vue/Compose), and justify your choices (within 150 words).
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Minimal set: PostgreSQL (stores data and profiles), FastAPI (retrieval + ranking service), Vue (presentation), Docker Compose (orchestration). Redis and ES can be deferred in the minimal version — features can be read straight from PG (at a latency cost), and search can be replaced by PG fuzzy matching (at a retrieval-quality cost). The essence is closing the loop: request → retrieval → ranking → response.
 

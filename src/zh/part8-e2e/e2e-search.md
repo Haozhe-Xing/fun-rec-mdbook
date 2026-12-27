@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~45 min read</span>
-  <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate-Advanced</span>
+  <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">约 45 分钟</span>
+  <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">中级-Advanced</span>
 </div>
 
 # 端到端生成式搜索
 
-> 📝 **Before You Continue:** 建议先读 [8.1](./e2e-recommendation.md) 的语义 ID 与 Encoder-Decoder 思路——本节把同一套生成式哲学迁移到「文本查询 → 商品结果」的跨模态匹配，但业务约束更尖锐。
+> 建议先读 [8.1](./e2e-recommendation.md) 的语义 ID 与 Encoder-Decoder 思路——本节把同一套生成式哲学迁移到「文本查询 → 商品结果」的跨模态匹配，但业务约束更尖锐。
 
 [8.1](./e2e-recommendation.md) 的 OneRec 输入与输出都是 **封闭词表** 的物品 ID。电商搜索则截然不同：用户用 **明确的文本查询** 表达意图，系统需在强相关性约束下从海量商品库返回精准匹配。这种「文本查询 → 商品结果」涉及 **开放词表** （任意查询）与 **封闭词表** （有限商品库）的混合，以及查询理解、语义匹配、个性化排序等多层次任务。
 
@@ -30,7 +29,7 @@
 2. **商品信息充斥噪声与冗余。** 商家在标题堆砌大量关键词（「2024新款韩版修身显瘦长袖连衣裙女学生小个子甜美气质裙子百搭」），传统文本编码器被冗余淹没，难识别核心属性。
 3. **语义层次与商品独特性的平衡。** 既要理解类目层次（服装→女装→连衣裙→韩版连衣裙）做粗粒度匹配，又要保留每件商品的独特属性（款式/品牌/价格），否则所有「韩版连衣裙」会被映射到相同表示。
 
-> 💡 **Key Insight:** 搜索的端到端难点，本质是在「生成」与「强约束」之间走钢丝——生成的自由度高，但相关性是不可逾越的底线。这正是 OneSearch 在奖励系统中把相关性权重放大 10 倍的原因。
+> 搜索的端到端难点，本质是在「生成」与「强约束」之间走钢丝——生成的自由度高，但相关性是不可逾越的底线。这正是 OneSearch 在奖励系统中把相关性权重放大 10 倍的原因。
 
 ---
 
@@ -85,7 +84,7 @@ $$\text{Score}(q) = \frac{1}{|q|^\alpha} \sum_{t=1}^{|q|} \log P(q_t | q_{<t}, \
 
 $$\mathcal{L}_{\text{pair-wise}} = -\mathbb{E} \left[ \log \sigma \left( rw_{\Delta} \cdot \max(0, \hat{r}_\theta(x_u, q_w) - \hat{r}_\theta(x_u, q_l) - \delta) \right) + \alpha \log \pi_\theta(q_w | x_u) \right]$$
 
-> **Analysis:** OneSug 把查询补全从 MCA 变为端到端生成式。PRE 解决短前缀歧义，六级反馈构建的奖励系统精准建模偏好差异。统一框架不仅简化架构，更能全局优化、避免前序瓶颈。代价是 Beam Search 与 RWR 对齐需额外推理开销，须控制在 100ms 内。
+> OneSug 把查询补全从 MCA 变为端到端生成式。PRE 解决短前缀歧义，六级反馈构建的奖励系统精准建模偏好差异。统一框架不仅简化架构，更能全局优化、避免前序瓶颈。代价是 Beam Search 与 RWR 对齐需额外推理开销，须控制在 100ms 内。
 
 ---
 
@@ -165,13 +164,13 @@ $$r(q, i) = 2\lambda \cdot \frac{Ctr \cdot Cvr}{Ctr + Cvr}, \quad rw_\Delta = \f
 
 **混合排序框架。** 基于奖励模型做 **List-wise DPO** ：采样 512 候选，对排序发生变化的样本训练，损失结合 DPO 与 SFT 目标，既学偏好排序又保持生成能力。上线后持续用真实交互（Level 1-3 正、Level 4-6 负）做近实时在线学习。
 
-> **Analysis:** OneSearch 用 KHQE 的「3+2」语义 ID 优雅平衡了语义层次与商品独特性；Mu-Seq 三视角建模兼顾相关性与个性化；PARS 把相关性作为硬约束（×10）嵌入奖励。整条链路从 MCA 的多阶段变为单一生成模型，但代价是训练数据工程（对齐、滑动窗口、多阶段 SFT）与推理时 Beam Search 的延迟控制。
+> OneSearch 用 KHQE 的「3+2」语义 ID 优雅平衡了语义层次与商品独特性；Mu-Seq 三视角建模兼顾相关性与个性化；PARS 把相关性作为硬约束（×10）嵌入奖励。整条链路从 MCA 的多阶段变为单一生成模型，但代价是训练数据工程（对齐、滑动窗口、多阶段 SFT）与推理时 Beam Search 的延迟控制。
 
 ---
 
-## ⚠️ Common Mistakes in 8.2
+## 8.2 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 把搜索当推荐优化 | 「搜红色连衣裙也推蓝色款」 | 搜索强相关性不可妥协 | 先满足相关性再个性化（奖励×10） |
 | 2 | 忽视前缀语义歧义 | OneSug 直接编码 1 字前缀 | 短前缀无明确意图信号 | 用 PRE 模块检索共现查询增强 |
@@ -183,9 +182,9 @@ $$r(q, i) = 2\lambda \cdot \frac{Ctr \cdot Cvr}{Ctr + Cvr}, \quad rw_\Delta = \f
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | OneSug | 条件文本生成 + PRE 前缀增强 + RWR 六级反馈 | 查询补全从 MCA 变端到端生成 |
 | KHQE | 3 层 RQ-Kmeans（语义）+ 2 层 OPQ（独特） | 数亿商品压缩到可控语义 ID |
@@ -193,18 +192,18 @@ $$r(q, i) = 2\lambda \cdot \frac{Ctr \cdot Cvr}{Ctr + Cvr}, \quad rw_\Delta = \f
 | PARS | 多阶段 SFT + 自适应奖励 + 相关性×10 | 先保相关性，再优化偏好 |
 | Beam Search | 约束/非约束两种，SID 池过滤非法 | 生成真实商品、控延迟 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: OneSug 为何不引入商品交互特征？**
-> A: 查询补全发生在用户输入阶段，此时还没有商品曝光行为。引入商品特征既无数据支撑，也会让前缀表示被无关信号污染。它只用前缀、历史查询与静态画像。
+> 答　查询补全发生在用户输入阶段，此时还没有商品曝光行为。引入商品特征既无数据支撑，也会让前缀表示被无关信号污染。它只用前缀、历史查询与静态画像。
 
 **Q2: 为什么 KHQE 前 3 层用 RQ-Kmeans、后 2 层用 OPQ，而不是全部 RQ？**
-> A: 前 3 层要表达「服装→女装→连衣裙」的渐进类目层次，RQ 的残差传递天然契合；后 2 层要编码残差中的独特属性，OPQ 的子向量独立量化更适配。全 OPQ 会丢失层次语义性。
+> 答　前 3 层要表达「服装→女装→连衣裙」的渐进类目层次，RQ 的残差传递天然契合；后 2 层要编码残差中的独特属性，OPQ 的子向量独立量化更适配。全 OPQ 会丢失层次语义性。
 
 **Q3: PARS 把相关性权重放大 10 倍，会不会伤害个性化？**
-> A: 恰恰是保护个性化——它先保证「不返回不相关商品」，再在相关集合内用 CTR/CVR 等优化个性化。这避免了推荐系统常见的「相关性漂移」。
+> 答　恰恰是保护个性化——它先保证「不返回不相关商品」，再在相关集合内用 CTR/CVR 等优化个性化。这避免了推荐系统常见的「相关性漂移」。
 
-### 🔗 前后关联
+### 前后关联
 
 - **8.1** （端到端生成式推荐）的语义 ID 与 Enc-Dec 是本节的方法基础，OneSug/OneSearch 是其跨模态延伸。
 - **8.3** （端到端生成式广告）在生成式中再叠加竞价机制与经济学约束。
@@ -213,27 +212,23 @@ $$r(q, i) = 2\lambda \cdot \frac{Ctr \cdot Cvr}{Ctr + Cvr}, \quad rw_\Delta = \f
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 8.2.1 — PRE 增强计算** 🟢 Easy
+**练习 8.2.1 — PRE 增强计算** 基础
 
 前缀嵌入 $\boldsymbol{e}_p=(0.2, 0.6)$，相关查询平均嵌入 $\bar{\boldsymbol{e}}_q^c=(0.4, 0.2)$。PRE 模块权重 $w=0.5$，求增强后 $\boldsymbol{e}_p^*$。若 $w=0.9$ 会有什么趋势？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 加权平均。
+**思路** 加权平均。
 
 $$\boldsymbol{e}_p^* = (1-0.5)\cdot(0.2,0.6) + 0.5\cdot(0.4,0.2) = 0.5\cdot(0.2,0.6)+0.5\cdot(0.4,0.2)$$
 $$= (0.1, 0.3) + (0.2, 0.1) = (0.3, 0.4)$$
 
 若 $w=0.9$：$\boldsymbol{e}_p^* = 0.1\cdot(0.2,0.6)+0.9\cdot(0.4,0.2)=(0.02,0.06)+(0.36,0.18)=(0.38,0.24)$，前缀自身信号被大幅稀释，过度依赖共现查询——正是文中 $w>0.7$ 引入噪声、性能下降的原因。
 
-**Key points:**
+**要点**
 - $w=0.5$ 是经验最优平衡点。
 - 过大 $w$ 让前缀「变成别人」，丢失用户真实输入信号。
 
@@ -241,19 +236,19 @@ $$= (0.1, 0.3) + (0.2, 0.1) = (0.3, 0.4)$$
 
 ---
 
-**Problem 8.2.2 — KHQE 编码空间** 🟢 Easy
+**练习 8.2.2 — KHQE 编码空间** 基础
 
 某商品经 KHQE 得 SID $[L1=2341, L2=567, L3=89, OPQ1=142, OPQ2=201]$，各层码本大小分别为 4096 / 1024 / 512 / 256 / 256。问：(a) 总词表唯一 Token 数约多少？(b) 该编码如何同时体现「语义层次」与「商品独特性」？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 词表唯一 Token 数为各层码本之和（不同层码字独立编号）。
+**思路** 词表唯一 Token 数为各层码本之和（不同层码字独立编号）。
 
 - (a) $4096+1024+512+256+256 = 6144 \approx 6000$ 个唯一 Token。
 - (b) 前 3 层 RQ-Kmeans：L1=2341（服装）、L2=567（女装-裙装）、L3=89（连衣裙-韩版）体现由粗到细的类目层次；后 2 层 OPQ 编码残差中的独特属性（款式/品牌/价格），使两件同「韩版连衣裙」也能被区分。
 
-**Key points:**
+**要点**
 - 总词表远小于数亿原子 ID，Softmax 可行。
 - 「层次 + 独特」是 KHQE 设计的核心张力平衡。
 
@@ -261,14 +256,14 @@ $$= (0.1, 0.3) + (0.2, 0.1) = (0.3, 0.4)$$
 
 ---
 
-**Problem 8.2.3 — 行为序列 User ID 构造** 🟡 Medium
+**练习 8.2.3 — 行为序列 User ID 构造** 进阶
 
 用户短期点击商品的语义 ID 为 $sid_1=100, sid_2=200, sid_3=300$（按时间从早到晚），权重 $\lambda_i \propto \exp(\sqrt{i})$。求归一化权重 $\lambda_1,\lambda_2,\lambda_3$（保留 3 位小数），并说明为何用 $\sqrt{i}$ 而非线性 $i$。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 计算 $\exp(\sqrt{i})$ 再归一化。
+**思路** 计算 $\exp(\sqrt{i})$ 再归一化。
 
 $\sqrt{1}=1,\; \sqrt{2}\approx1.414,\; \sqrt{3}\approx1.732$
 $e^1=2.718,\; e^{1.414}\approx4.113,\; e^{1.732}\approx5.652$
@@ -277,7 +272,7 @@ $\lambda_1=2.718/12.483\approx0.218,\; \lambda_2=4.113/12.483\approx0.329,\; \la
 
 越近行为权重越高（0.218 < 0.329 < 0.453）。用 $\sqrt{i}$ 而非线性 $i$：线性衰减（如 $\propto i$）会让最近行为权重爆炸式主导、早期行为几乎归零；$\sqrt{i}$ 是「温和递增」，既体现时序远近，又保留较早行为的贡献，避免过激遗忘长期兴趣。
 
-**Key points:**
+**要点**
 - 权重反映时间远近但不激进。
 - 这是用「软衰减」平衡短期意图与长期偏好。
 
@@ -285,20 +280,20 @@ $\lambda_1=2.718/12.483\approx0.218,\; \lambda_2=4.113/12.483\approx0.329,\; \la
 
 ---
 
-**Problem 8.2.4 — 约束 Beam Search 的非法过滤** 🔴 Hard
+**练习 8.2.4 — 约束 Beam Search 的非法过滤** 挑战
 
 OneSearch 解码生成 5 层 SID，约束搜索要求每层 Token 必须来自有效 SID 池（真实商品集合）。假设第 1 层候选 Token 共 4096 个，其中有效 SID 池在第 1 层只覆盖 2000 个；Beam 宽度 $K=32$。对比「约束搜索」与「非约束搜索」在 (a) 生成合法性、(b) 单步候选数上的差异，并说明为何约束搜索能降延迟。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 分析搜索空间与后处理。
+**思路** 分析搜索空间与后处理。
 
 - (a) 约束搜索：每层只在有效池（第 1 层 2000 个、逐层收窄）内解码，生成序列必对应真实商品，无「幻觉 SID」；非约束搜索：允许任意 Token 组合，可能生成不映射真实商品的非法 SID，需在后处理过滤。
 - (b) 单步候选：约束搜索第 1 步最多 2000 候选（且后续层随树收窄更小）；非约束搜索每步固定 4096 候选。约束搜索实际搜索空间 $\le |\mathcal{X}_{\text{valid}}|$，远小于 $W^5$。
 - 延迟：约束搜索在解码早期就剔除非法分支，避免非约束生成大量无效候选后再过滤；结合 Trie 前缀树（见 8.3 的 GPR），可将搜索空间从 $W^C$ 缩到有效商品数，显著降低每步计算。
 
-**Key points:**
+**要点**
 - 约束搜索 = 把「合法性」做成解码时的硬 mask。
 - 这是生成式检索落地的关键工程技巧。
 
@@ -306,12 +301,12 @@ OneSearch 解码生成 5 层 SID，约束搜索要求每层 Token 必须来自�
 
 ---
 
-**🏆 Challenge: 设计搜索端到端落地论证**
+**挑战题 · 设计搜索端到端落地论证**
 
 某电商搜索当前 MCA 在「红色连衣裙」查询下常返回蓝色款（相关性漂移）。请写约 160 字，说明引入 OneSearch 类端到端生成式架构时：(1) 应优先改哪一环节；(2) KHQE 与 PARS 中哪两个设计能直接缓解该问题；(3) 需警惕什么新风险？
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
 (1) 优先替换「查询理解 + 召回 + 精排」为统一 Enc-Dec 生成，消除意图在阶段间损失。(2) KHQE 的分层语义 ID 让「红色连衣裙」与「蓝色连衣裙」在 L3 层即区分；PARS 把离线相关性分数 $S_{Rel}$ 权重放大 10 倍，强制先满足相关性。(3) 新风险：Beam Search 延迟、训练数据工程复杂（多阶段 SFT、滑动窗口）、以及生成式检索的不可解释性带来的bad case 定位困难。
 

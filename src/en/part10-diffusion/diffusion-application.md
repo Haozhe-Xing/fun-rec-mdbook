@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~34 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Feature Augmentation and Diversity Optimization
 
-> 📝 **Before You Continue:** Finish [10.1](./diffusion-basics.md) and [10.2](./diffusion-augmentation.md) first — this section's AsymDiffRec and DMSG take the denoising capability beyond "augmenting data" into "augmenting features" and "optimizing outputs."
+> Finish [10.1](./diffusion-basics.md) and [10.2](./diffusion-augmentation.md) first — this section's AsymDiffRec and DMSG take the denoising capability beyond "augmenting data" into "augmenting features" and "optimizing outputs."
 
 [10.2](./diffusion-augmentation.md) used diffusion to generate pseudo-interactions, easing data sparsity and cold start. This section explores the practical value of diffusion from two other angles: **feature augmentation** and **diversity optimization**.
 
@@ -26,9 +25,9 @@ After reading this section, you will be able to:
 
 Existing diffusion recommenders (such as DiffRec) follow the standard CV recipe: symmetric forward/reverse processes, both using Gaussian noise. But recommendation input features are mostly **discrete** (user ID, gender, item category); adding continuous Gaussian noise to latent representations of discrete features produces noised representations that do not correspond to any real sample — robustness to Gaussian noise ≠ robustness to the real noise in recommendation. Moreover, the symmetric process may make the model over-attend to noise reconstruction while neglecting personalization information.
 
-> 💡 **Key Insight:** Copying diffusion wholesale into recommendation causes a mismatch. Both methods in this section **reshape the diffusion process for real recommendation pain points** — rather than naively applying the image paradigm. This is the general wisdom for bringing diffusion to recommendation.
+> Copying diffusion wholesale into recommendation causes a mismatch. Both methods in this section **reshape the diffusion process for real recommendation pain points** — rather than naively applying the image paradigm. This is the general wisdom for bringing diffusion to recommendation.
 
-### 🧠 Mental Model: Missing Puzzle Pieces vs a Blurry Photo
+### Missing Puzzle Pieces vs a Blurry Photo
 
 > Standard diffusion is like adding fog (Gaussian noise) to a "clear photo" — just remove the fog. But missing features in recommendation are more like **a puzzle missing a few pieces** — not blur, but structural gaps. AsymDiffRec's discrete dropout simulates exactly those "missing pieces," which is closer to reality than adding fog.
 
@@ -103,11 +102,11 @@ DMSG has a natural advantage in diversity, rooted in its random sampling mechani
 - **Item popularity distribution** — unlike deterministic retrieval such as BM25, which biases toward high-frequency items, random sampling in the continuous latent space gives low-popularity but semantically relevant items a chance of being selected.
 - **Freshness of generated results** — the same prompt yields different slates on each generation, with comparable quality (BERTScore stable around 0.8) and plenty of new items each time. Users repeatedly requesting the same topic still get different lists, aiding content discovery and retention.
 
-> **Analysis:** AsymDiffRec and DMSG share a common core — **reshaping the diffusion process** for real recommendation needs instead of applying the image paradigm. The former's asymmetric design solves missing features; the latter's random sampling solves diversity. Both are validated online. Still, diffusion remains some distance from directly replacing discriminative online serving: the latency of multi-step denoising and the supporting infrastructure required for end-to-end generation (e.g., semantic IDs) remain practical constraints on large-scale deployment. The complementarity of diffusion with Transformers, and its fusion with RL / multimodality, remain open directions.
+> AsymDiffRec and DMSG share a common core — **reshaping the diffusion process** for real recommendation needs instead of applying the image paradigm. The former's asymmetric design solves missing features; the latter's random sampling solves diversity. Both are validated online. Still, diffusion remains some distance from directly replacing discriminative online serving: the latency of multi-step denoising and the supporting infrastructure required for end-to-end generation (e.g., semantic IDs) remain practical constraints on large-scale deployment. The complementarity of diffusion with Transformers, and its fusion with RL / multimodality, remain open directions.
 
 ---
 
-## ⚠️ Common Mistakes in 10.3
+## Common mistakes in 10.3
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -120,7 +119,7 @@ DMSG has a natural advantage in diversity, rooted in its random sampling mechani
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -130,7 +129,7 @@ DMSG has a natural advantage in diversity, rooted in its random sampling mechani
 | Source of diversity | Random sampling → long-tail / freshness | Breaks the homogenization of deterministic retrieval |
 | Applicability boundary | Latency / supporting infrastructure constrain large-scale deployment | Diffusion is a tool, not an end-to-end replacement |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Why does AsymDiffRec use discrete dropout instead of Gaussian noise?**
 > A: Recommendation features are discrete; Gaussian-noised representations don't correspond to any real sample. Online feature missingness is a "structural gap," and dropout simulates exactly this real missingness — denoising is then completion.
@@ -141,7 +140,7 @@ DMSG has a natural advantage in diversity, rooted in its random sampling mechani
 **Q3: Can diffusion directly replace discriminative ranking?**
 > A: Not yet — multi-step iterative denoising brings latency, and end-to-end generative recommendation requires supporting infrastructure such as semantic IDs. The methods in this part are augmentation tools for data / features / diversity, complementary to Transformers.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **10.1** (basics) AsymDiffRec's asymmetry and DMSG's v-pred and DDIM all build on 10.1's mechanisms.
 - **10.2** (data augmentation) belongs to the same "diffusion as a generative tool" through-line, moving from data → features / outputs.
@@ -151,10 +150,6 @@ DMSG has a natural advantage in diversity, rooted in its random sampling mechani
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying yourself.
-
----
-
 **Problem 10.3.1 — Judging the Asymmetric Design** 🟢 Easy
 
 Determine whether each description below belongs to AsymDiffRec's "forward" or "reverse" space:
@@ -163,7 +158,7 @@ Determine whether each description below belongs to AsymDiffRec's "forward" or "
 - (c) The step embedding s marking which features are missing
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Check against the asymmetric design.
 
@@ -184,7 +179,7 @@ Determine whether each description below belongs to AsymDiffRec's "forward" or "
 After removing $\mathcal{L}_{\text{aux}}$, AsymDiffRec's AUC even falls below baseline. Explain why.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Analyze from the personalization perspective.
 
@@ -203,7 +198,7 @@ With only the reconstruction loss $\mathcal{L}_{\text{recon}}$, the denoised rep
 Given $\alpha_t=\sqrt{\bar{\alpha}_t}=0.8,\ \sigma_t=\sqrt{1-\bar{\alpha}_t}=0.6$ and a predicted $\hat{\boldsymbol{v}}_\theta$, write the formulas recovering $\hat{\boldsymbol{x}}_0$ and $\hat{\boldsymbol{\epsilon}}$ from $\hat{\boldsymbol{v}}_\theta$, and explain the source of v-pred's stability compared to ε-pred.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Apply the v-pred recovery formulas.
 
@@ -226,7 +221,7 @@ $$\hat{\boldsymbol{\epsilon}} = \sigma_t \boldsymbol{x}_t + \alpha_t \hat{\bolds
 You are designing DMSG-style slate generation for a music app. Write down: ① the inputs and outputs of each of the three components (encoding / condition / diffusion); ② why v-prediction and DDIM are used; ③ how to verify the "diversity" improvement (two metrics).
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Apply the DMSG design.
 
@@ -250,7 +245,7 @@ You are designing DMSG-style slate generation for a music app. Write down: ① t
 This part notes that diffusion "remains some distance from directly replacing discriminative online serving." In 200 words or fewer, list **two** practical factors constraining large-scale diffusion deployment in recommendation, and propose the fusion direction you find most promising (connecting to the generative through-line of 5.3 / 9.x).
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Constraints: ① the latency cost of multi-step iterative denoising (even DDIM is higher than single-step discriminative models); ② the supporting infrastructure for end-to-end generative recommendation — semantic IDs / quantization — is not yet widespread. Fusion direction: diffusion's denoising generation + Transformer sequence modeling (e.g., DreamRec's conditional diffusion) + reinforcement-learning alignment (echoing GRPO in 9.2), forming a "generation-augmented + controllably aligned" hybrid architecture; or combine with the semantic indexing of 9.x so that diffusion denoises in the semantic ID space.
 </details>

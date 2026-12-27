@@ -30,7 +30,7 @@
   <line x1="240" y1="100" x2="300" y2="100" stroke="#4A6CF7" stroke-width="2" marker-end="url(#ar)"/>
   <line x1="500" y1="100" x2="560" y2="100" stroke="#4A6CF7" stroke-width="2" marker-end="url(#ar)"/>
   <rect x="40" y="170" width="720" height="70" rx="8" fill="#e8ecff" stroke="#4A6CF7" stroke-width="2" filter="url(#sh)"/>
-  <text x="400" y="205" text-anchor="middle" font-family="Arial" font-size="13" font-weight="bold" fill="#1e293b">Snake Merge：A→B→C→C→B→A… 轮流取候选 · 去重 · 保证各路代表进排序</text>
+  <text x="400" y="205" text-anchor="middle" font-family="Arial" font-size="13" font-weight="bold" fill="#1e293b">Snake Merge：A→B→C→C→B→A… 轮流取候选 · 去重 · 不保证每路都入选</text>
   <line x1="400" y1="240" x2="400" y2="270" stroke="#4A6CF7" stroke-width="2" marker-end="url(#ar)"/>
   <rect x="250" y="280" width="300" height="36" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="2" filter="url(#sh)"/>
   <text x="400" y="298" text-anchor="middle" font-family="Arial" font-size="12" font-weight="bold" fill="#10b981">融合候选 → 排序阶段</text>

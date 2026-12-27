@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~45 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Foundations of Generative Architectures
 
-> 📝 **Before You Continue:** You should first read the "unified Transformer" claim in [6.1](./gr-paradigm.md), plus the intuition about inner products and vector spaces in [2.3](./../part2-retrieval/two-tower.md). This chapter does not dig into mathematical derivations; it emphasizes **intuitive understanding** of architectures and **adaptation to recommendation scenarios**.
+> You should first read the "unified Transformer" claim in [6.1](./gr-paradigm.md), plus the intuition about inner products and vector spaces in [2.3](./../part2-retrieval/two-tower.md). This chapter does not dig into mathematical derivations; it emphasizes **intuitive understanding** of architectures and **adaptation to recommendation scenarios**.
 
 With the core ideas of generative recommendation in place, we now build the technical foundation that supports it — the **Generative Architecture**. Generative recommendation models recommendation as a sequence generation task, and producing high-quality sequences requires a strong model architecture behind it.
 
@@ -65,11 +64,11 @@ $$\boldsymbol{Z}=\boldsymbol{A}\boldsymbol{V}$$
 
 A concrete example: with user history `[item1, item2, item3]`, when predicting `item4`, the Query matches the Keys of the three items; if the attention weights are `[0.1, 0.3, 0.6]`, the output is `0.1·V1 + 0.3·V2 + 0.6·V3` — the model extracts information from history adaptively rather than treating all history equally.
 
-### 🧠 Mental Model: Multi-Head Attention as a "Panel of Experts"
+### Multi-Head Attention as a "Panel of Experts"
 
 > A single attention head can learn only one "attention pattern." But user behavior is driven by multiple factors — sometimes price, sometimes brand, sometimes function. **Multi-Head Attention** computes $h$ independent Q/K/V groups in parallel; each head acts like an "expert": the 1st head might focus on "same brand" (bought an iPhone, recommend AirPods), the 2nd on "same category" (bought a phone case, recommend a screen protector), the 3rd on "recent behavior." Parallel experts let the model understand the sequence from multiple angles.
 
-> **Analysis:** Why not use one big single head? With $h=8$ heads of dimension 64, the total parameter count equals a single head of dimension 512, but multi-head lets each head learn an independent subspace and avoids mixing information — more expressive. The cost is that compute grows linearly with $h$.
+> Why not use one big single head? With $h=8$ heads of dimension 64, the total parameter count equals a single head of dimension 512, but multi-head lets each head learn an independent subspace and avoids mixing information — more expressive. The cost is that compute grows linearly with $h$.
 
 ---
 
@@ -135,7 +134,15 @@ The **strength of Decoder-Only** lies in **simplicity and uniformity**: ① **hi
 
 Its **weaknesses** are the **unidirectional constraint** (causal attention cannot see the future, sacrificing some modeling power in offline training loss) and **context length pressure** (no independent Encoder to compress; long behavior sequences enter whole as context). Recent work explores **hybrid architectures** (e.g., OneRec's Lazy Decoder sharing Encoder KV, or Decoder-Only plus bidirectional pretraining objectives) to get the best of both.
 
-> **Analysis:** No architecture is absolutely better. Task dimension: explicit separation of "understanding/generation" or heterogeneous modalities → Encoder-Decoder; tasks expressible as "sequence continuation" → Decoder-Only. Scale dimension: enough data to support large-scale pretraining → Decoder-Only scales better; small data and small models (<1B) → Encoder-Decoder trains more stably. Deployment dimension: under extreme latency, Decoder-Only may actually be more efficient thanks to end-to-end optimizations like KV Cache and speculative decoding.
+### Inside a decoder-only block
+
+A sequence position starts with an item or semantic ID embedding plus the position and time features used by the model. Where can information move between positions?
+
+![Causal attention mixes visible positions. A position-wise feed-forward network follows. Each sublayer has a separate residual path.](../images/part6-transformer-decoder-block.svg)
+
+At position three, the attention layer can combine information from positions one through three. Its mask hides position four. The feed-forward network then transforms the vector at position three independently, using the same parameters as at the other positions. Trace each dashed line back to the input of its own sublayer. After the final block, the prediction head reads the last available position to score the next item or semantic ID.
+
+> No architecture is absolutely better. Task dimension: explicit separation of "understanding/generation" or heterogeneous modalities → Encoder-Decoder; tasks expressible as "sequence continuation" → Decoder-Only. Scale dimension: enough data to support large-scale pretraining → Decoder-Only scales better; small data and small models (<1B) → Encoder-Decoder trains more stably. Deployment dimension: under extreme latency, Decoder-Only may actually be more efficient thanks to end-to-end optimizations like KV Cache and speculative decoding.
 
 ---
 
@@ -168,11 +175,11 @@ By operating space, there are two families: **data-space diffusion** (DDPM, dire
 
 Diffusion applications in recommendation include: **feature augmentation and representation learning** (denoising in latent space to generate robust embeddings and mitigate sparsity), **sequence generation** (denoising an entire sequence in parallel, unconstrained by strict order), **multimodal fusion**, and **collaborative filtering and graph-structure modeling** (diffusing over latent representations of the interaction graph). The challenge is that **multi-step iterative sampling brings inference latency**; industrial deployment needs sampling acceleration and model distillation to balance quality and real-time performance.
 
-> 💡 **Key Insight:** Diffusion and Transformer are **complements, not rivals** — many advanced Diffusion models (e.g., DiT) use Transformer directly as the denoising backbone. Generative recommendation can flexibly combine the two mechanisms per scenario: Transformer for causal dependencies and parallel Scaling, Diffusion for inherent diversity support and globally parallel generation.
+> Diffusion and Transformer are **complements, not rivals** — many advanced Diffusion models (e.g., DiT) use Transformer directly as the denoising backbone. Generative recommendation can flexibly combine the two mechanisms per scenario: Transformer for causal dependencies and parallel Scaling, Diffusion for inherent diversity support and globally parallel generation.
 
 ---
 
-## ⚠️ Common Mistakes in 6.2
+## Common mistakes in 6.2
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -186,7 +193,7 @@ Diffusion applications in recommendation include: **feature augmentation and rep
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -197,7 +204,7 @@ Diffusion applications in recommendation include: **feature augmentation and rep
 | Causal mask | Lower-triangular $-\infty$; training stays parallel | Guarantees both autoregressive consistency and efficiency |
 | Diffusion | Forward noising / reverse denoising; latent space mainstream | Parallel generation, diversity, complementary to Transformer |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Why is time encoding more important in recommendation than in NLP?**
 > A: "Position" in NLP is mostly syntactic order; recommendation behavior also carries real time intervals (from seconds to months), and the same order may reflect dense or long-term interest — timestamps/intervals must be explicitly encoded.
@@ -208,7 +215,7 @@ Diffusion applications in recommendation include: **feature augmentation and rep
 **Q3: How does the causal mask achieve "parallel training, serial generation"?**
 > A: During training, one forward pass computes losses at all positions, but the mask lets each position see only legal history; during generation, decoding strictly proceeds step by step at $t=1,2,\dots$.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **6.1** (paradigm foundations) proposed the "unified Transformer" claim; this chapter supplies its mechanistic details.
 - **6.3** (LLM Foundations) goes deeper into Decoder-Only pretraining/fine-tuning/alignment, echoing this section's architecture choice.
@@ -219,16 +226,12 @@ Diffusion applications in recommendation include: **feature augmentation and rep
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 6.2.1 — Computing Attention Weights** 🟢 Easy
 
 User history `[item1, item2, item3]`. When predicting `item4`, the scaled softmax of the Query–Key inner products gives weights `[0.2, 0.3, 0.5]`, with Values `V1=[1,0]`, `V2=[0,1]`, `V3=[1,1]`. Compute the aggregated output $\boldsymbol{Z}$.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Weighted sum of the Values.
 
@@ -244,12 +247,12 @@ $$\boldsymbol{Z}=0.2[1,0]+0.3[0,1]+0.5[1,1]=[0.2,0]+[0,0.3]+[0.5,0.5]=[0.7,0.8]$
 
 **Problem 6.2.2 — Role of the Scaling Factor** 🟢 Easy
 
-Let $d_k=64$; a Query–Key inner product is 16. Which softmax is "sharper" — without scaling, or after dividing by $\sqrt{64}=8$? Explain the consequence.
+For $d_k=64$, two positions have scores $[16,0]$. Compute the first attention weight before and after dividing by $\sqrt{64}=8$. What if both scores are 16?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
-**Answer:** Without scaling the input is 16; after scaling it is $16/8=2$. The larger the softmax input, the sharper the distribution (approaching one-hot). Without scaling, attention would lock onto almost a single position, gradients vanish, and training struggles. After scaling, the distribution is smoother and learning is easier.
+**Answer.** The first weight is $1/(1+e^{s_2-s_1})$. As the gap falls from 16 to 2, the weight falls from 0.99999989 to 0.8808. Equal scores always split the mass evenly. Adding a constant to every score preserves all gaps. With independent unit-variance products across dimensions, the dot product has variance $d_k$. Scaling brings that variance to 1 and reduces the risk of softmax saturation.
 
 **Key points:**
 - $\sqrt{d_k}$ controls inner-product variance and prevents numerical blow-up at large dimensions.
@@ -264,7 +267,7 @@ Let $d_k=64$; a Query–Key inner product is 16. Which softmax is "sharper" — 
 A team is building a retrieval-style generative recommender with "input = user multimodal features (behavior sequence + profile + context), output = item Semantic ID sequence." Explain whether Encoder-Decoder or Decoder-Only is the better fit and why, and state one precondition under which switching to Decoder-Only would make sense.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Answer:** Lean toward **Encoder-Decoder**: the input (multimodal) and output (ID sequence) are **modality-heterogeneous**; two towers naturally decouple "understanding the user" from "generating recommendations," and cross-attention lets the Decoder dynamically query user history. A precondition for switching to Decoder-Only: if the task can be restated as "sequence continuation" (concatenating multimodal features and history into one unified sequence and predicting subsequent items), and you pursue higher MFU, LLM-ecosystem reuse, and have enough data to support large-scale pretraining, then Decoder-Only becomes preferable.
 
@@ -281,7 +284,7 @@ A team is building a retrieval-style generative recommender with "input = user m
 For a sequence of length 4, write out the causal mask matrix $M$ (lower triangle 0, upper triangle $-\infty$). Also explain how the model learns to predict $i_2,i_3,i_4$ simultaneously in "one forward pass" during training.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Answer:**
 
@@ -309,7 +312,7 @@ During training, feed the full sequence $[i_1,i_2,i_3,i_4]$; the causal mask mak
 A short-video app must generate 10 recommendations within "milliseconds" while balancing quality and diversity. In about 150 words, explain: should you adopt pure Diffusion or pure Transformer? Can they be combined? Also give two engineering techniques for compressing Diffusion inference latency.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Pure Diffusion is unsuitable (multi-step iterative sampling has high latency), and neither is pure Transformer if strong diversity is required. They can be combined: use a Decoder-Only Transformer as the main generator with Diffusion for candidate augmentation/diversity completion; or DiT-style, with Transformer as the denoising backbone. Latency-compression techniques: sampling acceleration (few-step sampling/distillation), model distillation collapsing multi-step denoising into one step, plus KV Cache and speculative decoding to accelerate autoregression.
 

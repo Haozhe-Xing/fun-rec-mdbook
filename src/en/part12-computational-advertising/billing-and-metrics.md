@@ -1,12 +1,11 @@
 <div style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~40 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Billing Models and Core Metrics
 
-> 📝 **Before You Continue:** Please read 12.1 (the advertising ecosystem panorama) first, to understand the division of roles among advertisers, media, and platforms along the transaction chain. The CTR modeling in 12.2.4 of this chapter carries the same lineage as the ranking models of Part 3 — if you have already read the CTR models in 3.x, you can treat this chapter as their "economic restatement" in the advertising setting.
+> Please read 12.1 (the advertising ecosystem panorama) first, to understand the division of roles among advertisers, media, and platforms along the transaction chain. The CTR modeling in 12.2.4 of this chapter carries the same lineage as the ranking models of Part 3 — if you have already read the CTR models in 3.x, you can treat this chapter as their "economic restatement" in the advertising setting.
 
 You type "running shoes" into a search box, and the first result on the page is an ad — why does it deserve that spot? How much does the platform expect to earn from that single impression? Behind these questions lies no mystical algorithmic black box; the answer is written in two things: the **Billing Model**, which determines who pays at which step, and **Metrics**, which determine the yardstick the system uses to compare candidate ads.
 
@@ -35,11 +34,11 @@ Now stand on the side of the **media / Supply Side**. What the media cares about
 
 Clearly, the two sides perceive "ad inventory usage" differently, so a game is inevitable — one misconception to guard against is that media interests and advertiser interests are locked in a **correlated game**, not aligned. The eventual outcome of this game is that ad measurement evolved into two major categories. **Direct Response advertising**: the supply side computes ad volume from ad performance; this model originally served advertiser interests — early on it could indeed hurt the supply side, because when ad creatives were poor, click-through rates stayed low even with heavy exposure allocation. As technology advanced, however, this problem was overcome: by analyzing data such as ad click-through rates, the system automatically lowers the delivery share of these "low-profit" ads or demands higher bids from advertisers. **Brand Awareness advertising**: billed by impressions, which is more straightforward for the supply side and better suited to ad demand with no direct conversion goal (such as new-product awareness).
 
-### 🧠 Mental Model: Three Ways to Collect Rent from a Shop Front
+### Three Ways to Collect Rent from a Shop Front
 
 > Think of the media as a landlord. CPT is "leasing the whole building": the tenant pays fixed rent; whether business thrives or dies is no business of the landlord's, and all risk sits with the tenant. CPC is "charging per store visitor": the landlord must attract foot traffic likely to walk in, while the tenant pays for every person who enters. CPS is the "pure-commission clerk": a cut only when something sells, nothing when it doesn't — all risk falls on the platform doing the hawking. Every move along the billing-model spectrum is, in essence, a redistribution of risk between landlord and tenant.
 
-> **Analysis:** The choice of billing model is not a purely technical decision; it depends on both parties' data capabilities and their control over the conversion funnel. CPA/CPS-style settlement only becomes truly viable when the platform has sufficient control over the full "impression-to-purchase" funnel and the advertisers (sellers) share roughly the same service workflow — Taobao's advertising platform, for example. The less controllable the funnel, the more the billing unit must shrink back toward the impression end.
+> The choice of billing model is not a purely technical decision; it depends on both parties' data capabilities and their control over the conversion funnel. CPA/CPS-style settlement only becomes truly viable when the platform has sufficient control over the full "impression-to-purchase" funnel and the advertisers (sellers) share roughly the same service workflow — Taobao's advertising platform, for example. The less controllable the funnel, the more the billing unit must shrink back toward the impression end.
 
 ---
 
@@ -73,7 +72,7 @@ As shown, the left end of the spectrum presses risk onto the advertiser's should
 | CPA | Per action | Platform | Platform | Ecosystems with standardized service workflows (e.g., Taobao) |
 | CPS | Per sale | Platform | Platform | Affiliate networks, rebate sites |
 
-> 💡 **Key Insight:** Economics has a saying, "price fluctuates around value", and a good pricing mechanism should let price approach value as closely as possible. But advertisers and supply sides are naturally misaligned in how they perceive "value", so static pricing never closes the deal — and the market's answer is to let the market price itself. Auctioning is the pricing method both sides can currently accept; its core questions are how to get more demand-side participants into the auction and how to offer finer-grained bidding — exactly the subject of 12.3.
+> Economics has a saying, "price fluctuates around value", and a good pricing mechanism should let price approach value as closely as possible. But advertisers and supply sides are naturally misaligned in how they perceive "value", so static pricing never closes the deal — and the market's answer is to let the market price itself. Auctioning is the pricing method both sides can currently accept; its core questions are how to get more demand-side participants into the auction and how to offer finer-grained bidding — exactly the subject of 12.3.
 
 ---
 
@@ -93,6 +92,10 @@ $$\text{CVR} = \frac{\text{Orders}}{\text{Clicks}}$$
 
 $$\text{ROI} = \frac{\text{Order Value}}{\text{Spend}}$$
 
+![Impressions lead to clicks and conversions. Spend and revenue give the corresponding acquisition cost and return.](../images/part12-metrics-funnel.svg)
+
+Take 10,000 impressions, 200 clicks and 10 orders. CTR is 2% and post-click CVR is 5%. With 100 units of spend and 300 of order revenue, CPA is 10 and ROAS is 3. This chapter uses the same revenue-to-spend convention for ROI. Changing the refund policy or attribution window can change those last two ratios even if the click count stays fixed.
+
 These three metrics stack on one another: CTR is the platform's "supply-side metric" — it determines traffic quality; CVR connects clicks to conversions, characterizing the quality of demand; and ROI is what the advertiser ultimately votes with — advertisers whose ROI stays below 1 (or the industry-acceptable threshold) vote with their feet and pull their budgets.
 
 Here is the problem: when a CPC-billed ad and a CPM-billed ad compete in the same auction, how does the platform compare them? The answer is **eCPM (effective CPM)** — the expected revenue per thousand impressions, which converts every billing model onto the same ruler:
@@ -106,7 +109,7 @@ The platform's ranking logic then falls out naturally: **for each impression opp
 
 As shown, eCPM is the "common currency" of the ad market: wherever a candidate comes from, it must first be exchanged into eCPM before it can compete on the same stage. This also explains why 12.2.0 called the billing model a constitution — the shape of the eCPM formula is entirely determined by the billing model, and whether pCTR is accurate (12.2.4) directly determines whether this ruler measures true.
 
-### 🧠 Mental Model: The Airport Currency Exchange
+### The Airport Currency Exchange
 
 > Imagine a duty-free shop that accepts dollars, euros, and yen at once. The cashier does not compare the three currencies directly; everything is first converted into dollars at the exchange rate before being priced. eCPM is the exchange counter of ad trading: CPC's "dollars", CPM's "euros", and CPA's "yen" are all converted into "expected revenue per thousand impressions". Get the exchange rate (pCTR, bid) wrong and the price tag is distorted — which is exactly the weight the next section's CTR estimation carries.
 
@@ -128,7 +131,7 @@ As shown, contract ① (an automotive brand, targeting males 25–40) can match 
 
 **Traffic forecasting** is itself an interesting problem: it can be viewed as an **inverted retrieval problem**, where the ad $a$ is the query and the $(u,c)$ space is what gets retrieved. The difficulty lies in the sheer size of the joint $(u,c)$ space, which forces $u$ and $c$ to be handled separately — the exact flip side of the forward direction, "retrieving ads with user requests".
 
-> **Analysis:** The division of labor between online allocation and auctions (12.3) can be understood as follows: contracts sell coarse targeting granularity (by audience packages and channels), auctions sell fine granularity (down to a single impression, a single bid); contracts sell certainty (guaranteed volume, compensation), auctions sell uncertainty (highest bidder wins). GD's weaknesses are that its audience targeting categories lack fine detail, and in contract sales brand advertisers impose **exclusivity requirements** on exposure (e.g., competitor exclusion), which further tightens the freedom of allocation. When both traffic supply and demand in a market are dense enough, coarse-grained contracts gradually give way to fine-grained auctions — this is the economic driver behind advertising's shift from impression-volume contracts to RTB.
+> The division of labor between online allocation and auctions (12.3) can be understood as follows: contracts sell coarse targeting granularity (by audience packages and channels), auctions sell fine granularity (down to a single impression, a single bid); contracts sell certainty (guaranteed volume, compensation), auctions sell uncertainty (highest bidder wins). GD's weaknesses are that its audience targeting categories lack fine detail, and in contract sales brand advertisers impose **exclusivity requirements** on exposure (e.g., competitor exclusion), which further tightens the freedom of allocation. When both traffic supply and demand in a market are dense enough, coarse-grained contracts gradually give way to fine-grained auctions — this is the economic driver behind advertising's shift from impression-volume contracts to RTB.
 
 ---
 
@@ -154,13 +157,13 @@ However good the features and however new the model, one cold fact remains: the 
 - **UCB (Upper Confidence Bound)**: compute an upper confidence bound on the expected reward for every candidate and pick the arm with the highest UCB; the more often an arm is selected, the closer its UCB gets to the true expected reward — naturally balancing "try more of the untried" with "use more of the well-performing".
 - **Contextual Bandit**: for each impression, make decisions on the arm's **feature vector** instead of the arm itself, achieving dimensionality reduction — no need to estimate separately for every specific ad; generalize in feature space instead, neatly echoing the hierarchical idea of back-off.
 
-> **Analysis:** The suitability of the three E&E strategies in advertising: ε-greedy works as a fallback strategy or in the early cold-start stage; UCB pays off clearly when the candidate set is small, but with huge candidate counts both the bound computation and the storage become burdens; Contextual Bandit sidesteps candidate explosion through feature-based dimensionality reduction and is the mainstream form of exploration modules in modern ad systems. The shared principle: exploration traffic must be spent where it counts — prioritize the long-tail combinations whose accurate estimation would lift expected revenue the most.
+> The suitability of the three E&E strategies in advertising: ε-greedy works as a fallback strategy or in the early cold-start stage; UCB pays off clearly when the candidate set is small, but with huge candidate counts both the bound computation and the storage become burdens; Contextual Bandit sidesteps candidate explosion through feature-based dimensionality reduction and is the mainstream form of exploration modules in modern ad systems. The shared principle: exploration traffic must be spent where it counts — prioritize the long-tail combinations whose accurate estimation would lift expected revenue the most.
 
 At this point, the decision chain of an ad request is complete: candidate ads enter ranking through targeted retrieval, the pCTR model outputs click probabilities, they are multiplied by bids and converted into eCPM, sorted descending, and impressions allocated from the top down. But note — **eCPM ranking is only the entry ticket: it decides who takes the stage; what actually decides "how much the platform collects" is the auction mechanism**. The same eCPM winner, paying under the GSP (Generalized Second Price) mechanism, may pay a price far from its own bid. Who should pay how much, why truthful bidding may (or may not) be the optimal strategy, and how VCG prices via "externalities" — these questions belong to the territory of mechanism design, which we unfold in 12.3.
 
 ---
 
-## ⚠️ Common Mistakes in 12.2
+## Common mistakes in 12.2
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -175,7 +178,7 @@ At this point, the decision chain of an ad request is complete: candidate ads en
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -186,7 +189,7 @@ At this point, the decision chain of an ad request is complete: candidate ads en
 | GD and online allocation | Guaranteed volume with compensation for shortfall, volume before quality, CPM settlement; Ad→(Context,User) bipartite graph solved via duality | The technical core of contract advertising, the coarse-grained counterpart to fine-grained auctions |
 | CTR estimation | Regression, not ranking (absolute accuracy required); cold start via creative→advertiser hierarchical back-off; dynamic features vs. online learning; E&E to accumulate long-tail statistics | The accuracy of eCPM ranking depends entirely on pCTR calibration |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Under CPC billing, how does the platform manage the risk it bears?**
 > A: The platform knows click-through rates better (Google, for example) and manages the uncertainty of "will this impression be clicked" through CTR estimation: lowering the delivery share of low-pCTR ads or demanding higher bids. This is exactly why CPC is called the compromise point of risk — the advertiser judges the click's value and bids, while the platform estimates the CTR and shoulders traffic quality.
@@ -197,7 +200,7 @@ At this point, the decision chain of an ad request is complete: candidate ads en
 **Q3: What is the essential difference between contract ads and auction ads?**
 > A: Three points. Transaction mode: contracts are negotiated-ahead guaranteed sales, auctions are real-time trades. Billing: contracts settle on CPM impression volume, volume before quality; auctions bill by performance such as CPC/CPA. Targeting granularity: contracts sell coarse-grained audience packages/channels with brand exclusivity demands, while auctions can go as fine as a single impression. The denser the market's supply and demand, the more it favors fine-grained auctions.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - The division of roles among advertisers, media, and platform in **12.1** (the advertising ecosystem panorama) is the premise of this chapter's risk-allocation analysis.
 - **12.3** (auction mechanisms) picks up where this chapter ends: eCPM ranking decides who takes the stage, while GSP/VCG and other mechanisms decide how much is collected.
@@ -208,10 +211,6 @@ At this point, the decision chain of an ad request is complete: candidate ads en
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 12.2.1 — Metric Conversion** 🟢 Easy
 
 An e-commerce advertiser spends 600 yuan in one day, gaining 150,000 impressions, 3,000 clicks, and 120 orders totaling 3,600 yuan. Compute CPM, CPC, CTR, CVR, and ROI.
@@ -220,7 +219,7 @@ An e-commerce advertiser spends 600 yuan in one day, gaining 150,000 impressions
 **Sample Output:** `CPM = 4 yuan, CPC = 0.2 yuan, CTR = 2%, CVR = 4%, ROI = 6`
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Apply the formulas of the five metrics directly.
 
@@ -229,7 +228,7 @@ $$\text{CPM}=\frac{600}{150000}\times 1000 = 4 \text{ yuan} \quad \text{CPC}=\fr
 $$\text{CTR}=\frac{3000}{150000}=2\% \quad \text{CVR}=\frac{120}{3000}=4\% \quad \text{ROI}=\frac{3600}{600}=6$$
 
 **Key points:**
-- CPM and CPC convert into each other via $\text{CPM} = \text{CTR}\times\text{CPC}\times 1000$; plugging in $2\%\times0.2\times1000=4$ verifies the consistency.
+- Use the decimal CTR for the same traffic. At 0.2 yuan per click with $1000\times0.02=20$ clicks per thousand impressions, $\mathrm{CPM}=1000\times\mathrm{CTR}\times\mathrm{CPC}=4$ yuan per thousand. With zero clicks, cost per click is undefined.
 - ROI = 6 means every 1 yuan of ad spend brings 6 yuan of order value — the core basis on which advertisers renew their budgets.
 
 </details>
@@ -241,7 +240,7 @@ $$\text{CTR}=\frac{3000}{150000}=2\% \quad \text{CVR}=\frac{120}{3000}=4\% \quad
 A single request to an ad slot receives three CPC-billed candidates: Ad A bids 1.5 yuan with pCTR 2%; Ad B bids 6.0 yuan with pCTR 0.5%; Ad C bids 3.0 yuan with pCTR 1.2%. Compute each eCPM and give the display order. If a CPM-billed Ad D also bids 40 yuan directly (per thousand impressions), where should it rank?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Under CPC billing use $\text{eCPM}=\text{pCTR}\times\text{bid}\times1000$; under CPM billing the eCPM is the bid itself.
 
@@ -265,7 +264,7 @@ Sorted descending: **D (40) > C (36) > A (30) = B (30)**. A and B tie on eCPM; b
 Models A and B have exactly the same AUC on the same ad slot (identical relative order among candidates), but Model A systematically underestimates the pCTR of every ad by half (predicting 1% when the true CTR is 2%). In a CPC-billed environment with competing CPM ads, what impact does this have on ranking and platform revenue?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** eCPM = pCTR × bid × 1000; underestimating pCTR by half is equivalent to halving every CPC ad's eCPM.
 
@@ -284,7 +283,7 @@ On ranking: the eCPMs of CPC ads shift down across the board; quality CPC ads th
 An E&E module uses UCB to manage exploration over two candidate ads. So far there have been $N=200$ total requests: Ad A has been selected 100 times with an average CTR of 0.10; Ad B has been selected 10 times with an average CTR of 0.08. Compute both UCBs by $\text{UCB}_i = \bar{r}_i + \sqrt{2\ln N / n_i}$ ($\ln 200 \approx 5.30$), decide which one to show next, and explain why the one with the lower average CTR can win.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Compute the confidence radius $\sqrt{2\ln N / n_i}$ for each, then add the mean.
 
@@ -306,7 +305,7 @@ The next impression goes to **Ad B**. B's average CTR is lower, but it has only 
 A CPC-billed ad slot has three candidates: Ad A bids 3.0 yuan with pCTR 2%; Ad B bids 4.0 yuan with pCTR 1%; Ad C bids 2.0 yuan with pCTR 2.5%. (a) Compute the eCPMs and give the ranking. (b) Under the GSP (Generalized Second Price) mechanism, the winner pays by "converting the next-ranked ad's eCPM into its own billing basis", i.e., the paid CPC = next eCPM ÷ winner's pCTR ÷ 1000; find the winner's actual cost per click. (c) Verify that this price does not exceed the winner's bid (individual rationality), and state where GSP's full game-theoretic properties are developed in 12.3.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 (a) A: $2\%\times3\times1000=60$; B: $1\%\times4\times1000=40$; C: $2.5\%\times2\times1000=50$. Ranking: A > C > B.
 

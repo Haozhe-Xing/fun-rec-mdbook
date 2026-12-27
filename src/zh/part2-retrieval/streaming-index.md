@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~30 min read</span>
-  <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
+  <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">约 30 分钟</span>
+  <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">中级</span>
 </div>
 
 # 流式索引召回
 
-> 📝 **Before You Continue:** 建议先读完 [2.3](./two-tower.md) 的双塔与 [2.4](./sequence-recall.md) 的多兴趣。本章跳出「模型内部把历史压成向量」的思路，改用**索引结构**本身保留全量兴趣并实时更新。
+> 建议先读完 [2.3](./two-tower.md) 的双塔与 [2.4](./sequence-recall.md) 的多兴趣。本章跳出「模型内部把历史压成向量」的思路，改用**索引结构**本身保留全量兴趣并实时更新。
 
 前面四节都在回答「如何把用户/物品编码成更好的向量」。但有个被忽视的问题： **模型在线学习时倾向于拟合最近样本，长期、长尾兴趣会被逐渐遗忘** ；而传统向量索引需定期重建，无法跟上热点快速更迭的内容平台。
 
@@ -50,7 +49,7 @@ $$L = \sum_p \sum_{\boldsymbol{A}\in\{\boldsymbol{x},\boldsymbol{e}^1_{\hat{j}},
 
 聚类中心用 **指数移动平均（EMA）** 更新（用所属物品 Embedding 加权平均），平滑适应分布变化。由于同时用长期行为序列，近期与早期物品被同等对待——**时间无偏** ，不会过度偏向近期样本。
 
-### 🧠 Mental Model: 给兴趣做「投票箱」
+### 给兴趣做「投票箱」
 
 > 把每个聚类想成一个投票箱，用户的历史行为就是往对应箱子投的票。只要用户曾经对这类内容有过行为，箱子里的票数就非零——永远不会被「遗忘」。Trinity 只是数每个箱子的票数，按票数高低决定唤醒哪些兴趣。模型压成单向量则像把所有票揉成一团，稀有票被淹没。
 
@@ -68,7 +67,7 @@ Trinity 据此设计三个互补召回器：
 
 MIND 等多向量法也捕捉多元兴趣，但有缺陷：不同头可能重复检索热门内容（效率随头数降）、语义不明难调控、难扩展长尾/长期。Trinity 把物品 **排他性** 分配到聚类，增加兴趣主题只带来线性开销；每个聚类语义明确（教育/旅游/科技），且直方图 **天然不忘**——只要历史有相关行为，对应计数非零。
 
-> **Analysis:** Trinity 用统计直方图显式保留全量兴趣，根治兴趣遗忘、语义可解释、易调控；代价是需维护两级聚类中心与 EMA 更新，索引构建比单向量双塔更复杂。它是「索引外组织」路线的代表。
+> Trinity 用统计直方图显式保留全量兴趣，根治兴趣遗忘、语义可解释、易调控；代价是需维护两级聚类中心与 EMA 更新，索引构建比单向量双塔更复杂。它是「索引外组织」路线的代表。
 
 ---
 
@@ -112,15 +111,15 @@ $$L_{ind} = \sum_o -\log \frac{\exp(\boldsymbol{u}_o^T \boldsymbol{e}_o)}{\sum_r
 
 $$\text{score} = \boldsymbol{u}^T\cdot Q(\boldsymbol{v}_{emb}) + v_{bias}$$
 
-$v_{bias}$ 是全局受欢迎度偏置，$Q(\boldsymbol{v}_{emb})$ 承担个性化匹配。聚类保持「按语义分组」不被热门拉偏，聚类内用 $v_{bias}$ 初排。用 **最大堆 K 路归并排序** ：先由 $\boldsymbol{u}^T Q(\boldsymbol{v}_{emb})$ 做聚类级排序，再由 $v_{bias}$ 做聚类内排序，保证每聚类都有机会贡献候选。
+同一簇内的个性化分数 $\boldsymbol u^T Q(v)$ 相同，先按流行度偏置 $v_{bias}$ 从高到低排好。**最大堆归并**把各非空簇的首项按两项之和放入堆中。每取走堆顶，就从同一簇补入下一项，直到得到 K 个不同物品或堆空。
 
-> **Analysis:** Streaming VQ 让索引实时适应分布、可修复、均衡，且服务用归并排序保证候选多样性；代价是需参数服务器实时写映射 + EMA 维护，工程链路比静态索引重。它与 Trinity 互补：Trinity 管「兴趣不遗忘」，Streaming VQ 管「索引不过时」。
+> 若甲簇得分为 9、8，乙簇为 7，取前两名都来自甲。Streaming VQ 能更新索引，代价是实时写入映射和维护 EMA。Trinity 的直方图则保留历史兴趣。
 
 ---
 
-## ⚠️ Common Mistakes in 2.5
+## 2.5 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 以为双塔能记住长尾 | 「双塔单向量覆盖所有兴趣」 | 固定容量压缩，长尾被挤出 | 用直方图(Trinity)显式保留 |
 | 2 | 用 L_sim 约束 VQ | Streaming VQ 仍加相似损失 | 阻碍聚类归属动态变化 | 用 L_aux 替代 L_sim |
@@ -132,25 +131,25 @@ $v_{bias}$ 是全局受欢迎度偏置，$Q(\boldsymbol{v}_{emb})$ 承担个性�
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | 兴趣遗忘 | 在线学习遗忘稀疏长尾兴趣 | 引出索引外组织的动机 |
 | Trinity 直方图 | 行为→聚类计数直方图→三召回器 | 显式保留全量兴趣，永不遗忘 |
 | Streaming VQ | L_aux 替代 L_sim + EMA 实时更新 | 索引实时适应、可修复 |
-| 归并排序 | score=uᵀQ(v)+v_bias，K 路归并 | 保证候选多样性与均衡 |
+| 堆归并 | 个性化分数 + 流行度偏置 | 各路参与比较，入选取决于总分 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: Trinity 和 MIND 都在解决「多元兴趣」，根本区别？**
-> A: MIND 是**模型内**用多个兴趣向量（在线学习易遗忘稀疏兴趣）；Trinity 是**索引外**用统计直方图显式保留每聚类计数，天然不忘且语义可解释、易调控。
+> 答　MIND 是**模型内**用多个兴趣向量（在线学习易遗忘稀疏兴趣）；Trinity 是**索引外**用统计直方图显式保留每聚类计数，天然不忘且语义可解释、易调控。
 
 **Q2: 为什么 Streaming VQ 要用 L_aux 而不是 L_sim？**
-> A: L_sim 把物品锁在「离当前中心近」的旧归属里，阻碍聚类随数据漂移而动态变化；L_aux 让物品向量先独立更新，再由 L_ind 调中心，实现「物品优先」的自适应。
+> 答　L_sim 把物品锁在「离当前中心近」的旧归属里，阻碍聚类随数据漂移而动态变化；L_aux 让物品向量先独立更新，再由 L_ind 调中心，实现「物品优先」的自适应。
 
 **Q3: 归并排序在服务阶段有什么用？**
-> A: 它把 score 拆成「聚类级个性化 + 聚类内流行度」，用 K 路归并让每个聚类都有机会贡献候选，避免热门聚类垄断，保证召回多样性。
+> 每个非空簇的首项参与比较。若要求每路至少一项，先按约定优先级给重复物品确定唯一归属，再留出配额。空路退还配额。若 K 小于仍有候选的路数，须说明优先保留哪些路。
 
 ### 前后关联
 
@@ -160,27 +159,23 @@ $v_{bias}$ 是全局受欢迎度偏置，$Q(\boldsymbol{v}_{emb})$ 承担个性�
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 2.5.1 — 直方图读图** 🟢 Easy
+**练习 2.5.1 — 直方图读图** 基础
 
 Trinity 把用户行为序列转为主聚类直方图，降序排列为 $[50,20,20,4,2,0,0,0]$，对应聚类索引 $[10,33,100,91,62,21,5,83]$。请指出主要兴趣、多元兴趣、探索性兴趣分别对应哪些聚类。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 按计数分层。
+**思路** 按计数分层。
 
 - 主要兴趣：计数最高（50）→ 聚类 **10**。
 - 多元兴趣：次高且需被唤醒（20,20）→ 聚类 **33、100**。
 - 探索性兴趣：较低计数（4,2）→ 聚类 **91、62**。
 - 其余（21,5,83）计数为 0，可忽略。
 
-**Key points:**
+**要点**
 - 直方图降序后，高计数=主干，中计数=多元，低计数=探索。
 - 计数非零即代表该兴趣未被遗忘。
 
@@ -188,14 +183,14 @@ Trinity 把用户行为序列转为主聚类直方图，降序排列为 $[50,20,
 
 ---
 
-**Problem 2.5.2 — 量化分配** 🟢 Easy
+**练习 2.5.2 — 量化分配** 基础
 
 Streaming VQ 量化公式 $k^*_o=\arg\min_k\lVert\boldsymbol{e}^k-\boldsymbol{v}_o\rVert^2$。若物品 $o$ 的向量 $\boldsymbol{v}_o=[1,0]$，三个聚类中心为 $\boldsymbol{e}^1=[0,0]$、$\boldsymbol{e}^2=[1,1]$、$\boldsymbol{e}^3=[1,0]$。求 $k^*_o$。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 算各中心距离平方。
+**思路** 算各中心距离平方。
 
 - $\lVert e^1-v_o\rVert^2 = \lVert[-1,0]\rVert^2 = 1$
 - $\lVert e^2-v_o\rVert^2 = \lVert[0,1]\rVert^2 = 1$
@@ -203,7 +198,7 @@ Streaming VQ 量化公式 $k^*_o=\arg\min_k\lVert\boldsymbol{e}^k-\boldsymbol{v}
 
 最小为 0 → $k^*_o = 3$。
 
-**Key points:**
+**要点**
 - 量化 = 最近邻分配，物品归入最近聚类中心。
 - 流式更新中该映射实时写入参数服务器。
 
@@ -211,20 +206,20 @@ Streaming VQ 量化公式 $k^*_o=\arg\min_k\lVert\boldsymbol{e}^k-\boldsymbol{v}
 
 ---
 
-**Problem 2.5.3 — 兴趣遗忘直觉** 🟡 Medium
+**练习 2.5.3 — 兴趣遗忘直觉** 进阶
 
 某用户的长期行为含大量「古典音乐」，但近 3 个月只交互热门「流行综艺」。在线学习模型逐渐遗忘古典音乐兴趣。请说明：(a) 双塔单向量为何会遗忘；(b) Trinity 直方图为何不会。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 对比两种表示的信息保留方式。
+**思路** 对比两种表示的信息保留方式。
 
 **(a) 双塔单向量：** 模型在线拟合近期样本，古典音乐相关梯度稀疏，其隐向量分量被近期热门样本的持续梯度逐步覆盖/平均，容量固定导致稀有兴趣被挤出——即兴趣遗忘。
 
 **(b) Trinity 直方图：** 古典音乐对应聚类的历史行为计数早已写入直方图，且训练同时用长期序列（时间无偏）。只要历史有该行为，计数非零，召回时仍会被唤醒，不依赖模型「记住」它。
 
-**Key points:**
+**要点**
 - 单向量=信息被压缩进容量，稀有者被覆盖。
 - 直方图=信息外置为计数，永久保留。
 
@@ -232,35 +227,36 @@ Streaming VQ 量化公式 $k^*_o=\arg\min_k\lVert\boldsymbol{e}^k-\boldsymbol{v}
 
 ---
 
-**Problem 2.5.4 — 归并排序分解** 🔴 Hard
+**练习 2.5.4 — 归并排序分解** 挑战
 
 Streaming VQ 服务分数 $\text{score}=\boldsymbol{u}^T Q(\boldsymbol{v}_{emb})+v_{bias}$。设用户向量与某物品量化向量内积为 0.6，该物品流行度偏置 $v_{bias}=0.3$。求总分。并说明：若两物品内积分别为 0.6 与 0.4，但 $v_{bias}$ 为 0.1 与 0.5，归并排序如何在「聚类级」与「聚类内」分别利用这两项。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 代入并解释两级排序。
+**思路** 代入并解释两级排序。
 
 总分 $=0.6+0.3=0.9$。
 
 两物品：A(内积 0.6, bias 0.1) → 0.7；B(内积 0.4, bias 0.5) → 0.9。
 
-**答：** 归并排序先按个性化项 $\boldsymbol{u}^T Q(v)$ 做 **聚类级** 排序（选出与用户个性化最匹配的聚类），再在聚类内按 $v_{bias}$ 做 **聚类内** 排序。这样聚类保持「按语义分组」（不被热门 bias 拉偏），而聚类内用全局流行度初排。B 虽个性化弱但流行度高，会在其所属聚类内靠前；A 个性化强，在另一聚类级排序中胜出——每聚类都有机会贡献，保证多样性。
+**答**　个性化项决定各簇的分数基线，偏置决定簇内次序。若 A、B 都在簇首，B 的总分 0.9 高于 A 的 0.7，先弹出 B，再把 B 所在簇的下一项与 A 比较。
 
-**Key points:**
+**要点**
 - 分解让「语义分组」与「流行度」解耦。
-- K 路归并保证候选均衡覆盖多聚类。
+- 轮流取也可能遗漏一路。甲 `[1,2]`、乙 `[1,3]`、丙 `[4,5]` 每轮各取一项，重复就跳过且不补取。取前三个得到 `[1,4,2]`，乙的 3 未入选。
+- 换成硬配额，按甲、乙、丙的优先级先分配重复项，再让每个非空来源各出一项。物品 1 归甲，取三项得到 `[1,3,4]`。若只能取两项，则为 `[1,3]`，无法覆盖丙。若乙为空且仍取三项，先取 `[1,4]`，退回的名额再交给剩余候选中总分最高的一项。
 
 </details>
 
 ---
 
-**🏆 Challenge: 组合流式索引召回**
+**挑战题 · 组合流式索引召回**
 
 某短视频平台热点每分钟更迭，长尾内容极多且用户兴趣易漂移。请写约 150 字，说明如何 **组合** Trinity（直方图多召回器）与 Streaming VQ（实时量化索引）搭建召回：二者各补什么、索引如何实时维护、为何比纯双塔更适合该场景。
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
 Trinity 用直方图三召回器显式保留多元/长尾/长期兴趣，根治双塔遗忘；Streaming VQ 用 L_aux+EMA 让聚类索引实时适应热点更迭、可修复、均衡。物品映射实时写参数服务器，双塔产向量经量化入索引。比纯双塔更适合：长尾不被淹没、热点不过时、索引无需定期重建即可跟随分布漂移。
 

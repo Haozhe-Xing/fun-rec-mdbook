@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="620" viewBox="0 0 680 620" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-offline-metric-stack-title svga-offline-metric-stack-desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="svga-offline-metric-stack-title">Choosing offline metrics for ad prediction</title>
+  <desc id="svga-offline-metric-stack-desc">AUC and GAUC assess ranking. PR-AUC highlights rare positives. Log loss, Brier score and calibration checks assess probabilities. Budget outcomes and randomized lift tests answer separate business questions.</desc>
+  <defs>
+    <filter id="svga-offline-metric-stack-shadow" x="-10%" y="-20%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="680" height="620" fill="#F8FAFC"/>
+  <text x="24" y="40" font-size="18" font-weight="700" fill="#1E293B">How to evaluate an ad prediction model</text>
+  <text x="24" y="61" font-size="12" fill="#475569">A model can order ads correctly and still misstate the probability of a click.</text>
+
+  <rect x="24" y="80" width="632" height="42" rx="8" fill="#FFFFFF" stroke="#E2E8F0" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <rect x="36" y="92" width="3" height="18" rx="1" fill="#2563EB"/>
+  <text x="48" y="106" font-size="13" font-weight="600" fill="#1E293B">GAUC compares candidates within groups. Calibration and causal lift require separate checks.</text>
+
+  <rect x="24" y="142" width="632" height="102" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="42" y="167" font-size="13" font-weight="600" fill="#1E3A8A">1. Ranking · Does a positive example score higher?</text>
+  <rect x="42" y="181" width="175" height="46" rx="8" fill="#FFFFFF" stroke="#2563EB" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="129" y="201" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">AUC</text>
+  <text x="129" y="217" text-anchor="middle" font-size="12" fill="#475569">All eligible pairs</text>
+  <rect x="251" y="181" width="175" height="46" rx="8" fill="#FFFFFF" stroke="#2563EB" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="338" y="201" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">GAUC</text>
+  <text x="338" y="217" text-anchor="middle" font-size="12" fill="#475569">Weighted group AUCs</text>
+  <rect x="460" y="181" width="178" height="46" rx="8" fill="#FFFFFF" stroke="#2563EB" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="549" y="201" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">PR-AUC</text>
+  <text x="549" y="217" text-anchor="middle" font-size="12" fill="#475569">Rare positive labels</text>
+
+  <rect x="24" y="262" width="632" height="102" rx="12" fill="#EDE9FE" stroke="#DDD6FE"/>
+  <text x="42" y="287" font-size="13" font-weight="600" fill="#5B21B6">2. Probability · Can we use pCTR or pCVR in a bid?</text>
+  <rect x="42" y="301" width="175" height="46" rx="8" fill="#FFFFFF" stroke="#7C3AED" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="129" y="321" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">LogLoss / Brier</text>
+  <text x="129" y="337" text-anchor="middle" font-size="12" fill="#475569">Probability errors</text>
+  <rect x="251" y="301" width="175" height="46" rx="8" fill="#FFFFFF" stroke="#7C3AED" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="338" y="321" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">ECE / PCOC</text>
+  <text x="338" y="337" text-anchor="middle" font-size="12" fill="#475569">Bins and overall ratio</text>
+  <rect x="460" y="301" width="178" height="46" rx="8" fill="#FFFFFF" stroke="#7C3AED" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="549" y="321" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">By segment</text>
+  <text x="549" y="337" text-anchor="middle" font-size="12" fill="#475569">Device, sector, slot</text>
+
+  <rect x="24" y="382" width="632" height="102" rx="12" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="42" y="407" font-size="13" font-weight="600" fill="#065F46">3. Delivery · Does the shortlist preserve value for the budget?</text>
+  <rect x="42" y="421" width="280" height="46" rx="8" fill="#FFFFFF" stroke="#059669" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="182" y="441" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">Top-K / Recall@K</text>
+  <text x="182" y="457" text-anchor="middle" font-size="12" fill="#475569">Positives kept after filtering</text>
+  <rect x="358" y="421" width="280" height="46" rx="8" fill="#FFFFFF" stroke="#059669" filter="url(#svga-offline-metric-stack-shadow)"/>
+  <text x="498" y="441" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">ROI or CPA by budget</text>
+  <text x="498" y="457" text-anchor="middle" font-size="12" fill="#475569">Match windows and definitions</text>
+
+  <rect x="24" y="502" width="632" height="70" rx="12" fill="#FEF3C7" stroke="#FCD34D"/>
+  <text x="42" y="528" font-size="13" font-weight="600" fill="#92400E">4. Incrementality · Did the ad cause additional conversions?</text>
+  <text x="42" y="552" font-size="12" fill="#78350F">Use AUUC or Qini with credible treatment and control data. Attribution alone cannot establish lift.</text>
+
+  <rect x="24" y="588" width="632" height="20" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="340" y="602" text-anchor="middle" font-size="12" fill="#475569">Check ranking, calibration by segment and budget experiments before a wider rollout.</text>
+</svg>

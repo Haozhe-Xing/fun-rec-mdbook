@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>归因模型模拟器：同一旅程的不同结论 · 交互演示</title>
+<title>Attribution · One order, five rules</title>
 <style>
   :root{
     --c-bg:#0f172a; --c-panel:#1e293b; --c-primary:#60a5fa; --c-success:#10b981;
@@ -66,37 +66,38 @@
   #code .hl{background:rgba(96,165,250,.25);display:block;border-left:3px solid var(--c-primary);padding-left:8px;}
 
   footer{padding:8px 20px;font-size:12px;color:var(--c-light);border-top:1px solid #334155;}
+  button:focus-visible, input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px;}
 </style>
 </head>
 <body>
 <header>
-  <h1>🧮 归因模型模拟器：同一旅程，五种结论</h1>
+  <h1>Who gets credit for one order?</h1>
   <div class="controls">
-    <button id="prev" class="sec">◀ 上一步</button>
-    <button id="next">下一步 ▶</button>
-    <button id="auto" class="sec">⏯ 自动播放</button>
-    <button id="reset" class="sec">↺ 重置</button>
+    <button id="prev" class="sec">◀ Back</button>
+    <button id="next">Next ▶</button>
+    <button id="auto" class="sec">⏯ Play</button>
+    <button id="reset" class="sec">↺ Reset</button>
   </div>
 </header>
 
 <div class="stage">
   <div class="inline-controls" id="inlineCtrl">
-    <button id="prev2" class="sec">◀ 上一步</button>
-    <button id="next2">下一步 ▶</button>
-    <button id="auto2" class="sec">⏯ 自动播放</button>
-    <button id="reset2" class="sec">↺ 重置</button>
+    <button id="prev2" class="sec">◀ Back</button>
+    <button id="next2">Next ▶</button>
+    <button id="auto2" class="sec">⏯ Play</button>
+    <button id="reset2" class="sec">↺ Reset</button>
   </div>
 
   <div class="panel">
-    <h3>用户旅程 & 功劳分配</h3>
+    <h3>Journey and credit</h3>
     <div class="journey" id="journey"></div>
     <div id="bars"></div>
   </div>
-  <div class="panel" id="state">
-    <h3>当前模型解读</h3>
+  <div class="panel" id="state" aria-live="polite" aria-atomic="true">
+    <h3>How to read the split</h3>
   </div>
   <div class="panel" id="code">
-    <h3>分配规则伪代码</h3>
+    <h3>Credit calculation</h3>
     <pre id="codepre"></pre>
   </div>
 </div>
@@ -107,34 +108,32 @@
 // ── embed 模式检测 ──
 if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
 
-// ── 触点与模型定义 ──
+// ── Touch与Rule定义 ──
 const TOUCH = [
-  {key:"A", name:"广告A曝光", color:"#60a5fa"},
-  {key:"B", name:"广告B点击", color:"#f59e0b"},
-  {key:"C", name:"广告C点击", color:"#10b981"},
+  {key:"A", name:"View A", color:"#60a5fa"},
+  {key:"B", name:"Click B", color:"#f59e0b"},
+  {key:"C", name:"Click C", color:"#10b981"},
 ];
 
 const MODELS = [
-  {name:"最后点击", en:"Last-click",   weights:[0,    0,    100  ], desc:"100% 给转化前最后一次触点（C）", code:["# 最后点击 Last-click","credit = [0, 0, 1]","# 100% 给最后一次触点","# A=0%   B=0%   C=100%"]},
-  {name:"首次点击", en:"First-click",   weights:[100,  0,    0    ], desc:"100% 给第一次触点（A）",         code:["# 首次点击 First-click","credit = [1, 0, 0]","# 100% 给第一次触点","# A=100%  B=0%  C=0%"]},
-  {name:"线性",     en:"Linear",        weights:[33.3, 33.3, 33.3 ], desc:"所有触点均分",                    code:["# 线性 Linear","credit = [1/3, 1/3, 1/3]","# 所有触点均分","# A≈33%  B≈33%  C≈33%"]},
-  {name:"时间衰减", en:"Time-decay",    weights:[14.3, 28.6, 57.1 ], desc:"越接近转化分得越多",              code:["# 时间衰减 Time-decay","w = [1/4, 1/2, 1]   # 越近权重越大","sum = 1.75","credit = w / sum","# A≈14%  B≈29%  C≈57%"]},
-  {name:"位置加权", en:"Position-based",weights:[40,   20,   40   ], desc:"首尾多分、中间少分（U 型）",       code:["# 位置加权 Position-based","credit = [0.4, 0.2, 0.4]","# 首尾各 40%，中间 20%","# A=40%  B=20%  C=40%"]},
+  {"name": "Last click", "en": "Last click", "weights": [0, 0, 100], "desc": "C was the last ad clicked", "code": ["# Last click", "credit = [0, 0, 1]", "# C was the last ad clicked"]},
+  {"name": "First touch", "en": "First touch", "weights": [100, 0, 0], "desc": "The impression of A came first", "code": ["# First touch", "credit = [1, 0, 0]", "# The impression of A came first"]},
+  {"name": "Linear", "en": "Linear", "weights": [100/3, 100/3, 100/3], "desc": "Each touch gets one third, rounded here", "code": ["# Linear", "credit = [1/3, 1/3, 1/3]", "# Each touch gets one third, rounded here"]},
+  {"name": "Time decay", "en": "Time decay", "weights": [100/7, 200/7, 400/7], "desc": "Weights double with each step in this example", "code": ["# Time decay", "credit = [1/7, 2/7, 4/7]", "# Weights double with each step in this example"]},
+  {"name": "Position based", "en": "Position based", "weights": [40, 20, 40], "desc": "The first and last touches get 40% each", "code": ["# Position based", "credit = [0.4, 0.2, 0.4]", "# The first and last touches get 40% each"]},
 ];
 
-const STEP_DESC = ["设定：用户旅程", "最后点击", "首次点击", "线性", "时间衰减", "位置加权", "总结"];
+const STEP_DESC = ["Journey", "Last click", "First touch", "Linear", "Time decay", "Position based", "Compare"];
 let cur = 0, timer = null;
 
 // ── 视觉面板：旅程节点 ──
 function renderJourney(){
-  const hotKey = cur >= 1 && cur <= 5
-    ? TOCHP[argmax(MODELS[cur-1].weights)].key
-    : "";
+  const weights = cur >= 1 && cur <= 5 ? MODELS[cur-1].weights : null;
   const wrap = document.getElementById("journey");
   wrap.innerHTML = "";
   TOUCH.forEach((t, i) => {
     const d = document.createElement("div");
-    d.className = "jnode" + (t.key === hotKey ? " hot" : "");
+    d.className = "jnode" + (weights && weights[i] === Math.max(...weights) ? " hot" : "");
     d.style.borderColor = t.color;
     d.innerHTML = `<b style="color:${t.color}">${t.name}</b>`;
     wrap.appendChild(d);
@@ -148,7 +147,7 @@ function renderJourney(){
   const conv = document.createElement("div");
   conv.className = "jnode";
   conv.style.borderColor = "#ef4444";
-  conv.innerHTML = `<b style="color:#ef4444">转化下单</b>`;
+  conv.innerHTML = `<b style="color:#ef4444">Order</b>`;
   wrap.appendChild(conv);
 }
 
@@ -170,35 +169,33 @@ function renderBars(weights){
 }
 
 // ── 工具函数 ──
-function argmax(arr){ let m = 0; for(let i=1;i<arr.length;i++) if(arr[i]>arr[m]) m=i; return m; }
-const TOUCHP = TOUCH; // alias
 
 // ── 状态面板 ──
 function renderState(){
-  let head = `<h3>当前模型解读</h3>`, table = "", note = "";
+  let head = `<h3>How to read the split</h3>`, table = "", note = "";
   if(cur === 0){
-    note = `<div class="note">这是一条<b>固定的用户旅程</b>：广告 A 曝光 → 广告 B 点击 → 广告 C 点击 → 转化下单。同一个转化，接下来依次用 5 种归因模型分配功劳——你会看到答案如何被<b>彻底改写</b>。</div>`;
-    table = `<table><tr><th>触点</th><th>功劳</th></tr>
-      <tr><td>A 曝光</td><td class="mono">—</td></tr>
-      <tr><td>B 点击</td><td class="mono">—</td></tr>
-      <tr><td>C 点击</td><td class="mono">—</td></tr></table>`;
+    note = `<div class="note">A shopper saw ad A, clicked B, clicked C and placed one order. Who gets credit for that order? Use Next to try five rules on the same journey.</div>`;
+    table = `<table><tr><th>Touch</th><th>Credit</th></tr>
+      <tr><td>View A</td><td class="mono">—</td></tr>
+      <tr><td>Click B</td><td class="mono">—</td></tr>
+      <tr><td>Click C</td><td class="mono">—</td></tr></table>`;
   } else if(cur <= 5){
     const m = MODELS[cur-1];
     const w = m.weights;
-    table = `<table><tr><th>触点</th><th>功劳</th></tr>
-      <tr><td>A 曝光</td><td class="mono">${w[0].toFixed(1)}%</td></tr>
-      <tr><td>B 点击</td><td class="mono">${w[1].toFixed(1)}%</td></tr>
-      <tr><td>C 点击</td><td class="mono">${w[2].toFixed(1)}%</td></tr></table>`;
-    const winner = TOUCH[argmax(w)];
-    note = `<div class="note"><b>${m.name}</b>（${m.en}）：${m.desc}。此模型认为 <b style="color:${winner.color}">${winner.name}</b> 是本次转化的关键推手。</div>`;
+    table = `<table><tr><th>Touch</th><th>Credit</th></tr>
+      <tr><td>View A</td><td class="mono">${w[0].toFixed(1)}%</td></tr>
+      <tr><td>Click B</td><td class="mono">${w[1].toFixed(1)}%</td></tr>
+      <tr><td>Click C</td><td class="mono">${w[2].toFixed(1)}%</td></tr></table>`;
+
+    note = `<div class="note"><b>${m.name}</b> · ${m.desc}. The bars show the credit assigned by this rule.</div>`;
   } else {
-    table = `<table><tr><th>模型</th><th>A</th><th>B</th><th>C</th></tr>
-      <tr><td>最后点击</td><td>0%</td><td>0%</td><td class="mono">100%</td></tr>
-      <tr><td>首次点击</td><td class="mono">100%</td><td>0%</td><td>0%</td></tr>
-      <tr><td>线性</td><td>33%</td><td>33%</td><td>33%</td></tr>
-      <tr><td>时间衰减</td><td>14%</td><td>29%</td><td class="mono">57%</td></tr>
-      <tr><td>位置加权</td><td>40%</td><td>20%</td><td>40%</td></tr></table>`;
-    note = `<div class="note warn">同一条旅程，五种模型给出五种结论：最后点击把功劳全给 <b>C</b>，首次点击全给 <b>A</b>，线性人人有份，时间衰减偏向 <b>C</b>，位置加权首尾并重。<b>归因是「分配规则」的约定，而非「客观事实」的测量</b>——选模型先问「你相信哪个环节更值钱」。</div>`;
+    table = `<table><tr><th>Rule</th><th>A</th><th>B</th><th>C</th></tr>
+      <tr><td>Last click</td><td>0%</td><td>0%</td><td class="mono">100%</td></tr>
+      <tr><td>First touch</td><td class="mono">100%</td><td>0%</td><td>0%</td></tr>
+      <tr><td>Linear</td><td>33%</td><td>33%</td><td>33%</td></tr>
+      <tr><td>Time decay</td><td>14%</td><td>29%</td><td class="mono">57%</td></tr>
+      <tr><td>Position based</td><td>40%</td><td>20%</td><td>40%</td></tr></table>`;
+    note = `<div class="note warn">First touch gives A all the credit even though nobody clicked it. Last click gives C everything. Could the shopper have ordered without A? These percentages cannot answer that question. Values are rounded.</div>`;
   }
   document.getElementById("state").innerHTML = head + table + note;
 }
@@ -207,21 +204,13 @@ function renderState(){
 function renderCode(){
   let code, hl = 0;
   if(cur === 0){
-    code = ["# 用户旅程（按时间顺序）",
-            "# 广告A曝光 → 广告B点击 → 广告C点击 → 转化下单",
-            "# 问题：这次转化，功劳该分给谁？",
-            "# 下一步：依次套用 5 种归因模型",
-            "# 答案会随模型而改变"]; hl = 2;
+    code = ["# In order", "# View A → click B → click C", "# One purchase", "# How much credit goes to A?", "# Try five rules"]; hl = 3;
+
   } else if(cur <= 5){
     code = MODELS[cur-1].code; hl = 1;
   } else {
-    code = ["# 同一旅程，五种结论",
-            "# 最后点击：C 是收口者",
-            "# 首次点击：A 是种草者",
-            "# 线性：人人有份",
-            "# 时间衰减：越近越关键",
-            "# 位置加权：首尾并重",
-            "# 归因 = 分配规则，不是客观事实"]; hl = 6;
+    code = ["# One order, five splits", "# Last click → C", "# First touch → A", "# Linear → equal shares", "# Time decay → most to C", "# Position → A and C tie", "# Credit does not prove causation"]; hl = 6;
+
   }
   document.getElementById("codepre").innerHTML =
     code.map((l, i) => i === hl ? "<span class='hl'>" + escapeHtml(l) + "</span>" : escapeHtml(l)).join("\n");
@@ -234,7 +223,7 @@ function render(){
   renderBars(weights);
   renderState();
   renderCode();
-  document.getElementById("foot").textContent = "步骤 " + (cur+1) + " / " + STEP_DESC.length + " — " + STEP_DESC[cur];
+  document.getElementById("foot").textContent = "Step " + (cur+1) + " / " + STEP_DESC.length + " — " + STEP_DESC[cur];
   parent.postMessage({type:"viz-step", step:cur, id:getParam("vizId")}, "*");
 }
 function escapeHtml(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
@@ -242,21 +231,34 @@ function getParam(k){const p = new URLSearchParams(location.search); return p.ge
 
 function next(){ if(cur < STEP_DESC.length-1){cur++; render();} else stopAuto(); }
 function prev(){ if(cur > 0){cur--; render();} }
-function reset(){ cur = 0; render(); }
-function startAuto(){ if(timer) return; timer = setInterval(() => { if(cur >= STEP_DESC.length-1){stopAuto(); return;} next(); }, 2200); }
-function stopAuto(){ if(timer){clearInterval(timer); timer = null;} }
+function reset(){ stopAuto(); cur = 0; render(); }
+function setPlayLabel(active){
+  for(const id of ["auto","auto2"]){
+    const button = document.getElementById(id);
+    if(button) button.textContent = active ? "⏸ Pause" : "⏯ Play";
+  }
+}
+function startAuto(){ if(timer) return; setPlayLabel(true); timer = setInterval(() => { if(cur >= STEP_DESC.length-1){stopAuto(); return;} next(); }, 2200); }
+function stopAuto(){ if(timer){clearInterval(timer); timer = null;} setPlayLabel(false); }
 
-document.getElementById("next").onclick = next;
-document.getElementById("prev").onclick = prev;
+document.getElementById("next").onclick=()=>{ stopAuto(); next(); };
+document.getElementById("prev").onclick=()=>{ stopAuto(); prev(); };
 document.getElementById("reset").onclick = reset;
 document.getElementById("auto").onclick = () => { timer ? stopAuto() : startAuto(); };
 
-document.getElementById("next2")?.addEventListener("click", next);
-document.getElementById("prev2")?.addEventListener("click", prev);
+document.getElementById("next2")?.addEventListener("click",()=>{ stopAuto(); next(); });
+document.getElementById("prev2")?.addEventListener("click",()=>{ stopAuto(); prev(); });
 document.getElementById("reset2")?.addEventListener("click", reset);
 document.getElementById("auto2")?.addEventListener("click", () => { timer ? stopAuto() : startAuto(); });
 
-document.addEventListener("keydown", e => { if(e.key === "ArrowRight") next(); if(e.key === "ArrowLeft") prev(); });
+document.addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target instanceof Element && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.preventDefault();
+  stopAuto();
+  if (e.key === "ArrowRight") next(); else prev();
+});
 
 render();
 </script>

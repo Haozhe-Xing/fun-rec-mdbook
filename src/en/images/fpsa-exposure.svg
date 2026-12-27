@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340" role="img" aria-labelledby="title desc">
+<title id="title">Order changes who reaches the second item</title>
+<desc id="desc">Both end at 20, but the second position reaches 80 or 25.</desc>
+<rect x="1" y="1" width="638" height="338" rx="18" fill="#fbfcff" stroke="#d3dfed" stroke-width="2"/>
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" fill="#142945" stroke-linecap="round" stroke-linejoin="round">
+<text x="28" y="40" text-anchor="start" font-weight="700" font-size="24" fill="#142945">Who reaches the second item?</text>
+<text x="100" y="83" text-anchor="middle" font-weight="600" font-size="18" fill="#546883">First item</text>
+<text x="324" y="83" text-anchor="middle" font-weight="600" font-size="18" fill="#546883">Second item</text>
+<text x="535" y="83" text-anchor="middle" font-weight="600" font-size="18" fill="#546883">Continue</text>
+<rect x="28" y="97" width="144" height="68" rx="10" fill="#d7f5eb" stroke="none" stroke-width="1.5"/>
+<text x="100" y="126" text-anchor="middle" font-weight="700" font-size="22" fill="#057568">A   100</text>
+<rect x="46" y="140" width="108" height="9" rx="4" fill="#fff" stroke="none" stroke-width="1.5"/>
+<rect x="46" y="140" width="108.0" height="9" rx="4" fill="#057568" stroke="none" stroke-width="1.5"/>
+<rect x="252" y="97" width="144" height="68" rx="10" fill="#d7f5eb" stroke="none" stroke-width="1.5"/>
+<text x="324" y="126" text-anchor="middle" font-weight="700" font-size="22" fill="#057568">B   80</text>
+<rect x="270" y="140" width="108" height="9" rx="4" fill="#fff" stroke="none" stroke-width="1.5"/>
+<rect x="270" y="140" width="86.4" height="9" rx="4" fill="#057568" stroke="none" stroke-width="1.5"/>
+<rect x="463" y="97" width="144" height="68" rx="10" fill="#d7f5eb" stroke="none" stroke-width="1.5"/>
+<text x="535" y="126" text-anchor="middle" font-weight="700" font-size="22" fill="#057568">→   20</text>
+<rect x="481" y="140" width="108" height="9" rx="4" fill="#fff" stroke="none" stroke-width="1.5"/>
+<rect x="481" y="140" width="21.6" height="9" rx="4" fill="#057568" stroke="none" stroke-width="1.5"/>
+<text x="212" y="121" text-anchor="middle" font-weight="600" font-size="17" fill="#057568">80%</text>
+<path d="M187 138h50m-7 -6l7 6 -7 6" stroke="#057568" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="429" y="121" text-anchor="middle" font-weight="600" font-size="17" fill="#057568">25%</text>
+<path d="M404 138h50m-7 -6l7 6 -7 6" stroke="#057568" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<rect x="28" y="197" width="144" height="68" rx="10" fill="#e6edff" stroke="none" stroke-width="1.5"/>
+<text x="100" y="226" text-anchor="middle" font-weight="700" font-size="22" fill="#2753c4">B   100</text>
+<rect x="46" y="240" width="108" height="9" rx="4" fill="#fff" stroke="none" stroke-width="1.5"/>
+<rect x="46" y="240" width="108.0" height="9" rx="4" fill="#2753c4" stroke="none" stroke-width="1.5"/>
+<rect x="252" y="197" width="144" height="68" rx="10" fill="#e6edff" stroke="none" stroke-width="1.5"/>
+<text x="324" y="226" text-anchor="middle" font-weight="700" font-size="22" fill="#2753c4">A   25</text>
+<rect x="270" y="240" width="108" height="9" rx="4" fill="#fff" stroke="none" stroke-width="1.5"/>
+<rect x="270" y="240" width="27.0" height="9" rx="4" fill="#2753c4" stroke="none" stroke-width="1.5"/>
+<rect x="463" y="197" width="144" height="68" rx="10" fill="#e6edff" stroke="none" stroke-width="1.5"/>
+<text x="535" y="226" text-anchor="middle" font-weight="700" font-size="22" fill="#2753c4">→   20</text>
+<rect x="481" y="240" width="108" height="9" rx="4" fill="#fff" stroke="none" stroke-width="1.5"/>
+<rect x="481" y="240" width="21.6" height="9" rx="4" fill="#2753c4" stroke="none" stroke-width="1.5"/>
+<text x="212" y="221" text-anchor="middle" font-weight="600" font-size="17" fill="#2753c4">25%</text>
+<path d="M187 238h50m-7 -6l7 6 -7 6" stroke="#2753c4" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="429" y="221" text-anchor="middle" font-weight="600" font-size="17" fill="#2753c4">80%</text>
+<path d="M404 238h50m-7 -6l7 6 -7 6" stroke="#2753c4" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="320" y="307" text-anchor="middle" font-weight="650" font-size="19" fill="#142945">Both end at 20. The second item reaches 55 more in AB.</text>
+</g>
+</svg>

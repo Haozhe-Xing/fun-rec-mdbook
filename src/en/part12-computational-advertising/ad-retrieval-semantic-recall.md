@@ -1,12 +1,11 @@
 <div style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fdf2f8; color: #be185d; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(190,24,93,0.2);">⏱️ ~50 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Ad Retrieval and Semantic Recall
 
-> 📝 **Before You Continue:** This chapter requires reading 12.1 (The Advertising Panorama and Ecosystem) first — where auction advertising sits in the ecosystem — and 12.2 (Billing Models and Core Metrics) — the definition of eCPM, because the retrieval covered here is precisely "the stage before eCPM ranking": without candidates, there is nothing to rank. 12.3 (Auction Mechanisms) helps you understand the downstream endpoint of retrieval; the traffic forecasting in 12.7.2 uses a "reverse index", which is dual to the inverted index in this chapter — rereading it after this chapter will be especially rewarding.
+> This chapter requires reading 12.1 (The Advertising Panorama and Ecosystem) first — where auction advertising sits in the ecosystem — and 12.2 (Billing Models and Core Metrics) — the definition of eCPM, because the retrieval covered here is precisely "the stage before eCPM ranking": without candidates, there is nothing to rank. 12.3 (Auction Mechanisms) helps you understand the downstream endpoint of retrieval; the traffic forecasting in 12.7.2 uses a "reverse index", which is dual to the inverted index in this chapter — rereading it after this chapter will be especially rewarding.
 
 12.2 and 12.3 covered everything that happens "after the candidate ads are on the table": compute eCPM, rank, price by GSP. But where do the candidates on the table come from? In a market with huge numbers of small and mid-size advertisers, every ad request faces **hundreds of millions** of ad candidates — each carrying its own set of targeting conditions — and the system must decide within a few milliseconds "which ads are eligible to participate in this auction". This is the problem **ad retrieval** solves: from all ads, find the few that may take part in this auction. It does not attempt to look at every ad — evaluating targeting expressions one by one over hundreds of millions of candidates would blow any millisecond-level budget instantly — instead it relies on index structures and pruning ideas so that the vast majority of ads are "simply never seen".
 
@@ -30,7 +29,7 @@ Start with a numerical comparison. A search engine faces a document corpus of te
 
 **Difference two: the query can be extremely long.** A search engine's query comes from user input and is naturally short; an ad retrieval query, however, may consist of hundreds of labels — in contextual targeting scenarios, the keywords extracted from a page's content alone number in the tens, plus the user's interest labels. Imagine typing 100 keywords into a search box at once: combining with AND, almost no document contains all of them; combining with OR, a flood of poorly relevant candidates comes back. Both extremes are unusable, which motivates the relevance retrieval technique at the end of 12.9.3.
 
-### 🧠 Mental Model: Screening Resumes for a Mass Hiring Drive
+### Screening Resumes for a Mass Hiring Drive
 
 > Think of ad retrieval as a large-scale hiring process. The full ad corpus is the resume pool: every resume states hard requirements — "must know Python and have 5 years of experience, or: hold a PhD and not be in Beijing" — a boolean expression. The applicants (ad requests) arrive carrying their own labels. The first resume-screening pass must never read each resume carefully; instead, use an index to quickly locate "the few resumes whose conditions might be satisfied" (boolean retrieval). For particularly vaguely described positions (extremely long queries), estimate a score by "degree of match" and first eliminate the clearly hopeless ones (WAND pruning). There is also a hiring approach that writes no hard requirements at all: turn both the job description and the resumes into vectors, and recommend whichever "feel similar" (semantic recall). Only after these three screening rounds does the real interview begin (eCPM ranking and the auction).
 
@@ -40,13 +39,13 @@ These two differences mean ad retrieval cannot copy the search engine's solution
 
 ## 12.9.1 A Pricing Review: Whom Retrieval Serves
 
-The complete decision chain of auction advertising is: **retrieve candidates → estimate each candidate's eCPM → rank by eCPM → price the winners**. The last three steps were covered thoroughly in 12.2 (the definition and decomposition of eCPM) and 12.3 (GSP pricing and the market reserve price); here a single sentence pins them in place: for CPC bidding, eCPM decomposes as below, ranking proceeds in descending eCPM, and pricing charges the winner the next ad's eCPM divided by its own click-through rate (GSP), floored by the market reserve price (MRP):
+**Retrieve candidates → estimate eCPM → rank → set the price.** Let $\mu$ be the click probability and $\nu$ the reported or estimated value of a click. The score $r(a,u,c)$ below is per impression. Multiply it by 1,000 to compare bids on a per-thousand basis.
 
-$$r(a, u, c) = \mu(a, u, c) \cdot \nu(a, u)$$
+$$r(a,u,c)=\mu(a,u,c)\cdot\nu(a,u),\qquad \mathrm{eCPM}=1000\,r(a,u,c)$$
 
-where the click-through rate $\mu$ is a function of ad, user, and context, and the click value $\nu$ in the CPC case is simply the advertiser's bid and needs no estimation (in the CPS case the click value must also be estimated; see 12.2). When multiple billing models coexist, each computes its own eCPM and they are ranked together: a CPM ad's eCPM is the bid itself, CPC is the estimated click-through rate times the bid, and CPS is the click-through rate times the estimated click value.
+For CPC ads, $\nu$ is the bid per click. For CPS ads, estimate the commission a click is expected to generate. A CPM bid already gives the amount per thousand impressions.
 
-For this chapter, the meaning of this formula chain is to draw the boundary: **pricing is downstream of retrieval**. Retrieval determines "which ads get onto the field", while pricing and ranking determine "who wins". If too few tickets to the field are issued, no matter how refined the auction is, nobody bids and monetization suffers; if too many are issued, the compute and relevance of the ranking stage are dragged down. The entire goal of retrieval technology is to issue, within a few milliseconds, exactly that batch of tickets — "neither too many nor too few, all with genuine winning potential".
+Suppose a single slot ranks CPC ads by click probability times bid. The top ad has a predicted CTR of 2% and the runner-up has an eCPM of ¥50. Ignoring bid increments, the top ad needs a bid of $50/(1000\times0.02)=2.50$ yuan per click to match that score. A higher reserve per click takes precedence. When both ads have equal CTR, the threshold before the reserve equals the next bid. If retrieval misses the runner-up, the winner can stay the same while the price falls.
 
 ---
 
@@ -88,7 +87,7 @@ The whole retrieval algorithm rests on **two key properties**. First: when a req
 
 The figure fully reconstructs the book's classic example: 7 ads $a_1$–$a_7$ decompose into 7 Conjunctions ($j_1$–$j_7$); the first index layer splits assignments like $\mathrm{age} \in \{3,4\}$ **into multiple keys** ($( \mathrm{age},3 )$, $( \mathrm{age},4 )$); the $\notin$ operator does not enter keys and lives only on the concrete elements of posting lists; pure-$\notin$ Conjunctions of size=0 hang on a special key $Z$, guaranteeing every assignment set appears in at least one posting list. When a request arrives: keys are looked up tier by tier by size to obtain the candidate Conjunction set, the second index layer takes the union to produce a **candidate ad superset**, and finally exact boolean evaluation is done only over this superset, ad by ad. The candidate superset is allowed to "over-recall" — the clearly unsatisfied $a_2$ is recalled too — the cost is merely one exact evaluation on a few ads, in exchange for the guarantee that the retrieval stage never misses anything.
 
-> **Analysis:** The complexity accounting of the two-layer index is clear. Suppose a request carries $k$ labels and the average posting list length of hit keys is $L$; the candidate set is roughly $O(kL)$, far smaller than the total ad count $|A|$; size tiering prunes entire tiers where "the request lacks labels", and in real engineering usually most tiers can be skipped. The cost is index size: each Conjunction is split by its assignments into keys — space traded for an order-of-magnitude drop in query time, the most classic space-time trade in retrieval systems.
+> The complexity accounting of the two-layer index is clear. Suppose a request carries $k$ labels and the average posting list length of hit keys is $L$; the candidate set is roughly $O(kL)$, far smaller than the total ad count $|A|$; size tiering prunes entire tiers where "the request lacks labels", and in real engineering usually most tiers can be skipped. The cost is index size: each Conjunction is split by its assignments into keys — space traded for an order-of-magnitude drop in query time, the most classic space-time trade in retrieval systems.
 
 ### Relevance Retrieval and WAND
 
@@ -105,7 +104,7 @@ The key to acceleration is **two upper bounds**: first, $u_t$, the upper bound o
 1. Sort the keywords' posting lists in ascending order of their current minimum document ID;
 2. Visit the keywords in turn, accumulating $u_t$ into $U$: if $U$ has not exceeded the heap-top threshold by the time all lists are scanned, the current document cannot enter the Top-$K$ even by upper-bound estimate — **skip it directly**; only if at some point $U$ exceeds the heap top and the first and last keywords' posting lists point to the same document is that document **exactly scored**, entering the heap if its score beats the heap top.
 
-> **Analysis:** WAND's power comes from the positive feedback of "exclude with upper bounds + raise the bar with the heap": the better the result set, the higher the heap-top threshold, and the fewer documents the upper bound lets through. It never does full exact scoring; it exactly scores only documents "with a chance of entering the Top-$K$", and in engineering practice it can skip the vast majority of candidates. Its applicability boundary is also clear: the evaluation function must be linear with non-negative weights — fortunately ranking models have long favored generalized linear models, so this framework covers more than it appears. For nonlinear deep ranking models, the same "rough upper bound + exact scoring" divide-and-conquer idea continues in the pre-ranking layer (see 12.9.5).
+> WAND's power comes from the positive feedback of "exclude with upper bounds + raise the bar with the heap": the better the result set, the higher the heap-top threshold, and the fewer documents the upper bound lets through. It never does full exact scoring; it exactly scores only documents "with a chance of entering the Top-$K$", and in engineering practice it can skip the vast majority of candidates. Its applicability boundary is also clear: the evaluation function must be linear with non-negative weights — fortunately ranking models have long favored generalized linear models, so this framework covers more than it appears. For nonlinear deep ranking models, the same "rough upper bound + exact scoring" divide-and-conquer idea continues in the pre-ranking layer (see 12.9.5).
 
 ---
 
@@ -147,7 +146,7 @@ The smaller the angle, the higher the same-bucket probability — exactly satisf
 > **💡 Modern note: what the engineering mainstream looks like in 2026**
 > Viewed on a timeline, the book's three families are precisely the evolution of index technology; in today's industrial practice: **LSH has largely exited the mainstream**, but its intuition "near points collide more easily" remains the conceptual origin of all ANN; **the graph index HNSW** (the hierarchical version of NSW — sparse upper layers for fast navigation, dense base layer for precision) has become the default choice in most scenarios thanks to high recall + high concurrency; **IVF-PQ** (first coarse-cluster into buckets with K-means (IVF), then compress within buckets with product quantization (PQ)) rivals HNSW in large-scale, memory-constrained scenarios, and faiss provides both. On the recall side, things evolved into **multi-channel recall**: semantic vector recall, collaborative/behavioral recall, popularity fallback, and other channels run in parallel each taking their Top-K, merged and deduplicated before ranking — the era of a single index carrying the whole world is over. And DSSM/the YouTube model evolved into today's standard **two-tower** training recipe: the user tower and item tower independently produce vectors, in-batch negatives serve as each other's negatives, and online/offline are deployed decoupled.
 
-> **Analysis:** The trade-offs among the three ANN families condense to: LSH is the simplest to implement with controllable memory, but its recall ceiling is low; quantization methods (PQ/HKM) are the most memory-frugal and suit enormous candidate pools, but suffer quantization precision loss; graph methods (NSW/HNSW) deliver the best recall and query latency, at the cost of larger index memory and expensive graph construction. The shared prerequisite is the quality of two-tower-style representation learning — **if the vectors themselves are bad, no index can save them**; this also explains why the competition in semantic recall ultimately returned to the design of samples and loss functions.
+> The trade-offs among the three ANN families condense to: LSH is the simplest to implement with controllable memory, but its recall ceiling is low; quantization methods (PQ/HKM) are the most memory-frugal and suit enormous candidate pools, but suffer quantization precision loss; graph methods (NSW/HNSW) deliver the best recall and query latency, at the cost of larger index memory and expensive graph construction. The shared prerequisite is the quality of two-tower-style representation learning — **if the vectors themselves are bad, no index can save them**; this also explains why the competition in semantic recall ultimately returned to the design of samples and loss functions.
 
 ---
 
@@ -163,7 +162,7 @@ Compare this with recommender systems (the main line of the first half of this b
 
 ---
 
-## ⚠️ Common Mistakes in 12.9
+## Common mistakes in 12.9
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -178,7 +177,7 @@ Compare this with recommender systems (the main line of the first half of this b
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -189,7 +188,7 @@ Compare this with recommender systems (the main line of the first half of this b
 | Semantic recall | DSSM/two-tower: clicks as weak supervision, end-to-end semantic vectors, retrieval becomes nearest neighbor search | Resolves the generalization blind spot of keyword matching; the foundational form of contemporary recall technology |
 | ANN evolution | LSH (intuitive origin) → vector quantization PQ/HKM → graph indexes NSW/HNSW; modern mainstream HNSW/IVF-PQ + multi-channel recall fusion | The engineering foundation of vector retrieval; vector quality matters more fundamentally than index choice |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Boolean retrieval or semantic recall — which do modern systems actually use?**
 > Both, and in parallel. An advertiser's targeting conditions must be satisfied exactly (that is the contractual promise), so boolean inverted indexes are irreplaceable; semantic recall covers the "similar intent" traffic boolean logic cannot reach. Each produces one candidate stream, merged and deduplicated before entering ranking — i.e., multi-channel recall. Debating "which replaces which" is a pseudo-problem; the engineering difficulty lies in quotas and merging strategies for the multiple candidate streams.
@@ -200,9 +199,9 @@ Compare this with recommender systems (the main line of the first half of this b
 **Q3: What single principle suffices for ANN selection?**
 > Vector quality before index choice. The gap between HNSW and IVF-PQ is at the level of engineering constants, while the sample and loss design of two-tower training (negative sampling, in-batch negatives, feature coverage) determines the ceiling of recall quality. A practical starting point for index selection: choose HNSW when memory is plentiful, IVF-PQ when candidates exceed hundreds of millions and memory is constrained, and leave the rest to benchmarks.
 
-### 🔗 Connections to Other Chapters
+### Connections to Other Chapters
 
-- **12.2** (Billing Models and Core Metrics): retrieval's downstream endpoint is eCPM ranking, and the eCPM decomposition (pCTR × click value) directly defines "which candidates are eligible for admission"
+- **12.2** converts value per impression to a ranking score per thousand impressions. Retrieval should retain candidates likely to compete in that ranking.
 - **12.3** (Auction Mechanisms): GSP pricing and the market reserve price act on the last layer of the retrieval funnel; retrieval quality determines how fierce the auction is
 - **12.4** (Smart Bidding): the bid at the funnel's end decides what advertisers are willing to pay for; budget spend state in turn tightens upstream retrieval quotas
 - **12.5** (Bias and Calibration): the calibration quality of fine-ranking pCTR affects eCPM ranking, and thereby the quota decision of "how much retrieval should recall"
@@ -212,10 +211,6 @@ Compare this with recommender systems (the main line of the first half of this b
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 12.9.1 — DNF Decomposition and Hit Evaluation** 🟢 Easy
 
 An ad's targeting conditions are: $a = (\mathrm{age} \in \{3\} \cap \mathrm{geo} \in \{\text{Beijing}\}) \cup (\mathrm{geo} \in \{\text{Guangdong}\} \cap \mathrm{gender} \in \{\text{Male}\})$. Decompose it into a union of Conjunctions, write out each Conjunction's size (the number of assignments containing "∈"), and determine whether the following two requests hit this ad: (1) $\{\mathrm{age}{=}3,\ \mathrm{geo}{=}\text{Beijing},\ \mathrm{gender}{=}\text{Male}\}$; (2) $\{\mathrm{age}{=}4,\ \mathrm{geo}{=}\text{Beijing}\}$.
@@ -223,7 +218,7 @@ An ad's targeting conditions are: $a = (\mathrm{age} \in \{3\} \cap \mathrm{geo}
 **Sample Input:** Request (1) $\{\mathrm{age}{=}3, \mathrm{geo}{=}\text{Beijing}, \mathrm{gender}{=}\text{Male}\}$; request (2) $\{\mathrm{age}{=}4, \mathrm{geo}{=}\text{Beijing}\}$
 **Sample Output:** Decomposition $a = j_1 \cup j_2$, both Conjunctions have size 2; request (1) hits, request (2) does not
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Split by "a segment joined by ∩ is one Conjunction, segments joined by ∪ are different Conjunctions", then check the request labels assignment by assignment.
 
 - Decomposition: $j_1 = (\mathrm{age} \in \{3\} \cap \mathrm{geo} \in \{\text{Beijing}\})$, $j_2 = (\mathrm{geo} \in \{\text{Guangdong}\} \cap \mathrm{gender} \in \{\text{Male}\})$. Each contains 2 ∈ assignments, so both have size 2.
@@ -245,7 +240,7 @@ Using the 7 ads ($a_1$–$a_7$) and their Conjunction decompositions ($j_1$–$j
 **Sample Input:** Request labels $\{\mathrm{age}{=}3, \mathrm{geo}{=}\text{Beijing}, \mathrm{gender}{=}\text{Male}\}$
 **Sample Output:** Candidate Conjunctions $\{j_1, j_2, j_3, j_4, j_5\}$; candidate ads all 7 of $\{a_1, ..., a_7\}$; final hits $\{a_1, a_3, a_4, a_5, a_6, a_7\}$, with $a_2$ excluded
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Query keys tier by tier → take the union at the second layer → exact evaluation, matching the figure's flow.
 
 - **First-layer key lookup** (all tiers with size ≤ 3 are queryable): size=2 tier, $(\mathrm{age},3) \to \{j_1, j_2, j_3\}$, $(\mathrm{geo},\text{Beijing}) \to \{j_1\}$, $(\mathrm{gender},\text{Male}) \to \{j_3, j_4\}$; size=1 tier, $(\mathrm{age},3) \to \{j_5\}$. Candidate Conjunctions $= \{j_1, j_2, j_3, j_4, j_5\}$. $j_6$ (size=0) sits only under the special key $Z$ and needs exact evaluation.
@@ -266,7 +261,7 @@ A contextual targeting query contains 3 keywords, whose posting lists currently 
 **Sample Input:** Posting-list heads $\{t_1{:}5,\ t_2{:}5,\ t_3{:}9\}$; upper bounds $\{2, 3, 4\}$; threshold $\theta = 6$
 **Sample Output:** The pivot stops at $t_3$ (accumulated upper bound $2+3+4 = 9 > 6$); the list heads of $t_1, t_2$ (doc 5) and the pivot list head (doc 9) disagree → doc 5 is not scored; advance some earlier list to doc 9 and start the next round
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Step one sorts lists by head docID ascending; step two accumulates upper bounds to find the pivot, then compares the first and last list heads.
 
 - After sorting, the order is $t_1(5), t_2(5), t_3(9)$. Accumulating upper bounds: $U = u_1 = 2 < 6$; $U = 2+3 = 5 < 6$; $U = 5+4 = 9 > 6$ → the pivot is $t_3$.
@@ -287,7 +282,7 @@ Use random projection for cosine LSH. The angle between two vectors is $\theta =
 **Sample Input:** $\theta = 60°$, $m = 8$, $n = 10$
 **Sample Output:** (1) $2/3 \approx 0.667$; (2) $\approx 0.039$; (3) $\approx 0.328$; (4) 8 at $d{=}1$, 28 at $d{=}2$
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Substitute layer by layer into $p = 1 - \theta/\pi$, the signature probability $p^m$, the union recall $1 - (1 - p^m)^n$, and the binomial $\binom{m}{d}$.
 
 - (1) $p = 1 - \frac{\pi/3}{\pi} = \frac{2}{3} \approx 0.667$.
@@ -304,12 +299,12 @@ Use random projection for cosine LSH. The angle between two vectors is $\theta =
 
 **Problem 12.9.5 — Implementing the Two-Layer Boolean Inverted Index** 🏆 Challenge
 
-Implement the book example's full retrieval in Python: given the 7 Conjunctions ($j_1$–$j_7$) and the decomposition into 7 ads ($a_1$–$a_7$), implement `build_index()` (a size-tiered Conjunction inverted index + a Conj→AD auxiliary index, including the size=0 special key Z) and `retrieve(query)` (size pruning + key lookup + exact evaluation), and verify the output with four requests.
+Implement the book example's full retrieval in Python: given the 7 Conjunctions ($j_1$–$j_7$) and the decomposition into 7 ads ($a_1$–$a_7$), implement `build_index()` (a size-tiered Conjunction inverted index + a Conj→AD auxiliary index, including the size=0 special key Z) and `retrieve(query)` (size pruning + key lookup + exact evaluation), and verify the output with seven requests.
 
-**Sample Input:** Requests $\{\mathrm{age}{:}3, \mathrm{geo}{:}\text{Beijing}, \mathrm{gender}{:}\text{Male}\}$, plus $\{\mathrm{age}{:}4, \mathrm{geo}{:}\text{Beijing}\}$, $\{\mathrm{age}{:}3, \mathrm{geo}{:}\text{Shanghai}, \mathrm{gender}{:}\text{Female}\}$, $\{\mathrm{gender}{:}\text{Male}, \mathrm{geo}{:}\text{Guangdong}\}$
-**Sample Output:** `['a1','a3','a4','a5','a6','a7']`; `['a4','a5']`; `['a2','a4','a5','a6']`; `['a1','a4']`
+**Sample Input:** Requests $\{\mathrm{age}{:}3, \mathrm{geo}{:}\text{Beijing}, \mathrm{gender}{:}\text{Male}\}$, plus $\{\mathrm{age}{:}4, \mathrm{geo}{:}\text{Beijing}\}$, $\{\mathrm{age}{:}3, \mathrm{geo}{:}\text{Shanghai}, \mathrm{gender}{:}\text{Female}\}$, $\{\mathrm{gender}{:}\text{Male}, \mathrm{geo}{:}\text{Guangdong}\}$ Also try age 3, male, Guangdong, then change only Guangdong to Shanghai. Finally supply only female and Guangdong.
+**Sample Output:** `['a1','a3','a4','a5','a6','a7']`; `['a4','a5']`; `['a2','a4','a5','a6']`; `['a1','a4']` · `[a1,a4,a5]` · `[a2,a3,a4,a5,a6]` · `[a3,a6,a7]`
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Model each assignment as an (attribute, value set, belong) triple; size counts only ∈ assignments; $age \in \{3,4\}$ splits into two index keys; pure-∉ types hang on the special key Z and go through exact evaluation.
 
 ```python
@@ -380,9 +375,15 @@ print(retrieve({"age": 3, "geo": "Shanghai", "gender": "Female"}, *idx))
 # ['a2', 'a4', 'a5', 'a6']
 print(retrieve({"gender": "Male", "geo": "Guangdong"}, *idx))
 # ['a1', 'a4']
+print(retrieve({"age": 3, "gender": "Male", "geo": "Guangdong"}, *idx))
+# ['a1', 'a4', 'a5']
+print(retrieve({"age": 3, "gender": "Male", "geo": "Shanghai"}, *idx))
+# ['a2', 'a3', 'a4', 'a5', 'a6']
+print(retrieve({"gender": "Female", "geo": "Guangdong"}, *idx))
+# ['a3', 'a6', 'a7']
 ```
 
-Note the third request: $j_6$ (geo ∉ {Beijing,Guangdong}, satisfied by geo=Shanghai) enters the candidates via exact evaluation under the Z key, dragging in the $j_6$ branches of $a_2$ and $a_6$ — this is exactly why the size=0 tier cannot rely on key lookup and must be evaluated exactly. The fourth request verifies the $\notin$ counterexample: $j_3$ is excluded by exact evaluation because geo=Guangdong ∈ {Guangdong}, even though both its $(\mathrm{age},3)$ and $(\mathrm{gender},\text{Male})$ keys were hit (the request carries no age label; j3 entered the candidates via the gender key but was still blocked by the ∉ condition).
+In request 3, Shanghai satisfies exclusion-only j6, found via Z. Request 4 lacks age, so the male posting retrieves j3 but cannot establish a match. Requests 5 and 6 satisfy both age and gender. Looking at j3 alone, Guangdong fails and Shanghai passes. Only j7 holds in the last request, returning a3, a6 and a7.
 **Key points:**
 - Size pruning sits at `k > len(query)`: when the request lacks labels, entire tiers are skipped
 - $\notin$ exists only on posting-list elements (simplified here into the exact-evaluation stage) and never enters index keys

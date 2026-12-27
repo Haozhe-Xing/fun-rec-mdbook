@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~45 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Sequence Modeling
 
-> 📝 **Before You Continue:** Recommended: finish [3.2 Feature Crossing](./feature-crossing.md) first. Feature crossing treats user history as a "static feature bag"; this chapter introduces the **time dimension** — understanding this shift of perspective is the key to reading this chapter.
+> Recommended: finish [3.2 Feature Crossing](./feature-crossing.md) first. Feature crossing treats user history as a "static feature bag"; this chapter introduces the **time dimension** — understanding this shift of perspective is the key to reading this chapter.
 
 The various crossing models of [3.2](./feature-crossing.md) all aim to mine value from a **static feature set**. But they share a limitation: user history is treated as an unordered "bag of items." Yet user interests are not static — they have clear **temporal structure** and **dynamic evolution**.
 
@@ -26,9 +25,9 @@ After reading this chapter, you will be able to:
 
 On large e-commerce platforms, user interests are **diverse**: the same user may follow digital gadgets, watch sports content, and buy daily necessities. The traditional Embedding & MLP paradigm pools all of a user's historical behavior embeddings into **one fixed-length vector** to represent the user — and there's the problem: whether you recommend "running shoes" or "phones," the same vector represents them. Trying to cram all interests in "equally" is both difficult and insufficiently focused for the specific task.
 
-> 💡 **Key Insight:** A user's concrete click is usually activated by only **a fraction** of their historical interests. When recommending a "mechanical keyboard" to a digital enthusiast, what really matters is their recent "gaming mouse" and "graphics card" behavior — not the running shoes they bought last month. Interest representations should **change dynamically with the candidate**.
+> A user's concrete click is usually activated by only **a fraction** of their historical interests. When recommending a "mechanical keyboard" to a digital enthusiast, what really matters is their recent "gaming mouse" and "graphics card" behavior — not the running shoes they bought last month. Interest representations should **change dynamically with the candidate**.
 
-### 🧠 Mental Model: Not a Resume, but a Spotlight
+### Not a Resume, but a Spotlight
 
 > Think of the traditional "fixed user vector" as a **static resume** — all experience squeezed onto one page, identical for every reader. Think of DIN's "local activation" as **a spotlight**: when a candidate ad arrives, the light falls only on the few relevant segments of history while the rest dims. The candidate hasn't changed, but "how they appear under the light" changes with the interviewer (the candidate).
 
@@ -48,7 +47,7 @@ A key detail: **DIN's attention weights $w_j$ are not Softmax-normalized**, i.e.
 
 Left: the baseline model pools all history into a fixed vector (candidate-independent). Right: DIN uses an activation unit to compute attention per candidate; relevant history (graphics card, mouse) is highlighted and up-weighted while irrelevant history (running shoes) is down-weighted, yielding an interest vector that varies with the candidate.
 
-> **Analysis:** DIN breaks the fixed-vector bottleneck with lightweight attention, significantly improving expressiveness under diverse interests at small computational cost (just one added activation unit). Limitation: it still treats history as an **unordered set**, ignoring **temporal dependencies** between behaviors — interests evolve rather than stand still. Complexity mainly lies in the attention-scoring feedforward network, growing linearly with sequence length.
+> DIN breaks the fixed-vector bottleneck with lightweight attention, significantly improving expressiveness under diverse interests at small computational cost (just one added activation unit). Limitation: it still treats history as an **unordered set**, ignoring **temporal dependencies** between behaviors — interests evolve rather than stand still. Complexity mainly lies in the attention-scoring feedforward network, growing linearly with sequence length.
 
 ---
 
@@ -68,7 +67,7 @@ It is added to the final CTR loss: $L = L_{target} + \alpha L_{aux}$. This extra
 
 The interest extractor layer uses a GRU with the "predict the next behavior" auxiliary loss to learn true interest states; the interest evolving layer uses AUGRU (attention-scaled update gates) to let interest paths relevant to the candidate pass through while suppressing interest drift.
 
-> **Analysis:** DIEN explicitly models the temporal evolution of interests, matching the fact that "interests change" better than DIN, and performs better in scenarios with long sequences and obvious interest drift. The cost is a more complex structure — GRU + auxiliary loss + AUGRU bring higher training and inference costs — and the GRU's sequential computation is hard to parallelize.
+> DIEN explicitly models the temporal evolution of interests, matching the fact that "interests change" better than DIN, and performs better in scenarios with long sequences and obvious interest drift. The cost is a more complex structure — GRU + auxiliary loss + AUGRU bring higher training and inference costs — and the GRU's sequential computation is hard to parallelize.
 
 ---
 
@@ -89,7 +88,7 @@ $$\boldsymbol{U}^I = \sum_{k=1}^K a_k^I \boldsymbol{I}_k,\quad \boldsymbol{U}^H 
 
 DSIN splits the long sequence into sessions: self-attention aggregates within each session (homogeneous), Bi-LSTM transfers across sessions (heterogeneous), and finally attention activates relevant sessions per candidate — a fine-grained depiction of "intra-session aggregation + inter-session transfer."
 
-> 💡 **Key Insight:** The three sequence models embody three progressive ideas — **dynamism** (DIN: interest shifts with the task), **sequentiality** (DIEN: exploits temporal order and evolution), and **focus** (DSIN: hierarchical by session, activated by candidate). Together they upgrade the "static bag of items" into a "dynamic sequence that tasks can focus on."
+> The three sequence models embody three progressive ideas — **dynamism** (DIN: interest shifts with the task), **sequentiality** (DIEN: exploits temporal order and evolution), and **focus** (DSIN: hierarchical by session, activated by candidate). Together they upgrade the "static bag of items" into a "dynamic sequence that tasks can focus on."
 
 ---
 
@@ -97,13 +96,15 @@ DSIN splits the long sequence into sessions: self-attention aggregates within ea
 
 The interactive demo below lets you feel DIN's core: given the same user (fixed historical behaviors), switching to a different candidate ad makes the highlighted, activated history **completely different**. Click "Next" to switch candidates and watch the spotlight move across different histories.
 
-<iframe src="../viz/part3-din-attention.html?embed&vizId=part3-din-attention" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+A history contains a mouse and running shoes. Switch the candidate from a keyboard to sports socks. Which clue becomes more relevant? Expect a shift toward the shoes. The model learns the actual weights.
+
+<iframe title="Compare DIN history weights across candidates" src="../viz/part3-din-attention.html?embed&vizId=part3-din-attention" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 In the demo, the user's history includes "graphics card, mouse, running shoes, novel," and more. When the candidate is "mechanical keyboard," graphics card / mouse are activated; switch the candidate to "running socks" and the spotlight turns to running shoes — an intuitive display of "local activation."
 
 ---
 
-## ⚠️ Common Mistakes in 3.3
+## Common mistakes in 3.3
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -116,7 +117,7 @@ In the demo, the user's history includes "graphics card, mouse, running shoes, n
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -125,7 +126,7 @@ In the demo, the user's history includes "graphics card, mouse, running shoes, n
 | DSIN sessions | Session division → self-attention → Bi-LSTM → activation | Hierarchical depiction: homogeneous within sessions, heterogeneous across |
 | Three pillars | Dynamism / sequentiality / focus | The core progressive ideas of sequence modeling |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Without Softmax normalization, doesn't the model become "unstable"?**
 > A: Quite the opposite. Softmax squeezes weights into a probability distribution (summing to 1), losing the information of "how relevant this user is overall." DIN preserves the norm, so the vector represents both direction and strength — closer to business intuition.
@@ -136,7 +137,7 @@ In the demo, the user's history includes "graphics card, mouse, running shoes, n
 **Q3: When should I use DSIN instead of DIN/DIEN?**
 > A: When user behavior is clearly "session-like" (concentrated browsing in short bursts with long gaps) and interests differ greatly across sessions, DSIN's hierarchical modeling fits the actual behavior pattern better.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - In **3.4 (Multi-Objective)**, models like ESMM often use sequence models (e.g., DIN) as the underlying backbone.
 - **Part 4 re-ranking** optimizes list-level experience on top of ranking outputs; the understanding of "user intent" from sequence modeling matters for re-ranking diversity too.
@@ -145,10 +146,6 @@ In the demo, the user's history includes "graphics card, mouse, running shoes, n
 ---
 
 ## Practice Problems
-
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
 
 **Problem 3.3.1 — Distinguish the Model Ideas** 🟢 Easy
 
@@ -159,7 +156,7 @@ Match each description to DIN / DIEN / DSIN:
 - (c) Extracts interest with a GRU plus auxiliary loss, then models evolution with attention-based update gates (AUGRU).
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Grasp each model's most signature structure.
 
@@ -179,7 +176,7 @@ Match each description to DIN / DIEN / DSIN:
 DIN's attention weights $w_j$ are not Softmax-normalized. Briefly state what useful information this design preserves, with an example.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Think in terms of "strength" rather than "distribution."
 
@@ -198,7 +195,7 @@ Without Softmax, $\sum w_j$ is not necessarily 1, and the **norm** of the weight
 Why does DIEN introduce an "auxiliary loss" beyond the GRU? What goes wrong if the GRU is trained with only the final CTR loss?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Start from "whether the GRU hidden state truly represents interest."
 
@@ -217,7 +214,7 @@ The GRU hidden state $h_t$ should in theory contain all information up to time $
 DIEN's auxiliary loss $L_{aux}$ uses both positive samples (the true next behavior $e_{t+1}$) and negatively sampled ones $\hat{e}_{t+1}$. If we drop negative sampling and only let $h_t$ predict $e_{t+1}$ with positives, what goes wrong? Analyze from the perspective of GRU hidden-state representation.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Ask whether the supervision signal is discriminative enough for interest.
 
@@ -236,7 +233,7 @@ With positives only, $h_t$ just needs a large inner product with $e_{t+1}$, with
 A short-video app's users: (1) highly diverse interests (gaming / food / knowledge); (2) dense behavior but frequent sudden topic switches driven by trending events (strong interest drift); (3) multiple short browsing bursts on different content within a day. Based on this, pick one of DIN / DIEN / DSIN and justify it (within 150 words), and state the main reason for rejecting the other two.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 "(3) multiple short bursts on different content" strongly suggests session structure → prefer **DSIN**: self-attention aggregates within sessions, Bi-LSTM handles topic switches (drift) across sessions. DIN ignores temporal order and drift; DIEN treats the whole sequence as continuous and models "fault-line" switches less naturally than hierarchical sessions.
 

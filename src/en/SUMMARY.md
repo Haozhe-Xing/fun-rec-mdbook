@@ -62,7 +62,7 @@
   * [Diffusion for Data Augmentation](part10-diffusion/diffusion-augmentation.md)
   * [Diffusion Applications in Recommendation](part10-diffusion/diffusion-application.md)
 
-* [Building a Generative Recommender in Practice](part11-project/README.md)
+* [Building a Movie Recommender](part11-project/README.md)
   * [Project Introduction & Goals](part11-project/project-intro.md)
   * [System Architecture Design](part11-project/project-architecture.md)
   * [Offline Pipeline](part11-project/offline-pipeline.md)

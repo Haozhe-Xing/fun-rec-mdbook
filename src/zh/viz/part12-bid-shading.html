@@ -69,18 +69,19 @@
   #code .hl{background:rgba(96,165,250,.25);display:block;border-left:3px solid var(--c-primary);padding-left:8px;}
 
   footer{padding:8px 20px;font-size:12px;color:var(--c-light);border-top:1px solid #334155;}
+  button:focus-visible, input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px;}
 </style>
 </head>
 <body>
 <header>
-  <h1>📉 Bid Shading 模拟器：赢率 × 利润的期望 surplus 优化</h1>
+  <h1>一价拍卖，出多少合适？</h1>
   <div class="controls">
     <button id="prev" class="sec">◀ 上一步</button>
     <button id="next">下一步 ▶</button>
     <button id="auto" class="sec">⏯ 自动播放</button>
     <button id="reset" class="sec">↺ 重置</button>
-    <span class="slider">估值 v <input id="slv" type="range" min="2" max="10" step="0.5" value="6"/> <span class="val" id="slvv">6.0</span></span>
-    <span class="slider">出价 b <input id="slb" type="range" min="0" max="12" step="0.1" value="6"/> <span class="val" id="slbv">6.0</span></span>
+    <span class="slider">估值 v <input aria-label="估值 v" id="slv" type="range" min="2" max="10" step="0.5" value="6"/> <span class="val" id="slvv">6.0</span></span>
+    <span class="slider">出价 b <input aria-label="出价 b" id="slb" type="range" min="0" max="12" step="0.1" value="6"/> <span class="val" id="slbv">6.0</span></span>
   </div>
 </header>
 
@@ -90,15 +91,15 @@
       <button id="next2">下一步 ▶</button>
       <button id="auto2" class="sec">⏯ 自动播放</button>
       <button id="reset2" class="sec">↺ 重置</button>
-      <span class="slider">v <input id="slv2" type="range" min="2" max="10" step="0.5" value="6"/> <span class="val" id="slvv2">6.0</span></span>
-      <span class="slider">b <input id="slb2" type="range" min="0" max="12" step="0.1" value="6"/> <span class="val" id="slbv2">6.0</span></span>
+      <span class="slider">v <input aria-label="估值 v" id="slv2" type="range" min="2" max="10" step="0.5" value="6"/> <span class="val" id="slvv2">6.0</span></span>
+      <span class="slider">b <input aria-label="出价 b" id="slb2" type="range" min="0" max="12" step="0.1" value="6"/> <span class="val" id="slbv2">6.0</span></span>
     </div>
 
   <div class="panel" id="chartPanel">
     <h3>赢率与期望 surplus 曲线</h3>
     <div id="chart"></div>
   </div>
-  <div class="panel" id="state">
+  <div class="panel" id="state" aria-live="polite" aria-atomic="true">
     <h3>当前步骤状态</h3>
   </div>
   <div class="panel" id="code">
@@ -119,7 +120,7 @@ function normCdf(z){ return 1 / (1 + Math.exp(-1.702 * z)); }        // Φ 的 l
 function Pwin(b){ if(b <= 0) return 0; return normCdf((Math.log(b) - MU) / SIG); }
 function ES(b, v){ return (v - b) * Pwin(b); }                       // 可为负（b > v）
 
-function optimum(v){                                                 // 黄金分割思想：粗网格 + 细化
+function optimum(v){                                                 // 粗网格 + 三分搜索
   let best = 0, bE = 0;
   for(let b = 0; b <= v + 1e-9; b += 0.02){
     const s = ES(b, v);
@@ -136,11 +137,11 @@ function optimum(v){                                                 // 黄金�
 let v = 6.0, b = 6.0;
 let cur = 0, timer = null;
 
-const STEP_DESC = ["设定：曲线与坐标", "情形一：b = v，利润归零", "情形二：b 过低，赢率崩塌", "情形三：b = b*，surplus 峰值", "情形四：估值有噪声", "总结"];
+const STEP_DESC = ["读图", "按估值出价", "按估值的四分之一出价", "找峰值", "改变估值", "自己试一试"];
 
 // ── 图表：SVG 实时绘制 ──
 function chartSVG(showNoise){
-  const xmax = Math.max(10, v * 1.4);
+  const xmax = Math.max(12, Math.ceil(v * 1.4));
   const X = bb => 52 + (bb / xmax) * (444 - 52);
   const Y = val => 262 - Math.max(0, Math.min(1, val)) * (262 - 30);
   const { bstar, max } = optimum(v);
@@ -186,7 +187,7 @@ function chartSVG(showNoise){
     <text x="${X(v) + 4}" y="44" font-size="11" fill="#ef4444">b = v</text>`;
 
   const tick = Math.round(xmax);
-  return `<svg viewBox="0 0 460 300" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif">
+  return `<svg role="img" aria-label="出价越高，赢率越高，每次赢拍的净收益越低。出价 ${fmt(bstar,2)} 时期望收益最高，为 ${fmt(max,3)}。负收益在图上截为零。" viewBox="0 0 460 300" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif">
     <rect x="52" y="30" width="392" height="232" fill="#0b1222" stroke="#334155" stroke-width="1"/>
     <line x1="52" y1="163" x2="444" y2="163" stroke="#1e293b"/>
     <line x1="150" y1="30" x2="150" y2="262" stroke="#1e293b"/>
@@ -206,7 +207,7 @@ function chartSVG(showNoise){
     <text x="444" y="276" text-anchor="end" font-size="10" fill="#94a3b8">${tick}</text>
     <text x="440" y="46" text-anchor="end" font-size="11" fill="#60a5fa">P(win|b) 赢率</text>
     <text x="440" y="60" text-anchor="end" font-size="11" fill="#f59e0b">单位利润 (v−b)/v</text>
-    <text x="440" y="74" text-anchor="end" font-size="11" fill="#10b981">E[S]=(v−b)·P(win|b)</text>
+    <text x="440" y="74" text-anchor="end" font-size="11" fill="#10b981">E[S] / max E[S]</text>
   </svg>`;
 }
 
@@ -216,93 +217,51 @@ function fmt(x, n = 3){ return x.toFixed(n); }
 function stateTable(){
   const { bstar, max } = optimum(v);
   const p = Pwin(b), s = ES(b, v);
-  const ratio = max > 1e-9 ? Math.max(0, s) / max : 0;
-  const ratioCls = ratio > 0.95 ? "good" : (ratio < 0.5 ? "bad" : "warn");
-  return `<table>
-    <tr><th>量</th><th>当前值</th><th>说明</th></tr>
-    <tr><td>估值 v</td><td class="mono">${fmt(v,1)}</td><td>滑块可调</td></tr>
-    <tr><td>出价 b</td><td class="mono">${fmt(b,2)}</td><td>滑块可调</td></tr>
-    <tr><td>赢率 P(win|b)</td><td class="mono">${fmt(p * 100,1)}%</td><td>最低赢价 CDF</td></tr>
-    <tr><td>单位利润 v−b</td><td class="mono">${fmt(v - b,2)}</td><td>${v - b < 0 ? '<span class="bad">负利润</span>' : "元/次赢拍"}</td></tr>
-    <tr><td>期望 surplus E[S]</td><td class="mono">${fmt(s,3)}</td><td>(v−b)·P(win|b)</td></tr>
-    <tr><td>最优出价 b*</td><td class="mono">${fmt(bstar,2)}</td><td>argmax E[S]</td></tr>
-    <tr><td>峰值 E[S](b*)</td><td class="mono">${fmt(max,3)}</td><td>可达上限</td></tr>
-    <tr><td>当前 / 最优</td><td class="mono ${ratioCls}">${fmt(ratio * 100,1)}%</td><td>${ratio > 0.95 ? "已达最优 ▲" : (ratio < 0.5 ? "远低于最优 ▼" : "接近最优")}</td></tr>
-  </table>`;
+  const ratio = max > 1e-9 ? s / max : 0;
+  const rows = [
+    ["估值 v", fmt(v,1)], ["出价 b", fmt(b,2)],
+    ["赢率", fmt(p*100,1)+"%"],
+    ["赢一次的净收益 v−b", fmt(v-b,2)],
+    ["期望收益 E[S]", fmt(s,3)],
+    ["最优出价 b*", fmt(bstar,2)],
+    ["峰值 E[S]", fmt(max,3)],
+    ["当前收益 / 峰值", fmt(ratio*100,1)+"%"]
+  ];
+  return "<table>"+rows.map(([label,x]) => `<tr><th scope="row">${label}</th><td class='mono'>${x}</td></tr>`).join("")+"</table>";
+
 }
 
-function renderState(){
-  const { bstar, max } = optimum(v);
-  const p = Pwin(b), s = ES(b, v);
-  let head = `<h3>当前步骤状态</h3>`, note = "";
-  if(cur === 0){
-    note = `<div class="note">蓝线是<b>赢率</b> P(win|b)（log-normal 最低赢价 CDF）：出价越高越容易赢。黄虚线是<b>单位利润</b> (v−b)/v：出价越高利润越薄。绿线是二者乘积<b>期望 surplus</b> E[S]=(v−b)·P(win|b)。拖动顶部滑块改变 v 与 b，三条曲线实时刷新。</div>`;
-  } else if(cur === 1){
-    note = `<div class="note warn"><b>一价下按估值出价 = 白干</b>：b = v 时赢率确实最高（${fmt(p*100,1)}%），但每次赢拍都要付出全部价值，v − b = 0，期望 surplus 恰好为零。「诚实」在一价拍卖里没有奖励——出价必须向下遮蔽。</div>`;
-  } else if(cur === 2){
-    const ratio = Math.max(0,s)/max;
-    note = `<div class="note warn"><b>遮蔽过度</b>：b = ${fmt(b,2)} 时单位利润高达 ${fmt(v-b,2)} 元，但赢率崩塌到 ${fmt(p*100,1)}%，期望 surplus 只剩最优值的 ${fmt(ratio*100,1)}%。省下的利润补不回输掉的拍卖——「出得低」和「出得准」是两回事。</div>`;
-  } else if(cur === 3){
-    note = `<div class="note"><b>峰值点</b>：b* = ${fmt(bstar,2)} 处赢率与利润的乘积最大（E[S] = ${fmt(max,3)}）。Verizon DDN（Zhou et al., KDD 2021）证明该 surplus 函数存在<b>唯一全局最优</b>，用黄金分割搜索可在毫秒级求出 b*，满足 RTB 延迟约束。</div>`;
-  } else if(cur === 4){
-    note = `<div class="note"><b>估值噪声下的鲁棒性</b>：浅绿虚线是真实估值 v̂ = 0.8v 与 1.2v 时的 E[S] 曲线——峰值位置随估值漂移，但<b>峰值附近曲线平坦</b>：在平坦区选点，±20% 的估值误差只造成很小的 surplus 损失。分布鲁棒方法进一步用 KL 不确定性集做 max-min 优化，对估计噪声免疫。</div>`;
-  } else {
-    note = `<div class="note">两端皆输：b → 0 赢率崩塌，b = v 利润归零，最优出价藏在中间。关键洞察：估计<b>赢率的分布</b>（最低赢价 CDF）而非点估计。动手拖动滑块：固定 v = ${fmt(v,1)}，把 b 从 0 滑到 v，观察 E[S] 先升后降的倒 U 轨迹。</div>`;
-  }
-  document.getElementById("state").innerHTML = head + stateTable() + note;
+function renderState() {
+  const best = optimum(v);
+  const notes = [
+    "蓝线表示赢率，黄线表示赢拍后还剩多少比例的价值。绿线表示期望收益占峰值的比例。图上负值截在零，亏损金额可以看表格。",
+    `当 b = v，赢率为 ${fmt(Pwin(v)*100,1)}%。每次赢拍都要付出全部估值，净收益为零。少出一点会怎样？`,
+    `赢一次能留下 ${fmt(v-b,2)}，赢率却只有 ${fmt(Pwin(b)*100,1)}%。把两者相乘，算算平均每场拍卖能留下多少。`,
+    `绿点是本例的峰值。出价 ${fmt(best.bstar,2)} 时，期望收益是 ${fmt(best.max,3)}。再多出一点，增加的赢拍机会就抵不过多付的钱了。`,
+    `把原估值分别乘以 0.8 和 1.2，最优出价变为 ${fmt(optimum(0.8*v).bstar,2)} 和 ${fmt(optimum(1.2*v).bstar,2)}。两条虚线都除以各自的峰值，比较时要看峰顶的横坐标。`,
+    "保持估值不变，把出价从零慢慢拉到估值，再往右拉一点。看看表里的期望收益在哪儿变成负数。"
+  ];
+  document.getElementById("state").innerHTML = `<h3>${STEP_DESC[cur]}</h3>${stateTable()}<div class="note">${notes[cur]}</div>`;
 }
 
-// ── 代码面板 ──
-function renderCode(){
-  const { bstar, max } = optimum(v);
-  let code, hl = 1;
-  if(cur === 0){
-    code = ["# 市场模型：最低赢价 ~ log-normal",
-            "P_win(b) = Φ((ln b − μ)/σ)   # μ=ln3, σ=0.6",
-            "E[S](b) = (v − b) · P_win(b)",
-            `v = ${fmt(v,1)}   b = ${fmt(b,2)}   # 滑块可调`,
-            "# 蓝线 P_win，黄线单位利润，绿线 E[S]"]; hl = 2;
-  } else if(cur === 1){
-    code = ["# 情形一：按估值出一价 b = v",
-            `P_win(v) = ${fmt(Pwin(v)*100,1)}%   # 赢率最高`,
-            "v − b = 0                     # 利润归零",
-            `E[S](v) = 0 × ${fmt(Pwin(v),2)} = 0`,
-            "# 一价下「诚实出价」没有奖励"]; hl = 3;
-  } else if(cur === 2){
-    code = ["# 情形二：遮蔽过度 b 过低",
-            `P_win(b) = ${fmt(Pwin(b)*100,1)}%    # 赢率崩塌`,
-            `v − b = ${fmt(v-b,2)}                # 单位利润很高`,
-            `E[S] = ${fmt(v-b,2)} × ${fmt(Pwin(b),2)} ≈ ${fmt(ES(b,v),2)}`,
-            "# 利润救不回输掉的拍卖"]; hl = 3;
-  } else if(cur === 3){
-    code = ["# 情形三：最优出价（黄金分割搜索）",
-            "b* = argmax E[S](b)          # 唯一全局最优",
-            "lo, hi = 0, v                # 峰在 (0, v) 内部",
-            "while hi − lo > ε:           # 每次留 0.618 区间",
-            "    比较 E[S](m1), E[S](m2)  # 无需梯度",
-            `b* = ${fmt(bstar,2)}, E[S] = ${fmt(max,3)}`]; hl = 0;
-  } else if(cur === 4){
-    code = ["# 情形四：估值有噪声 v̂ = v·(1±ε)",
-            "for v_i in [0.8v, v, 1.2v]:  # 三条 E[S] 曲线",
-            "    plot (v_i − b)·P_win(b)  # 峰值位置漂移",
-            "# 峰值附近曲线平坦 → b* 邻域稳健",
-            "# 分布鲁棒：KL 不确定性集 max-min"]; hl = 3;
-  } else {
-    code = ["# 本章要点",
-            "E[S](b) = (v − b) · P_win(b)  # 期望 surplus",
-            "# 估计赢率分布（CDF），而非点估计",
-            "# log-normal 拟合赢价长尾（DDN）",
-            "# 删失数据 → 生存分析；b* 黄金分割搜索",
-            "# 上游 pCTR/pCVR 误差传导至此 → 12.5 校准"]; hl = 1;
-  }
-  document.getElementById("codepre").innerHTML =
-    code.map((l, i) => i === hl ? "<span class='hl'>" + escapeHtml(l) + "</span>" : escapeHtml(l)).join("\n");
+function renderCode() {
+  const code = [
+    "# 近似计算对数正态分布的累积分布函数",
+    "z = (log(b) - log(3)) / 0.6   # b > 0",
+    "p = 1 / (1 + exp(-1.702*z))",
+    "E = (v - b) * p",
+    "# 先按 0.02 的间距试算",
+    "# 再用三分搜索细化",
+    `b* ≈ ${fmt(optimum(v).bstar,3)}`
+  ];
+  if (b===0) code.splice(0,3,"p = 0");
+  document.getElementById("codepre").textContent = code.join("\n");
 }
 
 // ── 渲染主流程 ──
 function render(){
   document.getElementById("chart").innerHTML = chartSVG(cur === 4) +
-    `<div class="chart-note">当前 <b>b = ${fmt(b,2)}</b>（橙线）：赢率 ${fmt(Pwin(b)*100,1)}% · 单位利润 ${fmt(v-b,2)} · E[S] = ${fmt(ES(b,v),3)}；绿点为最优 <b>b* = ${fmt(optimum(v).bstar,2)}</b>${cur === 4 ? "（浅绿虚线 = 真实估值 ±20% 的 E[S]）" : ""}</div>`;
+    `<div class="chart-note">橙线 b = ${fmt(b,2)} · E[S] = ${fmt(ES(b,v),3)}<br>绿点 b* = ${fmt(optimum(v).bstar,2)}</div>`;
   renderState();
   renderCode();
   document.getElementById("slv").value = v;  document.getElementById("slvv").textContent = fmt(v,1);
@@ -326,32 +285,46 @@ function applyStep(i){
   if(cur === 4) b = bstar;        // 噪声鲁棒性
   render();
 }
-function reset(){ v = 6.0; b = 6.0; applyStep(0); }
-function startAuto(){ if(timer) return; timer = setInterval(() => { if(cur >= STEP_DESC.length-1){stopAuto(); return;} next(); }, 2200); }
-function stopAuto(){ if(timer){clearInterval(timer); timer = null;} }
+function reset(){ stopAuto(); v = 6.0; b = 6.0; applyStep(0); }
+function setPlayLabel(active){
+  for(const id of ["auto","auto2"]){
+    const button = document.getElementById(id);
+    if(button) button.textContent = active ? "⏸ 暂停" : "⏯ 自动播放";
+  }
+}
+function startAuto(){ if(timer) return; setPlayLabel(true); timer = setInterval(() => { if(cur >= STEP_DESC.length-1){stopAuto(); return;} next(); }, 2200); }
+function stopAuto(){ if(timer){clearInterval(timer); timer = null;} setPlayLabel(false); }
 
 function bindSlider(id, valId, key){
   document.getElementById(id).oninput = e => {
     const x = parseFloat(e.target.value);
-    if(key === "v") v = x; else b = x;
-    render();
+    stopAuto();
+    if(key === "v") { v = x; applyStep(cur); }
+    else { b = x; applyStep(5); }
   };
 }
 ["slv","slv2"].forEach(id => bindSlider(id, null, "v"));
 ["slb","slb2"].forEach(id => bindSlider(id, null, "b"));
 
-document.getElementById("next").onclick = next;
-document.getElementById("prev").onclick = prev;
+document.getElementById("next").onclick=()=>{ stopAuto(); next(); };
+document.getElementById("prev").onclick=()=>{ stopAuto(); prev(); };
 document.getElementById("reset").onclick = reset;
 document.getElementById("auto").onclick = () => { timer ? stopAuto() : startAuto(); };
 
 // embed 内联按钮复用同一组函数
-document.getElementById("next2")?.addEventListener("click", next);
-document.getElementById("prev2")?.addEventListener("click", prev);
+document.getElementById("next2")?.addEventListener("click",()=>{ stopAuto(); next(); });
+document.getElementById("prev2")?.addEventListener("click",()=>{ stopAuto(); prev(); });
 document.getElementById("reset2")?.addEventListener("click", reset);
 document.getElementById("auto2")?.addEventListener("click", () => { timer ? stopAuto() : startAuto(); });
 
-document.addEventListener("keydown", e => { if(e.key === "ArrowRight") next(); if(e.key === "ArrowLeft") prev(); });
+document.addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target instanceof Element && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.preventDefault();
+  stopAuto();
+  if (e.key === "ArrowRight") next(); else prev();
+});
 
 applyStep(0);
 </script>

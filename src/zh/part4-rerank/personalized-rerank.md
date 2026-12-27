@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~36 min read</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
+  <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">约 36 分钟</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">进阶</span>
 </div>
 
 # 个性化重排
 
-> 📝 **Before You Continue:** 请先读完 [4.1](./greedy-rerank.md) 的贪心重排。本章建立在「重排要兼顾相关性与多样性」的共识上，但把手段从「人设目标函数」升级为「模型从数据端到端学习」。
+> 请先读完 [4.1](./greedy-rerank.md) 的贪心重排。本章建立在「重排要兼顾相关性与多样性」的共识上，但把手段从「人设目标函数」升级为「模型从数据端到端学习」。
 
 上一节我们探讨了基于贪心策略的重排序方法。它们通过显式定义多样性、相关性或覆盖度的优化目标，在初始排序列表上做局部调整——计算效率高、可解释性强。但它们在处理 **复杂的物品间相互影响** 和 **深度个性化** 时存在局限：
 
@@ -34,9 +33,9 @@
 
 ![个性化重排：同一份候选，为不同用户生成不同的最优列表](../images/part4-prm-architecture.svg)
 
-> 💡 **Key Insight:** 规则法问「怎样的一份列表**总体**更优」；个性化重排问「对**这个用户**，怎样的一份列表更优」。前者是人群平均，后者是千人千面。
+> 规则法问「怎样的一份列表**总体**更优」；个性化重排问「对**这个用户**，怎样的一份列表更优」。前者是人群平均，后者是千人千面。
 
-### 🧠 Mental Model:  playlist DJ
+###  playlist DJ
 
 > 把贪心重排想成「通用歌单生成器」——它只保证曲风不重复。把 PRM 想成「懂你的 DJ」——他知道你今晚想先听慢歌再听嗨歌，于是把顺序也排好了。模型学的不是「歌单该长什么样」，而是「**你**的歌单该长什么样」。
 
@@ -74,7 +73,7 @@ $$Attention(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d}}\right) V$$
 
 PRM 采用 **多头注意力** ，组织在标准 Transformer 编码器块（含多头自注意力 + 前馈网络）中，并堆叠多层，逐层提炼更高阶的物品间依赖。最终输出每个物品的高级表示 $F^{N_x}$，融合了物品特征、用户个性化偏好与整列表上下文交互信息。
 
-> **Analysis:** 相对 MMR/DPP 的「两两相似度」，PRM 的自注意力能建模**任意高阶、非线性的物品间依赖**，且天然融入用户信号。代价是需要训练数据、推理成本高于规则法，且注意力权重不如 MMR 公式直观——可解释性下降。适合数据充足、对个性化收益敏感的核心场景。
+> 相对 MMR/DPP 的「两两相似度」，PRM 的自注意力能建模**任意高阶、非线性的物品间依赖**，且天然融入用户信号。代价是需要训练数据、推理成本高于规则法，且注意力权重不如 MMR 公式直观——可解释性下降。适合数据充足、对个性化收益敏感的核心场景。
 
 ### 输出层：Softmax 列表级打分
 
@@ -123,7 +122,9 @@ score_output = tf.keras.layers.Activation(activation='softmax')(
 
 下面用交互演示直观感受 PRM 如何以 Transformer 逐步「读」完整列表、再为每个位置输出重排后的相对概率：
 
-<iframe src="../viz/part4-prm.html?embed&vizId=part4-prm" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+同一件商品从第 1 位换到第 3 位，哪些输入变了？商品自身属性可以不变，位置嵌入和上下文会变，因此得分也可能改变。
+
+<iframe title="观察列表上下文如何改变排序" src="../viz/part4-prm.html?embed&vizId=part4-prm" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 点击「下一步」观察：初始列表如何带上 PV 与位置嵌入进入编码器，自注意力如何在各层逐步聚合跨物品信息，最后 Softmax 如何把分数转为重排后的相对概率。
 
@@ -166,40 +167,52 @@ Next 模型反映了用户浏览的 **连续性** ：物品不仅要能吸引点
 
 FPSA 把用户浏览行为建模为 **序列决策过程**——物品在序列中的价值不仅取决于自身特征，更取决于它在整个浏览路径中的作用。其核心是一个 beam search 逐步构建候选排列，每步基于奖励函数剪枝。奖励融合两个指标：
 
-- **rPV（Page View Reward）** ：衡量排列能带来的总浏览深度，鼓励能引导深度浏览的组合；
-- **rIPV（Item Page View Reward）** ：衡量排列中物品被点击的总概率，确保商业价值。
+假设第一件商品一定会被看到。看完 A 后，有 80% 的人继续浏览。看完 B 后，只有 25% 的人继续。把 A 放在前面和把 B 放在前面会有什么不同？
 
-**FPSA 核心代码（节选）：**
+![从 100 人开始，先展示 A 时有 80 人看到 B，交换顺序后有 25 人看到 A。](../images/fpsa-exposure.svg)
+
+按 [PRS 论文算法 1](https://arxiv.org/pdf/2102.12057#page=5)，每次遇到商品时先用**到达当前位置的概率**计算预期点击数（rIPV），再乘上该商品的继续浏览概率，把结果加进浏览奖励（rPV）。初始的 1 表示第一次曝光。最后一项计入继续浏览的机会，即使下一件商品尚未列出。
+
+假设 A、B 的点击率分别是 0.2 和 0.6。排成 AB 时，rPV 为 1 + 0.8 + 0.2 = 2，rIPV 为 0.2 + 0.8 × 0.6 = 0.68。排成 BA 时，rPV 为 1 + 0.25 + 0.2 = 1.45，rIPV 为 0.6 + 0.25 × 0.2 = 0.65。如果只看最后一步的乘积，两个顺序都是 0.2，区别就丢了。
+
+下面的实现要求物品 ID 唯一。若请求的长度超过可用物品数，返回实际能排出的最长列表。
 
 ```python
+def calculate_estimated_reward(order, ctr_scores, next_scores, alpha, beta):
+    reach = 1.0
+    views, clicks = 1.0, 0.0
+    for item in order:
+        clicks += reach * ctr_scores[item]
+        reach *= next_scores[item]
+        views += reach
+    return alpha * views + beta * clicks
+
+
 def fpsa_algorithm(items, ctr_scores, next_scores, beam_size=5, max_length=10,
                    alpha=0.5, beta=0.5):
-    """Fast Permutation Searching Algorithm（Beam Search 生成候选排列）。"""
-    S = [()]                       # 候选排列集合，初始为「空序列」
-    for i in range(1, max_length + 1):
-        St = S.copy()
-        S, R = [], {}
-        for O in St:
-            for ci in items:
-                if ci not in O:
-                    Ot = O + (ci,)   # 把未出现物品 ci 追加到尾部
-                    r = calculate_estimated_reward(Ot, ctr_scores, next_scores, alpha, beta)
-                    R[Ot], S.append(Ot) = r, Ot
-        # Beam Search 截断：按奖励保留前 beam_size 个
-        S = sorted(S, key=lambda x: R[x], reverse=True)[:beam_size]  # ← KEY LINE
-    return S
+    if beam_size < 1 or max_length < 1 or len(set(items)) != len(items):
+        raise ValueError("请使用正的宽度和长度，且物品 ID 不重复")
+    if not items:
+        return []
 
-def calculate_estimated_reward(O, ctr_scores, next_scores, alpha, beta):
-    r_pv, r_ipv, p_expose = 1.0, 0.0, 1.0
-    for ci in O:
-        p_ctr, p_next = ctr_scores[ci], next_scores[ci]
-        r_ipv += p_expose * p_ctr                 # 累加期望点击
-        p_expose *= p_next                        # 曝光链概率随位置递减
-    r_pv = p_expose                              # 浏览到末尾的概率
-    return alpha * r_pv + beta * r_ipv           # 线性融合 PV 与 IPV
+    def score(order):
+        return calculate_estimated_reward(order, ctr_scores, next_scores, alpha, beta)
+
+    beam = [()]
+    for _ in range(min(max_length, len(items))):
+        extensions = [order + (item,) for order in beam
+                      for item in items if item not in order]
+        beam = sorted(extensions, key=score, reverse=True)[:beam_size]
+    return beam
+
+
+ctr = {"A": 0.2, "B": 0.6}
+nxt = {"A": 0.8, "B": 0.25}
+assert fpsa_algorithm(["A", "B"], ctr, nxt) == [("A", "B"), ("B", "A")]
+assert abs(calculate_estimated_reward("AB", ctr, nxt, 0.5, 0.5) - 1.34) < 1e-9
 ```
 
-> **Analysis:** FPSA 用 beam search 把 $n!$ 降到可控的候选集，是工程上「组合爆炸」的务实解法。但它依赖 CTR/Next 两个 point-wise 模型的精度，且奖励为线性融合，可能漏掉非线性的排列收益。
+> FPSA 用 beam search 把 $n!$ 降到可控的候选集，是工程上「组合爆炸」的务实解法。但它依赖 CTR/Next 两个 point-wise 模型的精度，且奖励为线性融合，可能漏掉非线性的排列收益。
 
 ### PRank 阶段：排列评估（DPWN）
 
@@ -218,17 +231,17 @@ $$LR(O) = \sum_{t=1}^{|O|} p_t$$
 
 在线服务时，PRank 计算每个候选排列的 LR，选择 LR 最高的排列作为最终输出。
 
-> 💡 **Key Insight:** PRS 与 PRM 的根本分野在于——PRM 优化「**每个物品的相对分数**」，默认位置由分数决定；PRS 直接优化「**排列顺序本身**带来的体验收益**（LR）」，把顺序当作一等公民。前者重「选哪些」，后者重「怎么排」。
+> PRS 与 PRM 的根本分野在于——PRM 优化「**每个物品的相对分数**」，默认位置由分数决定；PRS 直接优化「**排列顺序本身**带来的体验收益**（LR）」，把顺序当作一等公民。前者重「选哪些」，后者重「怎么排」。
 
-### 🧠 Mental Model: 货架陈列 vs 单品定价
+### 货架陈列 vs 单品定价
 
 > PRM 像一位给每件商品定价的经理——他尽量让每件都标得准，但货架顺序只是按价格排。PRS 像一位讲究陈列的店长——他清楚「把贵的最终季款放前面，能让中间的平价款显得划算」，于是为整组商品的**摆放顺序**单独做优化。
 
 ---
 
-## ⚠️ Common Mistakes in 4.2
+## 4.2 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 以为 PRM 自带个性化 | 「PRM 输入只有物品特征也能个性化」 | 个性化来自 PV，PV 缺失则退化为普通重排 | 必须接入预训练 CTR 模型的隐藏层作 PV |
 | 2 | 混淆 PRM 与排序模型 | 「PRM 就是个 CTR 预估」 | PRM 优化列表级相对关系，排序是逐点 | 记住 PRM 输出是 Softmax 相对概率 |
@@ -240,9 +253,9 @@ $$LR(O) = \sum_{t=1}^{|O|} p_t$$
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | 个性化重排动机 | 规则法对所有人同目标，缺乏千人千面 | 把用户偏好深度融入列表优化 |
 | PRM 输入层 | $[x_j;pv_j]+pe_j$，融合四类信号 | PV 是个性化核心 |
@@ -252,16 +265,16 @@ $$LR(O) = \sum_{t=1}^{|O|} p_t$$
 | 排列变异影响 | 同物品不同序→不同行为 | PRS 存在的动机 |
 | PRS 两阶段 | PMatch(FPSA+beam)→PRank(DPWN+LR) | 化解 $n!$ 组合爆炸 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: PRM 和 4.1 的 DPP 能一起用吗？**
-> A: 可以且常见。DPP/MMR 常作为 PRM 的**基线或后处理**：先用 PRM 学列表级偏好，再用 DPP 做多样性约束兜底。二者互补——一个管个性化、一个管集合多样性。
+> 答　可以且常见。DPP/MMR 常作为 PRM 的**基线或后处理**：先用 PRM 学列表级偏好，再用 DPP 做多样性约束兜底。二者互补——一个管个性化、一个管集合多样性。
 
 **Q2: PV 为什么取隐藏层而不是最终点击概率？**
-> A: 最终点击概率是被 Sigmoid 压扁的标量，信息高度压缩；隐藏层激活是**高维抽象向量**，保留了「用户为何偏好该物品」的丰富语义，更适合作为 PRM 的个性化输入。
+> 答　最终点击概率是被 Sigmoid 压扁的标量，信息高度压缩；隐藏层激活是**高维抽象向量**，保留了「用户为何偏好该物品」的丰富语义，更适合作为 PRM 的个性化输入。
 
 **Q3: PRS 的 beam search 会不会漏掉真正最优排列？**
-> A: 会。beam 只保留奖励前 $k$ 的局部候选，是近似。但相比 $n!$ 全枚举，这是工程上必要的trade-off；实践中配合好的奖励函数，top 候选已足够优质。
+> 答　会。beam 只保留奖励前 $k$ 的局部候选，是近似。但相比 $n!$ 全枚举，这是工程上必要的trade-off；实践中配合好的奖励函数，top 候选已足够优质。
 
 ### 前后关联
 
@@ -272,13 +285,9 @@ $$LR(O) = \sum_{t=1}^{|O|} p_t$$
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 4.2.1 — 区分两类重排** 🟢 Easy
+**练习 4.2.1 — 区分两类重排** 基础
 
 判断下列描述更接近 **(a) 贪心重排（MMR/DPP）** 还是 **(b) 个性化重排（PRM/PRS）** ，并说明理由：
 
@@ -286,14 +295,14 @@ Work through all problems in order — they get progressively harder. Each has a
 - (ii) 系统为每位用户提取预训练 CTR 模型的隐藏层向量，作为重排输入。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 抓住「是否融入用户个性化、是否数据驱动」。
+**思路** 抓住「是否融入用户个性化、是否数据驱动」。
 
 - (i) **贪心重排** ：固定相似度与 $\lambda$ 对所有用户一致，不带个性化，属规则/启发式。
 - (ii) **个性化重排（PRM）** ：从预训练 CTR 模型取隐藏层作 PV，是 PRM 的标志性做法，深度融入用户偏好。
 
-**Key points:**
+**要点**
 - 有无「按用户定制的个性化信号」是两类方法的本质分水岭。
 - PV 的存在 ≈ PRM；固定目标函数 ≈ 贪心法。
 
@@ -301,14 +310,14 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 4.2.2 — PRM 输入表示** 🟢 Easy
+**练习 4.2.2 — PRM 输入表示** 基础
 
 PRM 中某物品 $i_j$ 的最终输入表示 $E$ 由哪些部分相加/拼接而成？写出公式并说明每一项解决什么问题。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 回忆 4.2.1 输入层。
+**思路** 回忆 4.2.1 输入层。
 
 公式：
 $$E = [\text{物品自身特征}(x_j) ; \text{个性化向量}(pv_j)] + \text{位置嵌入}(pe_j)$$
@@ -316,7 +325,7 @@ $$E = [\text{物品自身特征}(x_j) ; \text{个性化向量}(pv_j)] + \text{�
 - $[x_j; pv_j]$ **拼接** ：融合「物品是什么」与「用户多偏好它」（个性化），解决「千人千面」问题；
 - $+ pe_j$ **位置嵌入** ：注入列表中的位置信息，解决「Transformer 本身不含顺序」的问题。
 
-**Key points:**
+**要点**
 - 拼接（concat）用于融合不同来源特征，相加用于注入位置。
 - 三者缺一不可：无 PV 则无个性化，无 PE 则无序感。
 
@@ -324,19 +333,19 @@ $$E = [\text{物品自身特征}(x_j) ; \text{个性化向量}(pv_j)] + \text{�
 
 ---
 
-**Problem 4.2.3 — 排列变异影响分析** 🟡 Medium
+**练习 4.2.3 — 排列变异影响分析** 进阶
 
 某电商列表有物品 [A(贵), B(平价), C(平价)]。产品经理发现把 [A, B, C] 改成 [B, A, C] 后，A 的点击率明显上升。请用「排列变异影响」解释这一现象，并指出该现象对重排方法选型的启示。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 用 4.2.2 的排列变异影响框架。
+**思路** 用 4.2.2 的排列变异影响框架。
 
 - **解释** ：A 是贵价品。当 A 排在第一（[A,B,C]）时，用户先看到高价，阈值被抬高；改成 [B,A,C] 后，用户先看平价 B，再看到 A 时产生「相对便宜」的错觉，购买欲被激发——即 **顺序改变了用户对价值的相对感知** ，这就是排列变异影响。
 - **启示** ：传统逐点打分（含 PRM 的分数优化）默认「顺序不影响单品价值」，会漏掉这种收益。需要像 **PRS** 那样把「排列顺序」本身作为优化目标（用 LR 评估整列收益），才能捕捉顺序带来的体验增益。
 
-**Key points:**
+**要点**
 - 排列变异影响 = 同物品、不同序 → 不同行为。
 - 它指向「顺序是一等优化目标」的方法（PRS），而非仅优化单品分数的方法。
 
@@ -344,12 +353,12 @@ $$E = [\text{物品自身特征}(x_j) ; \text{个性化向量}(pv_j)] + \text{�
 
 ---
 
-**🏆 Challenge: 设计一个混合重排方案** 🔴 Hard
+**挑战题 · 设计一个混合重排方案** 挑战
 
 某信息流产品希望同时获得「个性化」（PRM 所长）与「强集合多样性」（DPP 所长），并控制推理延迟。请写一段方案论证：如何将 PRM 与 DPP 结合（顺序/并联/级联），并指出每种子方案的一个风险点与缓解手段（150 字内）。
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
 常见三种结合：(1) **级联**——PRM 出分后 DPP 做多样性后处理，风险是 DPP 可能破坏 PRM 学到的个性化顺序，缓解用软约束；(2) **并联**——两路打分加权融合，风险是权重难调，缓解用离线网格搜索；(3) **DPP 核矩阵注入 PV**——把 PRM 的 PV 编码进 $L$，风险是核矩阵需重算，缓解用增量更新。论证聚焦一种即可。
 

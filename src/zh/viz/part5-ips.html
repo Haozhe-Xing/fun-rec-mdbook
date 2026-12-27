@@ -54,6 +54,7 @@
   #code pre{background:#0f172a;border-radius:8px;padding:12px;font-family:"Courier New",monospace;font-size:12.5px;color:#e2e8f0;line-height:1.7;margin:0;white-space:pre-wrap;}
   #code .hl{background:rgba(16,185,129,.25);display:block;border-left:3px solid var(--c-success);padding-left:8px;}
   footer{padding:8px 20px;font-size:12px;color:var(--c-light);border-top:1px solid #334155;}
+  button:focus-visible, input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px;}
 </style>
 </head>
 <body>
@@ -77,11 +78,11 @@
   
  <div class="panel">
     <h3>恐怖片 vs 爱情片：平均评分（观测视角）</h3>
-    <div class="bar-row"><span class="lbl">恐怖片（观测）</span><div class="bar r" id="barH" style="width:0%"></div><span id="vH">—</span></div>
-    <div class="bar-row"><span class="lbl">爱情片（观测）</span><div class="bar h" id="barR" style="width:0%"></div><span id="vR">—</span></div>
+    <div class="bar-row"><span class="lbl">恐怖片</span><div class="bar r" id="barH" style="width:0%"></div><span id="vH">—</span></div>
+    <div class="bar-row"><span class="lbl">爱情片</span><div class="bar h" id="barR" style="width:0%"></div><span id="vR">—</span></div>
     <div style="margin-top:18px;font-size:13px;color:var(--c-light);" id="weightNote"></div>
   </div>
-  <div class="panel" id="state">
+  <div class="panel" id="state" aria-live="polite" aria-atomic="true">
     <h3>当前阶段状态</h3>
   </div>
   <div class="panel" id="code">
@@ -97,26 +98,26 @@
 if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
 
 const stages = [
-  { name:"① 有偏的观测数据",
-    desc:"恐怖片爱好者频繁评分恐怖片（P=0.8）但罕见评分爱情片（P=0.1）。观测到的爱情片低分样本极少，朴素统计会高估两类偏好差距。",
-    h:4.5, r:4.3, gap:"0.2 (被低估)",
-    wH:"权重 1.25×", wR:"权重 10×",
+  { name:"① 哪些评分被记录？",
+    desc:"爱情片 300 个一星只记录了 21 个，100 个五星记录了 99 个。恐怖片均分固定为 4.5。",
+    h:4.5, r:4.3, gap:"0.2",
+    wH:"1★ × 1", wR:"5★ × 1",
     naive:true, ipson:false,
-    code:["# 观测数据","H_obs_avg = 4.5   # 大量样本","R_obs_avg = 4.3   # 样本极少(低分被淹没)","# 朴素: 认知差距仅 0.2"],
+    code:["# 记录到的爱情片评分","low, high = 21, 99","mean = (low + 5*high) / (low+high)","# 516 / 120 = 4.3"],
     hl:0 },
-  { name:"② 朴素估计量（有偏）",
-    desc:"朴素估计量直接在观测数据上求平均。因为罕见「恐怖迷给爱情片低分」的样本几乎不参与统计，模型误以为两类电影偏好接近——真实差距被严重掩盖。",
-    h:4.5, r:4.3, gap:"0.2 (偏离真实)",
-    wH:"权重 1.0×", wR:"权重 1.0×",
+  { name:"② 直接平均",
+    desc:"记录概率分别为 7% 和 99%。直接平均会高估爱情片均分，低估两类电影的差距。",
+    h:4.5, r:4.3, gap:"0.2",
+    wH:"1★ × 1", wR:"5★ × 1",
     naive:true, ipson:false,
-    code:["R_hat = (1/|D_O|) Σ (y - ŷ)²","# 忽略 P(O=1)","# 罕见样本贡献 ≈ 0","# E[R_hat] ≠ R  ← 有偏"],
+    code:["horror = 4.5","romance = (21 + 99*5) / 120","gap = horror - romance","# 表面差距 = 0.2"],
     hl:3 },
-  { name:"③ IPS 加权（无偏）",
-    desc:"引入倾向得分倒数作权重：罕见的低分观测（P=0.1）获 10× 权重，常见的恐怖片高分（P=0.8）仅 1.25×。逆向加权还原真实偏好分布，得到无偏风险估计。",
-    h:4.5, r:2.0, gap:"2.5 (接近真实)",
-    wH:"权重 1.25×", wR:"权重 10×",
+  { name:"③ 用观测概率的倒数加权",
+    desc:"两档总分分别除以记录概率，再除以全部 400 次机会。观测概率真实且为正时，重复抽样的估计在期望上无偏。",
+    h:4.5, r:2.0, gap:"2.5",
+    wH:"1★ × 14.29", wR:"5★ × 1.01",
     naive:false, ipson:true,
-    code:["R_IPS = (1/|U||I|) Σ 1/P(O) · loss","# w = 1 / P(observed)","# P=0.1 → w=10× (放大)","# P=0.8 → w=1.25× (压低)","# E[R_IPS|P] = R  ← 无偏"],
+    code:["weighted = 21/0.07 + 5*99/0.99","romance = weighted / 400","# 800 / 400 = 2.0","gap = 4.5 - romance","# 加权差距 = 2.5"],
     hl:0 }
 ];
 
@@ -137,14 +138,14 @@ function render(){
   barR.style.width = (s.r/maxS*100)+"%";
   vH.textContent = s.h.toFixed(1);
   vR.textContent = s.r.toFixed(1);
-  wn.innerHTML = "权重方案：" + s.wH + " ｜ " + s.wR;
+  wn.innerHTML = "爱情片权重：" + s.wH + " ｜ " + s.wR;
 
   const cls = s.ipson ? "ok" : (s.naive ? "bad" : "bad");
   stateEl.innerHTML = "<h3>当前阶段状态</h3>" +
     "<p><span class='k'>阶段：</span>"+s.name+"</p>" +
     "<p>"+s.desc+"</p>" +
     "<p><span class='k'>估计的偏好差距：</span><span class='metric "+cls+"'>"+s.gap+"</span></p>" +
-    (s.ipson ? "<p>逆向加权后估计逼近真实差距（真实≈2.5）。</p>" : "<p>注意：朴素估计掩盖了真实差距。</p>");
+    (s.ipson ? "<p>逆向加权后估计逼近真实差距（真实值为 2.5）。</p>" : "<p>注意：朴素估计掩盖了真实差距。</p>");
 
   codePre.innerHTML = s.code.map((l,i)=> i===s.hl ? "<span class='hl'>"+escapeHtml(l)+"</span>" : escapeHtml(l)).join("\n");
   foot.textContent = "步骤 "+(cur+1)+" / "+stages.length+" — "+s.name;
@@ -154,21 +155,34 @@ function escapeHtml(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").repla
 function getParam(k){const p=new URLSearchParams(location.search);return p.get(k);}
 function next(){ if(cur<stages.length-1){cur++;render();} else stopAuto(); }
 function prev(){ if(cur>0){cur--;render();} }
-function reset(){ cur=0; render(); }
-function startAuto(){ if(timer) return; timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },2000); }
-function stopAuto(){ if(timer){clearInterval(timer);timer=null;} }
-document.getElementById("next").onclick=next;
-document.getElementById("prev").onclick=prev;
+function reset(){ stopAuto(); cur=0; render(); }
+function setPlayLabel(active){
+  for(const id of ["auto","auto2"]){
+    const button = document.getElementById(id);
+    if(button) button.textContent = active ? "⏸ 暂停" : "⏯ 自动播放";
+  }
+}
+function startAuto(){ if(timer) return; setPlayLabel(true); timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },2000); }
+function stopAuto(){ if(timer){clearInterval(timer);timer=null;} setPlayLabel(false); }
+document.getElementById("next").onclick=()=>{ stopAuto(); next(); };
+document.getElementById("prev").onclick=()=>{ stopAuto(); prev(); };
 document.getElementById("reset").onclick=reset;
 document.getElementById("auto").onclick=()=>{ timer?stopAuto():startAuto(); };
 
 // embed 内联按钮复用同一组函数
-document.getElementById("next2")?.addEventListener("click",next);
-document.getElementById("prev2")?.addEventListener("click",prev);
+document.getElementById("next2")?.addEventListener("click",()=>{ stopAuto(); next(); });
+document.getElementById("prev2")?.addEventListener("click",()=>{ stopAuto(); prev(); });
 document.getElementById("reset2")?.addEventListener("click",reset);
 document.getElementById("auto2")?.addEventListener("click",()=>{ timer?stopAuto():startAuto(); });
 
-document.addEventListener("keydown",e=>{ if(e.key==="ArrowRight")next(); if(e.key==="ArrowLeft")prev(); });
+document.addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target instanceof Element && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.preventDefault();
+  stopAuto();
+  if (e.key === "ArrowRight") next(); else prev();
+});
 render();
 </script>
 </body>

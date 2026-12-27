@@ -50,6 +50,7 @@
   #code pre{background:#0f172a;border-radius:8px;padding:12px;font-family:"Courier New",monospace;font-size:12.5px;color:#e2e8f0;line-height:1.7;margin:0;white-space:pre-wrap;}
   #code .hl{background:rgba(74,108,247,.25);display:block;border-left:3px solid var(--c-primary);padding-left:8px;}
   footer{padding:8px 20px;font-size:12px;color:var(--c-light);border-top:1px solid #334155;}
+  button:focus-visible, input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px;}
 </style>
 </head>
 <body>
@@ -75,7 +76,7 @@
     <h3>能力演进路径</h3>
     <div id="path"></div>
   </div>
-  <div class="panel" id="state">
+  <div class="panel" id="state" aria-live="polite" aria-atomic="true">
     <h3>当前阶段状态</h3>
   </div>
   <div class="panel" id="code">
@@ -99,9 +100,9 @@ const stages = [
     desc:"用层次化 RQ-VAE 把物品编码为语义索引（如 <A37><B12><C5><D8>），并通过三层对齐任务把协同语义注入 LLM。PLUM 进一步融合多模态与协同信号，工业级落地 YouTube。",
     code:["# 语义索引构建","z = RQVAE(concat(text, visual, audio, cf))","sid = argmin_k ||r_i - v^k||^2","# 对齐: 序列预测 / ID↔文本 / 推荐导向","llm.align(sid, text)"],
     hl:1 },
-  { name:"③ OneRec-Think：学会思考", tag:"Scaffold",
-    desc:"三阶段框架：物品对齐 → 推理激活（推理脚手架）→ 推理增强（GRPO）。模型先生成结构化推理链（分析用户→评估候选→生成推荐），再输出语义 ID，可解释、可审查。",
-    code:["# 三阶段","align_items(llm, sid)","activate_reasoning(scaffold)","enhance_reasoning(grpo, reward)","# 输出: 推理 + <item_a_5083>..."],
+  { name:"③ OneRec-Think", tag:"GRPO",
+    desc:"先用裁剪历史学习推理，再处理完整历史。Rollout-Beam 取束内候选与目标 SID 的最大同位匹配数。",
+    code:["warm_up(item_tokens)","train(pruned_context)","train(full_context)","grpo(rollout_beam_reward)"],
     hl:2 },
   { name:"④ RecZero：独立摸索", tag:"RL",
     desc:"抛弃人工模板与教师示范，纯强化学习让模型自主演化推理。Think-before-Recommendation 模板只定步骤顺序，内容留给模型探索；奖励 r=−|y_true−y_pred| 反向塑造推理。",
@@ -137,22 +138,35 @@ function escapeHtml(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").repla
 function getParam(k){const p=new URLSearchParams(location.search);return p.get(k);}
 function next(){ if(cur<stages.length-1){cur++;render();} else stopAuto(); }
 function prev(){ if(cur>0){cur--;render();} }
-function reset(){ cur=0; render(); }
-function startAuto(){ if(timer) return; timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },2000); }
-function stopAuto(){ if(timer){clearInterval(timer);timer=null;} }
+function reset(){ stopAuto(); cur=0; render(); }
+function setPlayLabel(active){
+  for(const id of ["auto","auto2"]){
+    const button = document.getElementById(id);
+    if(button) button.textContent = active ? "⏸ 暂停" : "⏯ 自动播放";
+  }
+}
+function startAuto(){ if(timer) return; setPlayLabel(true); timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },2000); }
+function stopAuto(){ if(timer){clearInterval(timer);timer=null;} setPlayLabel(false); }
 
-document.getElementById("next").onclick=next;
-document.getElementById("prev").onclick=prev;
+document.getElementById("next").onclick=()=>{ stopAuto(); next(); };
+document.getElementById("prev").onclick=()=>{ stopAuto(); prev(); };
 document.getElementById("reset").onclick=reset;
 document.getElementById("auto").onclick=()=>{ timer?stopAuto():startAuto(); };
 
 // embed 内联按钮复用同一组函数
-document.getElementById("next2")?.addEventListener("click",next);
-document.getElementById("prev2")?.addEventListener("click",prev);
+document.getElementById("next2")?.addEventListener("click",()=>{ stopAuto(); next(); });
+document.getElementById("prev2")?.addEventListener("click",()=>{ stopAuto(); prev(); });
 document.getElementById("reset2")?.addEventListener("click",reset);
 document.getElementById("auto2")?.addEventListener("click",()=>{ timer?stopAuto():startAuto(); });
 
-document.addEventListener("keydown",e=>{ if(e.key==="ArrowRight")next(); if(e.key==="ArrowLeft")prev(); });
+document.addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target instanceof Element && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.preventDefault();
+  stopAuto();
+  if (e.key === "ArrowRight") next(); else prev();
+});
 render();
 </script>
 </body>

@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~50 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # RankMixer: Hardware Efficiency Optimization
 
-> 📝 **Before You Continue:** You have read [7.3 MTGR](./mtgr.md) (feature compatibility) and [3.2 Feature Crossing](./../part3-ranking/feature-crossing.md) (cross-feature expressiveness). This chapter switches perspective — looking at scaling not from "can it be modeled" but from "is it worth what the GPU pays", with hardware-aware architecture design at its core.
+> You have read [7.3 MTGR](./mtgr.md) (feature compatibility) and [3.2 Feature Crossing](./../part3-ranking/feature-crossing.md) (cross-feature expressiveness). This chapter switches perspective — looking at scaling not from "can it be modeled" but from "is it worth what the GPU pays", with hardware-aware architecture design at its core.
 
 A traditional DLRM's **MFU (Model FLOPs Utilization)** on GPU is typically only 4–5%, while large language models reach 40–60%. This ten-fold efficiency gap directly prevents recommendation models from enjoying the Scaling Law's dividends — even as parameter counts grow, most of the added compute is wasted on inefficient memory access.
 
@@ -61,7 +60,7 @@ Each Token Mixing layer applies a linear transformation along the feature dimens
 
 From the hardware's perspective, Token Mixing's core is data rearrangement (SplitHead, Concat) that can be implemented with efficient kernels, designed as contiguous memory reads/writes (coalesced memory access) to fully use bandwidth. Compared with attention's softmax (a global normalization), Token Mixing is local and parallel. More importantly, SplitHead, Concat, and the FFN can be fused into a single kernel, reducing kernel launch overhead — the key to the MFU improvement.
 
-> **Analysis:** Token Mixing replaces "token-pair similarity + softmax" with "feature-dimension mixing + multi-layer stacking", dropping $O(T^2D)$ to $O(TD^2)$ overall, with all operations fusable into matrix-multiply kernels. What is sacrificed is attention's "dynamic similarity routing"; what is gained is GPU utilization — for recommendation, where features are numerous and interaction patterns fairly fixed, this trade is well worth it.
+> Token Mixing replaces "token-pair similarity + softmax" with "feature-dimension mixing + multi-layer stacking", dropping $O(T^2D)$ to $O(TD^2)$ overall, with all operations fusable into matrix-multiply kernels. What is sacrificed is attention's "dynamic similarity routing"; what is gained is GPU utilization — for recommendation, where features are numerous and interaction patterns fairly fixed, this trade is well worth it.
 
 ---
 
@@ -109,11 +108,11 @@ Left: the traditional DLRM's fragmented computation graph (memory-bound embeddin
 
 The key to RankMixer's high MFU: **all core operations are compute-bound large matrix multiplications**. Token Mixing and PFFN take about 85% of compute time, all GEMMs that efficiently use Tensor Cores (a single GEMM kernel reaches 60–80% MFU). By contrast, in the traditional DLRM, embedding lookups (40% of time, memory-bound), small kernels (35% of time, MFU<10%), and launch overhead (20% of time) dominate, with effective GEMM at only 5% — which is exactly why a DLRM's MFU is 4–5% while RankMixer reaches 45%.
 
-> 💡 **Key Insight:** RankMixer moves the recommendation model from fragmented design to a unified architectural paradigm. Algorithmically, Token Mixing drops complexity from $O(T^2D)$ to $O(TD^2)$, Per-Token FFN captures feature heterogeneity, and Sparse MoE achieves parameter-efficient scaling through ReLU Routing and DTSI-MoE. Systematically, unifying all core operations as matrix multiplications raises MFU from 4–5% to 45%, making the recommendation model a "first-class citizen" on GPU that can directly use Tensor Cores and the mature LLM toolchain, opening a path to sustained scaling. But RankMixer focuses on compute efficiency inside the model; the pipeline still has other fragmentation — sequence modeling separate from feature interaction, retrieval separate from ranking, multi-task fragmentation. The next section, OneTrans, breaks through these remaining walls.
+> RankMixer moves the recommendation model from fragmented design to a unified architectural paradigm. Algorithmically, Token Mixing drops complexity from $O(T^2D)$ to $O(TD^2)$, Per-Token FFN captures feature heterogeneity, and Sparse MoE achieves parameter-efficient scaling through ReLU Routing and DTSI-MoE. Systematically, unifying all core operations as matrix multiplications raises MFU from 4–5% to 45%, making the recommendation model a "first-class citizen" on GPU that can directly use Tensor Cores and the mature LLM toolchain, opening a path to sustained scaling. But RankMixer focuses on compute efficiency inside the model; the pipeline still has other fragmentation — sequence modeling separate from feature interaction, retrieval separate from ranking, multi-task fragmentation. The next section, OneTrans, breaks through these remaining walls.
 
 ---
 
-## ⚠️ Common Mistakes in 7.4
+## Common mistakes in 7.4
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -127,7 +126,7 @@ The key to RankMixer's high MFU: **all core operations are compute-bound large m
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -137,7 +136,7 @@ The key to RankMixer's high MFU: **all core operations are compute-bound large m
 | Sparse MoE | ReLU Routing + DTSI-MoE | Parameter-efficient scaling to the billion level |
 | Unify as GEMM | All core operations are matrix multiplications | MFU up to 45%, a first-class GPU citizen |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Without computing similarities, can Token Mixing really replace Self-Attention?**
 > A: Yes. High-order crossings in recommendation are essentially "fusing multiple tokens' information into new representations"; a single layer mixes along the feature dimension, and stacking layers achieves $L$-th order polynomial interactions. The cost is losing dynamic similarity routing, but with many features and relatively fixed patterns in recommendation, the gained GPU utilization is the better deal.
@@ -148,7 +147,7 @@ The key to RankMixer's high MFU: **all core operations are compute-bound large m
 **Q3: Why does recommendation MoE use ReLU Routing instead of Top-k?**
 > A: Recommendation inputs are high-dimensional, sparse, and unevenly distributed; Top-k's fixed activation count easily overloads a few experts while the rest go underutilized. ReLU lets each token activate a variable number of experts based on information content, and with the regularization it achieves soft load balancing — better suited to recommendation data.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **7.3 (MTGR)** — also handles heterogeneous features, but with GLN + Dynamic Masking; compare with RankMixer's Per-Token FFN (separate parameters) approach.
 - **7.5 (OneTrans)** — further breaks the fragmentation of "sequence modeling separate from feature interaction", extending RankMixer's hardware thinking to a unified architecture.
@@ -158,16 +157,12 @@ The key to RankMixer's high MFU: **all core operations are compute-bound large m
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 7.4.1 — The Root Cause of Low MFU** 🟢 Easy
 
 A traditional DLRM's MFU is about 4–5%, an LLM's about 40–60%. Name the three architecture-level causes of the DLRM's low MFU.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Map to the three fundamental problems in the text.
 
@@ -188,7 +183,7 @@ A traditional DLRM's MFU is about 4–5%, an LLM's about 40–60%. Name the thre
 Self-Attention complexity is $O(T^2D)$ and Token Mixing about $O(TD)$ (rearrangement). With $T=1000, D=256$, by about how many times do the orders of magnitude differ?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Substitute and estimate (ignore constants).
 
@@ -209,7 +204,7 @@ Self-Attention complexity is $O(T^2D)$ and Token Mixing about $O(TD)$ (rearrange
 Why are Per-Token FFN and MMoE "fundamentally different"? Summarize each one's parameter organization in a sentence.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Distinguish "parameter isolation" from "routed weighting".
 
@@ -229,7 +224,7 @@ Why are Per-Token FFN and MMoE "fundamentally different"? Summarize each one's p
 Explain why DTSI-MoE needs two routers ($h_{\text{train}}$ and $h_{\text{infer}}$), and what would happen if you trained with only $h_{\text{infer}}$.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Start from the tension between "sufficient training vs efficient inference".
 
@@ -248,7 +243,7 @@ Per-Token FFN already multiplies parameters by T, and MoE expands the expert cou
 You must restructure a fragmented DLRM (embedding lookup + hand-crafted crossing + DIN + MLP) into a GPU-friendly architecture. Within 150 words, state which three RankMixer components you would substitute for the existing modules, and the expected MFU change plus its precondition.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Replace Self-Attention/hand-crafted crossing with Token Mixing (removes $T^2$, fusable kernels), replace the shared FFN with Per-Token FFN (captures feature heterogeneity), and scale parameters with Sparse MoE. The precondition is first tokenizing all features and unifying the computation graph as matrix multiplications; expect MFU to rise from ~5% to ~45%. This corresponds exactly to RankMixer's hardware-aware restructuring approach.
 

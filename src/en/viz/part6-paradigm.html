@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>判别式 → 生成式范式对比 · 交互演示</title>
+<title>Scoring candidates and generating sequences · Interactive demo</title>
 <style>
   :root{
     --c-bg:#0f172a; --c-panel:#1e293b; --c-primary:#4A6CF7; --c-success:#10b981;
@@ -15,7 +15,7 @@
   header h1{font-size:16px;margin:0;font-weight:700;}
   .controls{display:flex;gap:8px;flex-wrap:wrap;}
 
-  /* ── embed 模式：隐藏独立页面的 header/footer，紧凑布局 ── */
+  /* ── Compact layout for embedding ── */
   body.embed header,
   body.embed footer{ display:none !important; }
   body.embed .stage{
@@ -25,14 +25,14 @@
   }
   body.embed .panel{ min-height:200px; }
 
-  /* 控制栏（embed 时浮在内容区顶部） */
+  /* Embedded controls */
   .inline-controls{
     display:none;
     gap:8px;
     flex-wrap:wrap;
     margin-bottom:10px;
   }
-  body.embed .inline-controls{ display:flex; }
+  body.embed .inline-controls{ display:flex; grid-column:1/-1; align-items:center; }
 
   button{background:var(--c-primary);color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;}
   button.sec{background:#334155;}
@@ -55,36 +55,51 @@
   #code pre{background:#0f172a;border-radius:8px;padding:12px;font-family:"Courier New",monospace;font-size:12.5px;color:#e2e8f0;line-height:1.7;margin:0;white-space:pre-wrap;}
   #code .hl{background:rgba(74,108,247,.25);display:block;border-left:3px solid var(--c-primary);padding-left:8px;}
   footer{padding:8px 20px;font-size:12px;color:var(--c-light);border-top:1px solid #334155;}
+  .stage { grid-auto-rows: auto; min-height: 420px; }
+  .stage > * { min-width: 0; }
+  #state .k { color: #a6c7ff; }
+  #state p:first-of-type { font-weight: 700; }
+  #code pre, .panel { overflow-wrap: anywhere; }
+  .inline-controls { grid-column: 1 / -1; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  @media(max-width: 520px) {
+    .stage, body.embed .stage { padding: 10px; gap: 10px; }
+    .panel { padding: 12px; }
+    header { padding: 12px; }
+    button { font-size: 12px; padding: 7px 9px; }
+    body.embed .panel { min-height: 0; }
+  }
+  button:focus-visible, input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px;}
 </style>
 </head>
 <body>
 <header>
-  <h1>🔄 判别式 → 生成式范式对比</h1>
+  <h1>How scoring and sequence generation differ</h1>
   <div class="controls">
-    <button id="prev" class="sec">◀ 上一步</button>
-    <button id="next">下一步 ▶</button>
-    <button id="auto" class="sec">⏯ 自动播放</button>
-    <button id="reset" class="sec">↺ 重置</button>
+    <button id="prev" class="sec">◀ Back</button>
+    <button id="next">Next ▶</button>
+    <button id="auto" class="sec">⏯ Play</button>
+    <button id="reset" class="sec">↺ Reset</button>
   </div>
 </header>
 
 <div class="stage">
    <div class="inline-controls" id="inlineCtrl">
-      <button id="prev2" class="sec">◀ 上一步</button>
-      <button id="next2">下一步 ▶</button>
-      <button id="auto2" class="sec">⏯ 自动播放</button>
-      <button id="reset2" class="sec">↺ 重置</button>
+      <button id="prev2" class="sec">◀ Back</button>
+      <button id="next2">Next ▶</button>
+      <button id="auto2" class="sec">⏯ Play</button>
+      <button id="reset2" class="sec">↺ Reset</button>
     </div>
   
  <div class="panel">
-    <h3>可视化面板</h3>
+    <h3>Model output</h3>
     <div id="viz"></div>
   </div>
-  <div class="panel" id="state">
-    <h3>当前阶段状态</h3>
+  <div class="panel" id="state" aria-live="polite" aria-atomic="true">
+    <h3>Walkthrough</h3>
   </div>
   <div class="panel" id="code">
-    <h3>伪代码</h3>
+    <h3>Pseudocode</h3>
     <pre id="codepre"></pre>
   </div>
 </div>
@@ -92,29 +107,29 @@
 
 <script>
 
-// ── embed 模式检测 ──
+// ── Detect the embedded view ──
 if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
 
 const stages = [
-  { name:"① 判别式：候选打分", mode:"disc",
-    desc:"判别式推荐把推荐视为「对候选集打分」。给定用户与候选物品，模型逐一计算正向交互概率 Score=f(u,i,c)，再按分数排序择优。",
-    code:["# 判别式：逐候选打分","for i in candidates:","    score[i] = f(user, i, ctx)","ranked = sort(score, desc)","display(ranked[:K])  # 只排序，不创造"],
+  { name:"① Score each candidate", mode:"disc",
+    desc:"For each candidate item, estimate a score from the user, item and current context. Sort by that score. Here the model gives item 2 the highest value, 0.91.",
+    code:["# Discriminative scoring","for i in candidates:","    score[i] = f(user, i, ctx)","ranked = sort(score, descending=True)","display(ranked[:K])"],
     hl:1 },
-  { name:"② 判别式局限：级联信息损失", mode:"disc",
-    desc:"多阶段级联（召回→排序→重排）各阶段目标不一致，且召回误杀的优质物品后续永远看不到。原子 ID 词表爆炸、新物品无泛化。",
-    code:["# 级联的信息损失","recall  -> 千级 (可能误杀)","rank    -> 百级","rerank  -> 十级","# 被召回丢弃的物品","# 后续阶段永不可见 ⚠️"],
+  { name:"② Check what retrieval missed", mode:"disc",
+    desc:"A ranker can choose only among retrieved items. If a good match disappeared during retrieval, a more accurate ranker alone cannot bring it back.",
+    code:["# Candidate counts by stage","retrieve → 1,000 items","rank     → 100 items","rerank   → 10 items","# Check retrieval coverage","# before tuning the ranker."],
     hl:4 },
-  { name:"③ 生成式：输入历史序列", mode:"gen",
-    desc:"生成式推荐不再对候选打分，而是把用户历史交互序列当作「上下文」，学习其生成概率 pθ(i₁:T | u,c)，直接生成结果。",
-    code:["# 生成式：序列生成","history = [i1, i2, i3]  # 已知","context = user, ctx","# 不枚举候选，直接建模分布","p = p_theta(items | history, u, c)"],
+  { name:"③ Read the user history", mode:"gen",
+    desc:"A generative model reads the first three item IDs as context. It learns the distribution of likely continuations. The two empty positions illustrate the next outputs to predict.",
+    code:["# Sequence modeling","history = [i1, i2, i3]","ctx = encode(user, history)","# Predict possible continuations.","p = next_item_distribution(ctx)"],
     hl:4 },
-  { name:"④ 生成式：自回归解码", mode:"gen",
-    desc:"模型从左到右逐 token 解码：第 t 个物品依赖之前已生成的 token。一次前向即可产出整条序列，无需多阶段级联。",
-    code:["# 自回归解码","for t in 1..T:","    i_t = argmax p_theta(i_t|i_<t, u, c)","# 信息沿时间回流","seq = [i1, i2, i3, ...]"],
+  { name:"④ Decode one step at a time", mode:"gen",
+    desc:"Generate item 4 first. Append it to the context, then predict item 5. Each step depends on the prefix so an autoregressive decoder usually makes several sequential predictions.",
+    code:["# Autoregressive decoding","for t in range(2):","    item = choose(model(history))","    history.append(item)","# The prefix grows after each step."],
     hl:1 },
-  { name:"⑤ 范式对比总结", mode:"both",
-    desc:"判别式问「这个物品该被推荐吗？」（局部择优）；生成式问「用户接下来会交互哪些？」（全局创造）。前者成熟稳定，后者端到端、潜力大。",
-    code:["# 判别式","Score = f(u, i, c)        # 择优","# 生成式","[I1..Ik] = g(u, c)        # 创造","# 目标: 端到端 + 语义ID"],
+  { name:"⑤ Compare the outputs", mode:"both",
+    desc:"The score-based system orders a candidate pool. The sequence model predicts which item should come next, given the history and earlier predictions. Both approaches must return valid items and can be combined.",
+    code:["# Score a candidate","score = f(user, item, context)","# Generate a continuation","items = decode(model, history)","# Evaluate the final list."],
     hl:0 }
 ];
 
@@ -138,11 +153,10 @@ function render(){
     });
     const note=document.createElement("p");
     note.style.cssText="font-size:12px;color:#94a3b8;margin-top:14px;";
-    note.textContent="每个候选独立打分，最高分（绿）胜出——但候选集由召回预先决定。";
+    note.textContent="The green bar marks the highest score in this candidate pool.";
     viz.appendChild(note);
   } else if(s.mode==="gen"){
-    const known=cur>=2?["i₁","i₂","i₃"]:[];
-    const seq=[["i₁",cur>=3],["i₂",cur>=3],["i₃",cur>=3],["i₄",cur>=4],["i₅",cur>=4]];
+    const seq=[["i₁",false],["i₂",false],["i₃",false],[cur>=3?"i₄":"?",cur>=3],[cur>=3?"i₅":"?",cur>=3]];
     const wrap=document.createElement("div");wrap.className="seq";
     seq.forEach(([t,on])=>{
       const d=document.createElement("div");
@@ -153,22 +167,22 @@ function render(){
     viz.appendChild(wrap);
     const note=document.createElement("p");
     note.style.cssText="font-size:12px;color:#94a3b8;margin-top:14px;";
-    note.textContent="绿色 token 为已生成；模型直接「创作」序列，不依赖预定义候选集。";
+    note.textContent=cur===2 ? "Three items form the input. What comes next?" : "The two green tokens are generated in order, one after the other.";
     viz.appendChild(note);
   } else {
     const wrap=document.createElement("div");wrap.style.cssText="display:flex;gap:24px;flex-wrap:wrap;";
     wrap.innerHTML=`
-      <div><div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">判别式</div>
-        <div class="bar" style="width:90px;"></div><span style="font-size:11px;color:#94a3b8">f(u,i,c) 择优</span></div>
-      <div><div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">生成式</div>
+      <div><div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">Score items</div>
+        <div class="bar" style="width:90px;"></div><span style="font-size:11px;color:#94a3b8">Choose by f(u, i, c)</span></div>
+      <div><div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">Generate IDs</div>
         <div class="seq"><div class="tok on">i₁</div><div class="tok on">i₂</div><div class="tok on">i₃</div></div></div>`;
     viz.appendChild(wrap);
   }
   // state
-  stateEl.innerHTML = "<h3>当前阶段状态</h3><p><span class='k'>阶段：</span>"+s.name+"</p><p>"+s.desc+"</p>";
+  stateEl.innerHTML = "<h3>Walkthrough</h3><p>"+s.name+"</p><p>"+s.desc+"</p>";
   // code
   codePre.innerHTML = s.code.map((l,i)=> i===s.hl ? "<span class='hl'>"+escapeHtml(l)+"</span>" : escapeHtml(l)).join("\n");
-  foot.textContent = "步骤 "+(cur+1)+" / "+stages.length+" — "+s.name;
+  foot.textContent = "Step "+(cur+1)+" / "+stages.length+" — "+s.name;
   parent.postMessage({type:"viz-step", step:cur, id:getParam("vizId")}, "*");
 }
 
@@ -176,22 +190,35 @@ function escapeHtml(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").repla
 function getParam(k){const p=new URLSearchParams(location.search);return p.get(k);}
 function next(){ if(cur<stages.length-1){cur++;render();} else stopAuto(); }
 function prev(){ if(cur>0){cur--;render();} }
-function reset(){ cur=0; render(); }
-function startAuto(){ if(timer) return; timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },1900); }
-function stopAuto(){ if(timer){clearInterval(timer);timer=null;} }
+function reset(){ stopAuto(); cur=0; render(); }
+function setPlayLabel(active){
+  for(const id of ["auto","auto2"]){
+    const button = document.getElementById(id);
+    if(button) button.textContent = active ? "⏸ Pause" : "⏯ Play";
+  }
+}
+function startAuto(){ if(timer) return; setPlayLabel(true); timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },1900); }
+function stopAuto(){ if(timer){clearInterval(timer);timer=null;} setPlayLabel(false); }
 
-document.getElementById("next").onclick=next;
-document.getElementById("prev").onclick=prev;
+document.getElementById("next").onclick=()=>{ stopAuto(); next(); };
+document.getElementById("prev").onclick=()=>{ stopAuto(); prev(); };
 document.getElementById("reset").onclick=reset;
 document.getElementById("auto").onclick=()=>{ timer?stopAuto():startAuto(); };
 
-// embed 内联按钮复用同一组函数
-document.getElementById("next2")?.addEventListener("click",next);
-document.getElementById("prev2")?.addEventListener("click",prev);
+// The embedded controls use the same handlers.
+document.getElementById("next2")?.addEventListener("click",()=>{ stopAuto(); next(); });
+document.getElementById("prev2")?.addEventListener("click",()=>{ stopAuto(); prev(); });
 document.getElementById("reset2")?.addEventListener("click",reset);
 document.getElementById("auto2")?.addEventListener("click",()=>{ timer?stopAuto():startAuto(); });
 
-document.addEventListener("keydown",e=>{ if(e.key==="ArrowRight")next(); if(e.key==="ArrowLeft")prev(); });
+document.addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target instanceof Element && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.preventDefault();
+  stopAuto();
+  if (e.key === "ArrowRight") next(); else prev();
+});
 render();
 </script>
 </body>

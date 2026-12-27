@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 350" width="840" height="350" role="img" aria-labelledby="heading description" font-family="Inter, Arial, PingFang SC, sans-serif">
+  <title id="heading">What was visible at 12:30?</title>
+  <desc id="description">Film 60 is the only available unrated candidate. Film 50 first appears at 13:00.</desc>
+  <defs>
+    <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#3b5873"/></marker>
+    <marker id="err" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#b74134"/></marker>
+  </defs>
+  <rect width="840" height="350" rx="15" fill="#f5f8fc"/>
+  <text x="30" y="37" text-anchor="start" font-size="21" fill="#172d4a" font-weight="700">What was visible at 12:30?</text>
+  <rect x="24" y="60" width="408" height="213" rx="10" fill="#e4f5ef" stroke="#bdddd5"/>
+  <rect x="462" y="60" width="352" height="213" rx="10" fill="#ebeff5" stroke="#d6deea"/>
+  <text x="45" y="89" text-anchor="start" font-size="17" fill="#006d64" font-weight="700">Available before prediction</text>
+  <text x="483" y="89" text-anchor="start" font-size="17" fill="#475d72" font-weight="700">Revealed later</text>
+  <path d="M48 125 H795" fill="none" stroke-width="2" stroke-linejoin="round" stroke="#3b5873" marker-end="url(#arr)"/>
+  <circle cx="116" cy="125" r="5" fill="#183654"/>
+  <text x="116" y="115" text-anchor="middle" font-size="15" fill="#183654" font-weight="700">Earlier</text>
+  <circle cx="276" cy="125" r="5" fill="#183654"/>
+  <text x="276" y="115" text-anchor="middle" font-size="15" fill="#183654" font-weight="700">By 12:29</text>
+  <circle cx="447" cy="125" r="5" fill="#2452aa"/>
+  <text x="447" y="115" text-anchor="middle" font-size="15" fill="#183654" font-weight="700">12:30</text>
+  <circle cx="694" cy="125" r="5" fill="#183654"/>
+  <text x="694" y="115" text-anchor="middle" font-size="15" fill="#183654" font-weight="700">13:00</text>
+  <path d="M447 135V278" stroke="#295baa" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="46" y="160" text-anchor="start" font-size="15" fill="#006d64" font-weight="600">Lin’s films</text>
+  <text x="46" y="189" text-anchor="start" font-size="15" fill="#006d64" font-weight="600">Mean rating</text>
+  <text x="46" y="218" text-anchor="start" font-size="15" fill="#006d64" font-weight="600">Catalog</text>
+  <text x="46" y="248" text-anchor="start" font-size="15" fill="#006d64" font-weight="600">Unrated pool</text>
+  <text x="205" y="160" text-anchor="start" font-size="16" fill="#183654" font-weight="600">10, 20, 30</text>
+  <text x="205" y="189" text-anchor="start" font-size="16" fill="#183654" font-weight="600">(3 + 3 + 3) ÷ 3 = 3</text>
+  <text x="205" y="218" text-anchor="start" font-size="16" fill="#183654" font-weight="600">10, 20, 30, 60</text>
+  <text x="205" y="248" text-anchor="start" font-size="16" fill="#183654" font-weight="600">60</text>
+  <text x="483" y="160" text-anchor="start" font-size="16" fill="#475d72" font-weight="600">12:30    Film 40 gets 2 stars</text>
+  <text x="483" y="189" text-anchor="start" font-size="16" fill="#475d72" font-weight="600">13:00    Film 50 first appears</text>
+  <text x="483" y="225" text-anchor="start" font-size="16" fill="#475d72" font-weight="600">Keep film 50 out of the 12:30 pool.</text>
+  <path d="M705 244 V292 H331 V252" fill="none" stroke-width="2" stroke-linejoin="round" stroke="#b74134" stroke-dasharray="6 4" marker-end="url(#err)"/>
+  <text x="420" y="328" text-anchor="middle" font-size="16" fill="#ad362d" font-weight="650">Leakage    Using a 13:00 record to build a 12:30 example</text>
+</svg>

@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~34 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Diffusion Model Basics for Recommendation
 
-> 📝 **Before You Continue:** Read the two paradigms in [1.1](./../part1-introduction/recommender-system-basics.md) and the generative paradigm evolution in [5.3](./../part5-trends/generative-trend.md) first. This chapter is the "technical groundwork" for deploying diffusion in recommendation; the concrete methods in 10.2/10.3 all build on it.
+> Read the two paradigms in [1.1](./../part1-introduction/recommender-system-basics.md) and the generative paradigm evolution in [5.3](./../part5-trends/generative-trend.md) first. This chapter is the "technical groundwork" for deploying diffusion in recommendation; the concrete methods in 10.2/10.3 all build on it.
 
 In [5.3](./../part5-trends/generative-trend.md) we discussed, at the architecture level, how diffusion models and Transformers complement each other. This section systematically reviews the **core technical principles** of diffusion models, with emphasis on the **special considerations and design choices** when applying them to recommendation. The theoretical foundation comes mainly from **DDPM**, while **DiffRec** is the representative work for recommendation applications.
 
@@ -32,7 +31,7 @@ By operating space, diffusion models fall into two main families:
 
 ![Diffusion model taxonomy: data space vs latent space](../images/part10-diffusion-taxonomy.svg)
 
-> 💡 **Key Insight:** In recommendation, **latent diffusion is far more common**, for three reasons: ① **efficiency** — recommendation deals with large-scale behavior sequences and item features, so operating in the raw space is unacceptable; ② **semantics** — the latent space offers a more compact, semantic representation that fits user interest / item attribute modeling; ③ **flexibility** — it integrates easily with existing architectures such as CF and GNN. Hence the methods in this part mostly diffuse in item embedding or user feature spaces rather than operating directly on the sparse interaction matrix.
+> In recommendation, **latent diffusion is far more common**, for three reasons: ① **efficiency** — recommendation deals with large-scale behavior sequences and item features, so operating in the raw space is unacceptable; ② **semantics** — the latent space offers a more compact, semantic representation that fits user interest / item attribute modeling; ③ **flexibility** — it integrates easily with existing architectures such as CF and GNN. Hence the methods in this part mostly diffuse in item embedding or user feature spaces rather than operating directly on the sparse interaction matrix.
 
 ---
 
@@ -44,7 +43,7 @@ Given a data sample $\boldsymbol{x}_0 \sim q(\boldsymbol{x}_0)$, the forward pro
 
 $$q(\boldsymbol{x}_t | \boldsymbol{x}_{t-1}) = \mathcal{N}(\boldsymbol{x}_t; \sqrt{1-\beta_t}\boldsymbol{x}_{t-1}, \beta_t\boldsymbol{I})$$
 
-where $\beta_t \in (0,1)$ controls the noise strength at step $t$. As $T \to \infty$, $\boldsymbol{x}_T$ approaches a standard Gaussian. Using the **reparameterization trick** and the additivity of Gaussians, we can sample the noised data at any $t$ directly from $\boldsymbol{x}_0$:
+Choose $0<\beta_t<1$ at each step. Combining the independent Gaussian increments lets us sample any time directly.
 
 $$q(\boldsymbol{x}_t | \boldsymbol{x}_0) = \mathcal{N}(\boldsymbol{x}_t; \sqrt{\bar{\alpha}_t}\boldsymbol{x}_0, (1-\bar{\alpha}_t)\boldsymbol{I})$$
 
@@ -53,6 +52,8 @@ Equivalently:
 $$\boldsymbol{x}_t = \sqrt{\bar{\alpha}_t}\boldsymbol{x}_0 + \sqrt{1-\bar{\alpha}_t}\boldsymbol{\epsilon}, \quad \boldsymbol{\epsilon} \sim \mathcal{N}(\boldsymbol{0}, \boldsymbol{I})$$
 
 where $\alpha_t = 1-\beta_t$ and $\bar{\alpha}_t = \prod_{i=1}^{t}\alpha_i$. This allows efficient sampling of any timestep during training, without executing the forward process step by step.
+
+For a fixed input the conditional distribution approaches a standard Gaussian only if $\bar\alpha_T\to0$. With $\beta_t=1/(t+1)^2$, each factor is $t(t+2)/(t+1)^2$. Cancellation gives $\bar\alpha_T=(T+2)/(2T+2)\to1/2$, leaving part of the signal.
 
 ### The Reverse Denoising Process
 
@@ -66,7 +67,9 @@ The mean $\boldsymbol{\mu}_\theta$ and covariance $\boldsymbol{\Sigma}_\theta$ a
 
 The interactive demo below lets you see how a "user interaction vector" is gradually noised into static and then recovered by denoising:
 
-<iframe src="../viz/part10-diffusion.html?embed&vizId=part10-diffusion" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+Starting at step 4, how many denoiser calls take us to 0 one step at a time? Four. During training we can sample a single time and construct its noisy input directly.
+
+<iframe title="Compare forward noising with reverse denoising" src="../viz/part10-diffusion.html?embed&vizId=part10-diffusion" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 Click "Next step" or "Autoplay" and watch the signal cells — a clear interaction pattern in the forward pass — get progressively drowned in noise, then recovered by reverse denoising. This is the full process of a diffusion model "sculpting" the target data.
 
@@ -78,9 +81,9 @@ Click "Next step" or "Autoplay" and watch the signal cells — a clear interacti
 
 Diffusion models are trained by maximizing the evidence lower bound (ELBO) of the log-likelihood of $\boldsymbol{x}_0$:
 
-$$\log p(\boldsymbol{x}_0) \geq \underbrace{\mathbb{E}_{q(\boldsymbol{x}_1|\boldsymbol{x}_0)}[\log p_\theta(\boldsymbol{x}_0|\boldsymbol{x}_1)]}_{\text{reconstruction term}} - \sum_{t=2}^{T}\underbrace{\mathbb{E}[D_{\text{KL}}(q(\boldsymbol{x}_{t-1}|\boldsymbol{x}_t,\boldsymbol{x}_0) \| p_\theta(\boldsymbol{x}_{t-1}|\boldsymbol{x}_t))]}_{\text{denoising matching term}}$$
+$$\log p(\boldsymbol{x}_0) \geq \underbrace{\mathbb{E}_{q(\boldsymbol{x}_1|\boldsymbol{x}_0)}[\log p_\theta(\boldsymbol{x}_0|\boldsymbol{x}_1)]}_{\text{reconstruction term}} - \sum_{t=2}^{T}\underbrace{\mathbb{E}[D_{\text{KL}}(q(\boldsymbol{x}_{t-1}|\boldsymbol{x}_t,\boldsymbol{x}_0) \| p_\theta(\boldsymbol{x}_{t-1}|\boldsymbol{x}_t))]}_{\text{denoising matching term}}-D_{\mathrm{KL}}(q(\boldsymbol{x}_T\mid\boldsymbol{x}_0)\|p(\boldsymbol{x}_T))$$
 
-The reconstruction term measures the ability to recover $\boldsymbol{x}_0$ from $\boldsymbol{x}_1$; the denoising matching term forces the learned reverse transition $p_\theta$ to align with the true posterior $q(\boldsymbol{x}_{t-1}|\boldsymbol{x}_t,\boldsymbol{x}_0)$. At inference time we do not know $\boldsymbol{x}_0$, so we must train the network $p_\theta$ to approximate this ideal process.
+The reconstruction term measures the ability to recover $\boldsymbol{x}_0$ from $\boldsymbol{x}_1$; the denoising matching term forces the learned reverse transition $p_\theta$ to align with the true posterior $q(\boldsymbol{x}_{t-1}|\boldsymbol{x}_t,\boldsymbol{x}_0)$. At inference time we do not know $\boldsymbol{x}_0$, so we must train the network $p_\theta$ to approximate this ideal process. The final term compares the terminal distribution with the prior. With a fixed schedule and prior, it has no effect on denoiser parameter updates.
 
 ### Two Parameterizations
 
@@ -94,19 +97,27 @@ $$\mathcal{L}_{\epsilon} = \mathbb{E}_{t, \boldsymbol{x}_0, \boldsymbol{\epsilon
 
 $$\mathcal{L}_{x_0} = \mathbb{E}_{t, \boldsymbol{x}_0, \boldsymbol{\epsilon}}[\|\boldsymbol{x}_0 - \hat{\boldsymbol{x}}_\theta(\boldsymbol{x}_t, t)\|^2]$$
 
-The two are mathematically equivalent ($\boldsymbol{x}_t = \sqrt{\bar{\alpha}_t}\boldsymbol{x}_0 + \sqrt{1-\bar{\alpha}_t}\boldsymbol{\epsilon}$), but **recommendation often uses x₀-prediction**. The reason: the goal in recommendation is to recover the original interactions $\boldsymbol{x}_0$ from the noised interaction vector and directly use $\hat{\boldsymbol{x}}_0$ as the interaction prediction score for ranking; moreover, the random noise $\boldsymbol{\epsilon}$ has high variance, and forcing the network to estimate such an unstable target makes training harder.
+Fix $x_t$ and let $a=\bar\alpha_t$. For $0<a<1$, convert predictions using $\hat x_0=(x_t-\sqrt{1-a}\,\hat\epsilon)/\sqrt a$. Subtract the true value and square to get
+
+$$\|\epsilon-\hat\epsilon\|^2=\frac{a}{1-a}\|x_0-\hat x_0\|^2.$$
+
+The noise loss weights reconstruction error differently at each step. Averaging uniformly over steps generally gives different objectives. Predicting the clean interaction vector gives item scores directly.
 
 ![Two parameterizations: predicting noise ε vs predicting the original data x₀](../images/part10-parameterization.svg)
 
+![A training example jumps directly to one noisy state. Serving follows a sequence of reverse steps before ranking items.](../images/part10-diffusion-train-sample.svg)
+
+If training samples step 80, the closed-form expression constructs the noisy vector directly. It takes one call to the denoiser to score that example. At serving time, a sampler starting at step 20 and moving back one step per call needs 20 calls. A partially noised starting vector also retains some of the user’s history.
+
 ### The Sampling Process
 
-After training: ① sample $\boldsymbol{x}_T \sim \mathcal{N}(0,I)$; ② iterate denoising for $t=T,\ldots,1$:
+When the terminal distribution is close to standard Gaussian, start at $x_T\sim\mathcal N(0,I)$ and denoise for $t=T,\ldots,1$.
 
 $$\boldsymbol{x}_{t-1} = \frac{1}{\sqrt{1-\beta_t}}\left(\boldsymbol{x}_t - \frac{\beta_t}{\sqrt{1-\bar{\alpha}_t}}\boldsymbol{\epsilon}_\theta(\boldsymbol{x}_t, t)\right) + \sigma_t \boldsymbol{z}$$
 
-③ obtain the generated sample $\boldsymbol{x}_0$.
+The last step yields $x_0$.
 
-### 🧠 Mental Model: The Sculptor and the Block of Stone
+### The Sculptor and the Block of Stone
 
 > Forward diffusion is like gradually hammering an intact marble block into a pile of rubble (noising); reverse denoising is like a sculptor who, guided by an "afterimage," chisel by chisel carves the rubble back into a human figure (denoising). x₀-prediction means the sculptor always imagines directly "what the final figure looks like," which is easier than staring at "the pile of rubble just knocked off" — this is exactly why recommendation prefers it.
 
@@ -136,7 +147,7 @@ At inference, two main strategies steer the generation direction:
 
 $$\hat{\boldsymbol{\epsilon}} = \boldsymbol{\epsilon}_\theta(\boldsymbol{x}_t, t) - \gamma \cdot \sqrt{1-\bar{\alpha}_t} \nabla_{\boldsymbol{x}_t} \log p_\phi(y|\boldsymbol{x}_t)$$
 
-In recommendation, a sequential recommendation model can serve as the "classifier," guiding generation toward interaction sequences consistent with the history.
+In recommendation, a sequential recommendation model can serve as the "classifier," guiding generation toward interaction sequences consistent with the history. Substitution in the reverse update cancels two minus signs. The mean shifts by $+\gamma\beta_t\nabla_{x_t}\log p_\phi(y\mid x_t)/\sqrt{1-\beta_t}$. In one dimension, a gradient of 1 with $\gamma=1$ and $\beta_t=0.1$ gives about $+0.1054$.
 
 **2. Classifier-free guidance** — during training, replace the condition $\boldsymbol{c}$ with an empty placeholder $\Phi$ with probability $p_u$; at inference:
 
@@ -148,11 +159,11 @@ Large $\gamma$ → more personalized but potentially lower quality; small $\gamm
 
 **Example conditional design (sequential recommendation):** condition on the user's historical interaction sequence, encode it with a Transformer encoder into $\boldsymbol{c}_{n-1} = \text{T-enc}(\boldsymbol{e}_{1:n-1})$, and guide diffusion to generate the target item embedding — combining sequence modeling (Transformer) with generative modeling (diffusion). DreamRec adopts exactly this architecture.
 
-> **Analysis:** In recommendation, diffusion does **not** primarily aim to end-to-end replace discriminative models; instead, its **generative capability + random sampling** provides tools for two concrete problems: data sparsity and recommendation diversity. This is the through-line for understanding 10.2/10.3.
+> In recommendation, diffusion does **not** primarily aim to end-to-end replace discriminative models; instead, its **generative capability + random sampling** provides tools for two concrete problems: data sparsity and recommendation diversity. This is the through-line for understanding 10.2/10.3.
 
 ---
 
-## ⚠️ Common Mistakes in 10.1
+## Common mistakes in 10.1
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -165,28 +176,28 @@ Large $\gamma$ → more personalized but potentially lower quality; small $\gamm
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
 | Forward / reverse | q adds noise ↔ p_θ denoises; inverse Markov pair | The core mechanism of diffusion models |
 | Latent diffusion | Encode → diffuse → decode; computation drops by (d/d')² | Common in recommendation due to high dimensionality and sparsity |
-| Two parameterizations | ε-pred vs x₀-pred (equivalent) | x₀-pred fits recommendation better and is the usual choice |
+| Parameterization | Convert between noise and clean predictions | Compare loss weights by step |
 | Special designs for recommendation | Noise scale s, mid-way starting point | Preserves personalization and eases generation |
 | Condition + guidance | Concatenation / cross-attention; two guidance types | Steer generation with history / text |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Why does recommendation prefer latent diffusion over data-space diffusion?**
 > A: Interaction vectors in recommendation are high-dimensional and sparse; iterative denoising in the raw space is computationally unacceptable. The latent space is more compact and semantic, integrates easily with CF/GNN, and meets industrial real-time requirements.
 
 **Q2: Why does recommendation often use x₀-prediction?**
-> A: The goal of recommendation is to recover the user's original interactions and rank on $\hat{x}_0$; x₀-pred is more stable and better matched to the task than estimating the high-variance noise ε.
+> The clean interaction vector gives ranking scores directly. Control the noise schedule and per-step weighting when comparing results.
 
 **Q3: How should the γ of classifier-free guidance be tuned?**
 > A: Large γ → better adherence to the condition (strong personalization) but potentially lower generation quality / diversity; small γ → more diverse but less personalized. Balance "relevance vs diversity" according to business needs.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **1.1 / 5.3** (paradigms and generative models) Diffusion is the "continuous-space denoising" branch of the generative family, complementary to autoregressive generation.
 - **10.2** (data augmentation) DiffuASR / Diff-MSR apply this section's foundations to generating pseudo-interactions.
@@ -196,26 +207,18 @@ Large $\gamma$ → more personalized but potentially lower quality; small $\gamm
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 10.1.1 — Direct Sampling Formula** 🟢 Easy
 
-Given $\boldsymbol{x}_0$, at step $t$ we have $\bar{\alpha}_t = 0.6$ and sampled noise $\boldsymbol{\epsilon} \sim \mathcal{N}(0,I)$. Write the expression for $\boldsymbol{x}_t$ and state the relative magnitudes of the signal and noise terms.
+Given $\boldsymbol{x}_0$, at step $t$ we have $\bar{\alpha}_t = 0.6$ and sampled noise $\boldsymbol{\epsilon} \sim \mathcal{N}(0,I)$. Write the expression for $\boldsymbol{x}_t$ and state the relative magnitudes of the signal and noise terms. Find the conditional covariance. For random inputs, when does the covariance stay equal to the identity?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Apply the reparameterization formula.
 
 $$\boldsymbol{x}_t = \sqrt{\bar{\alpha}_t}\boldsymbol{x}_0 + \sqrt{1-\bar{\alpha}_t}\boldsymbol{\epsilon} = \sqrt{0.6}\,\boldsymbol{x}_0 + \sqrt{0.4}\,\boldsymbol{\epsilon}$$
 
-The signal coefficient is $\sqrt{0.6}\approx 0.775$ and the noise coefficient is $\sqrt{0.4}\approx 0.632$. The signal is slightly stronger than the noise (t is small).
-
-**Key points:**
-- The squared coefficients sum to 1, preserving variance.
-- Smaller $\bar{\alpha}_t$ means a larger noise share; larger t approaches pure noise.
+The coefficients are about 0.775 and 0.632. Their sizes alone do not determine the signal in one sample. For fixed $x_0$ only noise varies, giving conditional covariance $0.4I$. For random input independent of noise the total covariance is $0.6\,\mathrm{Cov}(x_0)+0.4I$. This equals $I$ when $\mathrm{Cov}(x_0)=I$.
 
 </details>
 
@@ -228,7 +231,7 @@ For each scenario below, should you prefer data-space or latent-space diffusion?
 - (b) Recommendation augmentation on a million-dimensional sparse user-item interaction matrix
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Judge by dimensionality and efficiency.
 
@@ -245,20 +248,12 @@ For each scenario below, should you prefer data-space or latent-space diffusion?
 
 **Problem 10.1.3 — Comparing Parameterizations** 🟡 Medium
 
-A diffusion recommender trained with ε-prediction shows large fluctuations in prediction scores and unstable ranking performance. Explain the likely cause, and why switching to x₀-prediction is more appropriate (cite variance and the task objective).
+At two steps with $\bar\alpha_t=0.8$ and $0.2$, converted predictions have squared reconstruction error 1. Find both squared noise errors. Does this establish that predicting noise destabilizes rankings?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
-**Approach:** Analyze the difference between the parameterizations.
-
-**Cause:** ε-prediction forces the network to estimate the added Gaussian noise $\boldsymbol{\epsilon}$, but $\boldsymbol{\epsilon}\sim\mathcal{N}(0,I)$ has high variance — an unstable target — which makes the recovered x₀ ranking scores fluctuate.
-
-**Switch to x₀-pred:** The recommendation goal is to recover the original interactions $\boldsymbol{x}_0$ and directly rank on $\hat{\boldsymbol{x}}_0$ as interaction prediction scores — the x₀-pred loss $\|\boldsymbol{x}_0 - \hat{\boldsymbol{x}}_0\|^2$ directly optimizes this objective and avoids estimating high-variance noise, giving more stable training and a better fit for recommendation.
-
-**Key points:**
-- The two are mathematically equivalent but differ in task fit.
-- In recommendation, "recovering x₀ is the scoring" → choose x₀-pred.
+The noise errors are $0.8/0.2=4$ and $0.2/0.8=0.25$, a factor of 16 apart. Noise has unit variance per coordinate. The difference comes from time-step weighting. Clean predictions simplify ranking. Test stability across repeated runs with matched data, sampling steps and weighting.
 
 </details>
 
@@ -269,7 +264,7 @@ A diffusion recommender trained with ε-prediction shows large fluctuations in p
 You need to design a conditional diffusion for sequential recommendation: use a Transformer to encode the user history as the condition $\boldsymbol{c}$, guiding diffusion to generate the next item embedding. Write down: ① how the condition is injected into the denoising network (at least two ways); ② the training and inference formulas of classifier-free guidance; ③ whether γ should be larger or smaller if you want "more personalization while accepting slightly lower diversity."
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Apply this section's conditional generation and guidance.
 
@@ -290,7 +285,7 @@ You need to design a conditional diffusion for sequential recommendation: use a 
 Diffusion inference requires multi-step iterative denoising, while industrial recommendation often demands sub-second (hundred-millisecond) latency. In 200 words or fewer, argue: for the two use cases "data augmentation (offline)" and "online ranking," is the latency cost of diffusion acceptable in each? Point out one accelerated sampling technique that 10.3 will use.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Offline data augmentation (e.g., DiffuASR generating prequel sequences) can tolerate multi-step denoising, so latency hardly matters; online ranking with multi-step iteration per request can hardly meet the bar — hence diffusion is mostly used for offline augmentation/generation, and used cautiously online. Acceleration technique: DDIM (deterministic few-step sampling); DMSG in 10.3 uses it to cut steps from over a thousand to 50, reaching millisecond level. This echoes the latency design in 10.3.
 </details>

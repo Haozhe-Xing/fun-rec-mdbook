@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~40 min read</span>
-  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">约 40 分钟</span>
+  <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">进阶</span>
 </div>
 
 # 端到端生成式推荐
 
-> 📝 **Before You Continue:** 本章假设你已理解 [1.1](./../part1-introduction/recommender-system-basics.md) 的两种范式与端到端生成动机，并熟悉 [2.3](./../part2-retrieval/two-tower.md) 中**语义 ID** 的初步概念。本章把它推向工业级落地。
+> 本章假设你已理解 [1.1](./../part1-introduction/recommender-system-basics.md) 的两种范式与端到端生成动机，并熟悉 [2.3](./../part2-retrieval/two-tower.md) 中**语义 ID** 的初步概念。本章把它推向工业级落地。
 
 传统多阶段级联架构（MCA）在推荐场景中暴露出最尖锐的矛盾：海量算力消耗在 **通信与存储** 而非模型计算，GPU 利用率远低于大语言模型；各阶段目标分散，模型结构差异导致建模不一致；级联结构更阻碍了 **Scaling Law**、强化学习对齐等先进技术的应用。
 
@@ -32,9 +31,9 @@
 - **优化目标冲突**——召回优化相关性、排序优化点击率、重排优化多样性，各自为战，全局次优且误差逐层累积。
 - **与 AI 前沿脱节**——阶段割裂使 Scaling Law、RLHF 等在大模型领域验证有效的技术难以直接引入。
 
-> 💡 **Key Insight:** 端到端生成式架构的本质，不是「换一个更大的模型」，而是**把分散的子目标重新收束为一个统一的序列生成损失**，从而让全局最优成为可能。
+> 端到端生成式架构的本质，不是「换一个更大的模型」，而是**把分散的子目标重新收束为一个统一的序列生成损失**，从而让全局最优成为可能。
 
-### 🧠 Mental Model: 从「海选评委」到「私人裁缝」
+### 从「海选评委」到「私人裁缝」
 
 > 把级联推荐想成一场海选：先让成千上万选手过初筛（召回），再让评委逐一打分（排序），最后导演统筹出场顺序（重排）。每一步都在「缩小候选」。端到端生成式则像一位了解你品味的裁缝——他不听你报一堆候选，而是直接根据你的身形（上下文）**裁出一件衣服**（生成序列）。少了中间环节，也少了走样。
 
@@ -64,7 +63,7 @@ $$s_i^l = \arg\min_k \|\mathcal{R}_i^{(l)} - \boldsymbol{c}_k^{(l)}\|, \quad \ma
 
 ![语义 ID 的层次化量化：从多模态表示到离散 Token 序列](../images/part8-onerec-semantic-id.svg)
 
-> **Analysis:** 语义 ID 是连接「生成模型」与「离散物品」的桥梁。它把 $O(|\mathcal{V}|)$ 的超大词表压缩到可控规模，同时让语义相近的物品共享前缀 Token——这既利于生成，也利于后续「先粗后细」的层次化解码。代价是量化有损，需要精心设计码本。
+> 语义 ID 是连接「生成模型」与「离散物品」的桥梁。它把 $O(|\mathcal{V}|)$ 的超大词表压缩到可控规模，同时让语义相近的物品共享前缀 Token——这既利于生成，也利于后续「先粗后细」的层次化解码。代价是量化有损，需要精心设计码本。
 
 ---
 
@@ -123,7 +122,7 @@ $$\pi_{\theta_{old}}'(o_i|u) = \max\left(\frac{\text{sg}(\pi_\theta(o_i|u))}{1+\
 
 ECPO 的关键改进是 **对负优势样本的策略比率预先裁剪** ，避免 GRPO 中负优势比率任意大导致梯度爆炸。
 
-> **Analysis:** V1 在快手线上验证了端到端生成式推荐的可行性。但扩展模型规模时暴露两个瓶颈：一是 Encoder-Decoder **计算资源分配失衡**——绝大部分算力消耗在上下文编码，真正产生梯度的目标 Token 解码占比极低；二是基于奖励模型的 RL 面临采样效率低与 reward hacking 风险。这催生了 V2。
+> V1 在快手线上验证了端到端生成式推荐的可行性。但扩展模型规模时暴露两个瓶颈：一是 Encoder-Decoder **计算资源分配失衡**——绝大部分算力消耗在上下文编码，真正产生梯度的目标 Token 解码占比极低；二是基于奖励模型的 RL 面临采样效率低与 reward hacking 风险。这催生了 V2。
 
 ---
 
@@ -194,15 +193,17 @@ GBPO 相比传统裁剪有两个优势：(1) **完整样本利用**——保留�
 
 下面用交互演示直观感受 OneRec 的端到端生成式 pipeline：从用户上下文编码，到语义 ID 自回归生成，再到偏好对齐与最终列表输出。点击「下一步」观察每一步。
 
-<iframe src="../viz/part8-pipeline.html?embed&vizId=part8-pipeline" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
+若每层有 4 个编号，三层最多有多少条完整路径？上限为 64。两个物品仍可能选中同一路径，容量充足时也要检查碰撞。
+
+<iframe title="追踪端到端推荐的语义 ID 生成过程" src="../viz/part8-pipeline.html?embed&vizId=part8-pipeline" style="width:100%; height:520px; border:none; display:block;" loading="lazy"></iframe>
 
 注意「Lazy 解码」这一步：输入只有 3 个 Token（``[BOS]`` + 前两个语义 ID），上下文作为静态条件通过交叉注意力访问——这正是 V2 把算力集中到目标 Token、将成本砍掉 94% 的关键。
 
 ---
 
-## ⚠️ Common Mistakes in 8.1
+## 8.1 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 以为可直接生成原子 ID | 「让模型直接输出视频 vid」 | 数十亿词表使 Softmax 计算爆炸 | 用语义 ID 压缩到可控词表 |
 | 2 | 混淆 RQ-Kmeans 与 RQ-VAE | 「两者一样都是端到端量化」 | RQ-Kmeans 在残差上直接 K-means 建码本，非端到端训练 | 记住 V1 用 RQ-Kmeans、EGA 用 RQ-VAE |
@@ -214,9 +215,9 @@ GBPO 相比传统裁剪有两个优势：(1) **完整样本利用**——保留�
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | 语义 ID | $L_t=3$ 个 Token，$N_t^{L_t}$ 编码空间，RQ-Kmeans 量化 | 让生成式推荐在数学上可行、且语义相近物品共享前缀 |
 | OneRec-V1 | 四通路编码 + Enc-Dec + P-Score/ECPO/SIR | 首个工业级端到端生成式推荐验证 |
@@ -224,18 +225,18 @@ GBPO 相比传统裁剪有两个优势：(1) **完整样本利用**——保留�
 | Scaling Law | $\hat L(N)=E+A/N^\alpha$ | 推荐模型首次呈现可预测的规模收益 |
 | GBPO | BCE 梯度界定 RL 梯度 | 突破奖励模型上界，稳定利用真实反馈 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: 语义 ID 和 [2.3](./../part2-retrieval/two-tower.md) 里的语义 ID 有什么不同？**
-> A: 思想一致（把物品离散成层次 Token），但本章用 **RQ-Kmeans** 在残差上直接聚类建码本，而非端到端训练的 RQ-VAE；并且显式融合了协同对比学习，使语义 ID 同时编码内容语义与行为模式。
+> 答　思想一致（把物品离散成层次 Token），但本章用 **RQ-Kmeans** 在残差上直接聚类建码本，而非端到端训练的 RQ-VAE；并且显式融合了协同对比学习，使语义 ID 同时编码内容语义与行为模式。
 
 **Q2: 为什么 V2 不干脆去掉编码器？**
-> A: 不是去掉，而是把编码结果预处理成「静态键值对」（Context Processor），让多层解码器共享。这避免了 V1 里每层重复编码同一上下文的浪费，同时保留上下文的全部信息。
+> 答　不是去掉，而是把编码结果预处理成「静态键值对」（Context Processor），让多层解码器共享。这避免了 V1 里每层重复编码同一上下文的浪费，同时保留上下文的全部信息。
 
 **Q3: 真实用户反馈比奖励模型好在哪？**
-> A: 奖励模型在旧 MCA 数据上训练，性能上界被旧系统束缚；真实曝光/时长/负反馈是「地面真值」，GBPO 借此突破天花板，且无需维护独立奖励模型。
+> 答　奖励模型在旧 MCA 数据上训练，性能上界被旧系统束缚；真实曝光/时长/负反馈是「地面真值」，GBPO 借此突破天花板，且无需维护独立奖励模型。
 
-### 🔗 前后关联
+### 前后关联
 
 - **8.2** （端到端生成式搜索）把同一套语义 ID + Enc-Dec 思路迁移到「文本查询 → 商品」的跨模态匹配。
 - **8.3** （端到端生成式广告）在生成式中额外内嵌竞价机制与经济学约束。
@@ -244,26 +245,22 @@ GBPO 相比传统裁剪有两个优势：(1) **完整样本利用**——保留�
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 8.1.1 — 语义 ID 编码空间** 🟢 Easy
+**练习 8.1.1 — 语义 ID 编码空间** 基础
 
 某系统词表大小 $N_t=4096$，每个物品编码为 $L_t=3$ 个语义 Token。问：(a) 总编码空间有多大？(b) 若实际物品数为 1 亿，编码空间是物品数的多少倍？(c) 为何「编码空间远大于物品数」是好事？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 编码空间是每层词表大小的 $L_t$ 次方。
+**思路** 编码空间是每层词表大小的 $L_t$ 次方。
 
 - (a) $N_t^{L_t} = 4096^3 = (2^{12})^3 = 2^{36} \approx 6.87 \times 10^{10}$（约 687 亿）。
 - (b) $6.87\times 10^{10} / 10^8 \approx 687$ 倍。
 - (c) 远大于物品数，保证所有物品都能被唯一覆盖（不会因码本不够而冲突），同时更大的词表引入更多可学参数，提升模型容量。
 
-**Key points:**
+**要点**
 - 语义 ID 用「小词表 + 多层」换「大覆盖、可控计算」。
 - 编码空间 > 物品数 是刻意设计，不是浪费。
 
@@ -271,20 +268,20 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 8.1.2 — RQ-Kmeans 残差量化** 🟢 Easy
+**练习 8.1.2 — RQ-Kmeans 残差量化** 基础
 
 一维表示 $\tilde{M}=7.0$，第 1 层码本中心 $\{0, 4, 8\}$，第 2 层码本中心 $\{-2, 0, 2\}$（在残差上）。求两层语义 ID $(s^1, s^2)$ 与最终重构值。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 每层选最近中心，残差传给下一层。
+**思路** 每层选最近中心，残差传给下一层。
 
 - 第 1 层：$|7-0|=7,\;|7-4|=3,\;|7-8|=1$ → 最近是 8，故 $s^1=8$，残差 $\mathcal{R}^{(2)}=7-8=-1$。
 - 第 2 层（在残差 $-1$ 上）：$|-1-(-2)|=1,\;|-1-0|=1,\;|-1-2|=3$ → 最近 $-2$ 或 $0$（并列）。取 $s^2=-2$。
 - 重构值 $= 8 + (-2) = 6$（相比原值 7 有 1 的量化误差）。
 
-**Key points:**
+**要点**
 - 每层量化的是「上一层没表达的残差」，逐步细化。
 - 层数越多、码本越大，重构越精确。
 
@@ -292,20 +289,20 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 8.1.3 — Lazy 架构的算力账** 🟡 Medium
+**练习 8.1.3 — Lazy 架构的算力账** 进阶
 
 Encoder-Decoder (1:1) 计算量 296.36 GFLOPs、收敛损失 3.28；Lazy Decoder-Only 计算量 18.89 GFLOPs、损失 3.27。若训练预算固定为 $B$ GFLOPs，且每单位算力带来的「有效梯度」与目标 Token 占比成正比，估算 Lazy 架构相比旧架构在相同预算下能多训练多少倍的样本？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 假设两者单位计算产生的有效梯度相近（损失几乎相同，说明每 FLOP 的学习效率相当），则相同预算下可处理的样本量与单样本计算量成反比。
+**思路** 假设两者单位计算产生的有效梯度相近（损失几乎相同，说明每 FLOP 的学习效率相当），则相同预算下可处理的样本量与单样本计算量成反比。
 
 $$\frac{\text{样本量}_{\text{Lazy}}}{\text{样本量}_{\text{Enc-Dec}}} = \frac{296.36}{18.89} \approx 15.7$$
 
 即在相同算力预算下，Lazy 架构约能多训练 **15.7 倍** 的样本（与文中「训练资源节约 90%」一致：$1 - 18.89/296.36 \approx 93.6\%$）。
 
-**Key points:**
+**要点**
 - 关键洞察：旧架构大量算力花在「编码上下文」而非「解码目标」，这些算力不产生针对推荐目标的梯度。
 - Lazy 把算力挪到刀刃上，预算利用率近线性提升。
 
@@ -313,19 +310,19 @@ $$\frac{\text{样本量}_{\text{Lazy}}}{\text{样本量}_{\text{Enc-Dec}}} = \fr
 
 ---
 
-**Problem 8.1.4 — 挤压效应与格式奖励** 🔴 Hard
+**练习 8.1.4 — 挤压效应与格式奖励** 挑战
 
 假设某物品语义 ID 第 3 层有合法 Token $\{A, B\}$（对应真实物品）与非法 Token $\{X\}$（不映射任何物品）。预训练后 $P(A)=0.45, P(B)=0.45, P(X)=0.10$。对负优势物品应用 RL 后，模型把概率质量压到当前最优输出 $o^*=A$，使 $P(A)=0.80, P(B)=0.15, P(X)=0.05$。此时若不用格式奖励，会发生什么？格式奖励（合法优势=1、非法丢弃）如何缓解？
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
-**Approach:** 分析合法/非法概率的相对关系变化。
+**思路** 分析合法/非法概率的相对关系变化。
 
 - 不用格式奖励时：$P(B)$ 从 0.45 跌到 0.15，已接近非法 $P(X)=0.05$ 的量级。模型越来越难区分「合法但当前次优的 B」与「非法 X」——这正是挤压效应：合法 Token 概率被压到与非法相近，解码时可能输出非法序列。
 - 格式奖励做法：对合法样本设优势 1、非法样本直接丢弃（不进入梯度）。这相当于给模型一个强先验——「只许在合法 Token 内优化」，把 $A$ 与 $B$ 之间的选择留给偏好对齐，同时把 $X$ 这类非法项彻底排除在优化路径外，避免其概率被「挤」到与合法项难分。
 
-**Key points:**
+**要点**
 - 挤压效应的危害是「合法空间被压缩到与非法难分」，而不仅仅是次优。
 - 格式奖励 = 合法性硬约束 + 把合法内部排序交给偏好奖励。
 
@@ -333,12 +330,12 @@ $$\frac{\text{样本量}_{\text{Lazy}}}{\text{样本量}_{\text{Enc-Dec}}} = \fr
 
 ---
 
-**🏆 Challenge: 设计端到端生成式推荐的落地论证**
+**挑战题 · 设计端到端生成式推荐的落地论证**
 
 某短视频平台日活 1 亿，当前是典型「召回→排序→重排」级联系统。请写约 180 字论证：在引入 OneRec 类端到端生成式架构时，应先在哪一环节试点？需要优先解决哪些工程问题（参考 V1 的两个瓶颈与 V2 的解法）？
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
 优先在「候选生成/召回」或「重排多样性」环节做生成式试点，风险可控；工程上需先解决：(1) 语义 ID 的构建与码本维护（RQ-Kmeans 定期重算）；(2) 算力分配——直接上 Enc-Dec 会算力失衡，应借鉴 V2 的 Lazy Decoder-Only 把计算集中到目标 Token；(3) 对齐线上多目标须引入偏好奖励（P-Score/SIR）与格式奖励防非法序列；(4) 用真实用户反馈（GBPO）突破奖励模型上界。
 

@@ -17,7 +17,7 @@
     </filter>
   </defs>
   <rect x="0" y="0" width="800" height="200" fill="#f8f9fc" rx="12"/>
-  <text x="400" y="32" text-anchor="middle" font-family="Arial" font-size="16" font-weight="bold" fill="#1e293b">在线数据流：一次推荐请求的完整链路 (&lt;200ms)</text>
+  <text x="400" y="32" text-anchor="middle" font-family="Arial" font-size="16" font-weight="bold" fill="#1e293b">在线数据流：常规推荐路径（目标 200 ms 以内）</text>
   <rect x="20" y="80" width="120" height="70" rx="8" fill="#ffffff" stroke="#4A6CF7" stroke-width="2" filter="url(#sh)"/>
   <text x="80" y="115" text-anchor="middle" font-family="Arial" font-size="11.5" font-weight="bold" fill="#4A6CF7">请求</text>
   <line x1="140" y1="115" x2="170" y2="115" stroke="#4A6CF7" stroke-width="2" marker-end="url(#ar)"/>

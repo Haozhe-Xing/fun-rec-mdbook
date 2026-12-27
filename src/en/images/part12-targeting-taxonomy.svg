@@ -9,55 +9,55 @@
   </defs>
 
   <rect x="0" y="0" width="800" height="500" rx="8" fill="#f8f9fc"/>
-  <text x="400" y="34" text-anchor="middle" font-size="17" font-weight="bold" fill="#1e293b">Audience Targeting Technique Taxonomy</text>
-  <text x="400" y="56" text-anchor="middle" font-size="12" fill="#64748b">Targeting = extracting features (labels) on ad a, user u, context c · labels enter eCPM = μ(a,u,c) × bid for ranking</text>
+  <text x="400" y="34" text-anchor="middle" font-size="17" font-weight="bold" fill="#1e293b">How targeting labels inform click predictions</text>
+  <text x="400" y="56" text-anchor="middle" font-size="12" fill="#64748b">For a CPC bid, eCPM = 1000 × μ(a,u,c) × bid. The predicted CTR μ depends on the ad, user and context.</text>
 
   <!-- Column 1: t(c) -->
   <g filter="url(#shadow)">
     <rect x="40" y="90" width="225" height="250" rx="8" fill="#e8ecff" stroke="#4A6CF7" stroke-width="2"/>
     <rect x="40" y="90" width="225" height="46" rx="8" fill="#4A6CF7"/>
-    <text x="152" y="120" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Contextual Labels t(c)</text>
-    <text x="152" y="158" text-anchor="middle" font-size="12" fill="#64748b">Instant interest from the current visit</text>
-    <text x="62" y="188" font-size="13" fill="#1e293b">· Geo targeting (request IP / GPS)</text>
-    <text x="62" y="214" font-size="13" fill="#1e293b">· Channel / URL / operating system</text>
-    <text x="62" y="240" font-size="13" fill="#1e293b">· Keyword targeting (TF-IDF)</text>
-    <text x="62" y="266" font-size="13" fill="#1e293b">· Topic targeting (text topic mining)</text>
-    <text x="62" y="292" font-size="13" fill="#1e293b">· Context behavior (referral search terms)</text>
-    <text x="152" y="324" text-anchor="middle" font-size="12" fill="#4A6CF7" font-weight="bold">Technique: semi-online crawling + cache</text>
+    <text x="152" y="120" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Context labels t(c)</text>
+    <text x="152" y="158" text-anchor="middle" font-size="12" fill="#64748b">From the current visit</text>
+    <text x="62" y="188" font-size="13" fill="#1e293b">· Location from IP or GPS</text>
+    <text x="62" y="214" font-size="13" fill="#1e293b">· Channel, URL or OS</text>
+    <text x="62" y="240" font-size="13" fill="#1e293b">· Keywords from TF-IDF</text>
+    <text x="62" y="266" font-size="13" fill="#1e293b">· Topics from page text</text>
+    <text x="62" y="292" font-size="13" fill="#1e293b">· Search terms in a referral</text>
+    <text x="152" y="324" text-anchor="middle" font-size="12" fill="#4A6CF7" font-weight="bold">Crawl and cache pages</text>
   </g>
 
   <!-- Column 2: t(u) -->
   <g filter="url(#shadow)">
     <rect x="288" y="90" width="225" height="250" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="2"/>
     <rect x="288" y="90" width="225" height="46" rx="8" fill="#10b981"/>
-    <text x="400" y="120" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">User Labels t(u)</text>
-    <text x="400" y="158" text-anchor="middle" font-size="12" fill="#64748b">Mined from historical behavior data</text>
-    <text x="310" y="188" font-size="13" fill="#1e293b">· Behavioral targeting (interest classes)</text>
-    <text x="310" y="214" font-size="13" fill="#1e293b">· Demographic prediction (gender/age)</text>
-    <text x="310" y="240" font-size="13" fill="#1e293b">· "where on earth" residence location</text>
-    <text x="310" y="266" font-size="13" fill="#1e293b">· Behavior sources: browsing / search /</text>
-    <text x="322" y="288" font-size="13" fill="#1e293b">ad clicks / purchases, etc.</text>
-    <text x="400" y="324" text-anchor="middle" font-size="12" fill="#10b981" font-weight="bold">Technique: GLM modeling + score threshold</text>
+    <text x="400" y="120" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">User labels t(u)</text>
+    <text x="400" y="158" text-anchor="middle" font-size="12" fill="#64748b">From earlier visits</text>
+    <text x="310" y="188" font-size="13" fill="#1e293b">· Interests inferred from clicks</text>
+    <text x="310" y="214" font-size="13" fill="#1e293b">· Age group</text>
+    <text x="310" y="240" font-size="13" fill="#1e293b">· Likely home region</text>
+    <text x="310" y="266" font-size="13" fill="#1e293b">· Past searches and visits</text>
+    <text x="310" y="288" font-size="13" fill="#1e293b">· Clicks and purchases</text>
+    <text x="400" y="324" text-anchor="middle" font-size="12" fill="#10b981" font-weight="bold">Use a GLM and a threshold</text>
   </g>
 
   <!-- Column 3: t(a,u) -->
   <g filter="url(#shadow)">
     <rect x="536" y="90" width="225" height="250" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
     <rect x="536" y="90" width="225" height="46" rx="8" fill="#f59e0b"/>
-    <text x="648" y="120" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Customized Labels t(a, u)</text>
-    <text x="648" y="158" text-anchor="middle" font-size="12" fill="#64748b">Produced for a specific advertiser</text>
-    <text x="558" y="188" font-size="13" fill="#1e293b">· Retargeting (landing-page visitors)</text>
-    <text x="558" y="214" font-size="13" fill="#1e293b">· Look-alike (new-customer acquisition)</text>
-    <text x="558" y="240" font-size="13" fill="#1e293b">Label count grows with the number of</text>
-    <text x="558" y="262" font-size="13" fill="#1e293b">advertisers; best supplied directly by</text>
-    <text x="558" y="284" font-size="13" fill="#1e293b">the demand side in programmatic (DSP, Ch. 16)</text>
-    <text x="648" y="324" text-anchor="middle" font-size="12" fill="#f59e0b" font-weight="bold">Data processing: see 12.10 (DMP)</text>
+    <text x="648" y="120" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Custom labels t(a,u)</text>
+    <text x="648" y="158" text-anchor="middle" font-size="12" fill="#64748b">Specific to one advertiser</text>
+    <text x="558" y="188" font-size="13" fill="#1e293b">· Returning visitors</text>
+    <text x="558" y="214" font-size="13" fill="#1e293b">· New, similar customers</text>
+    <text x="558" y="240" font-size="13" fill="#1e293b">Each advertiser can supply</text>
+    <text x="558" y="262" font-size="13" fill="#1e293b">its own audience lists via</text>
+    <text x="558" y="284" font-size="13" fill="#1e293b">a demand-side platform.</text>
+    <text x="648" y="324" text-anchor="middle" font-size="12" fill="#f59e0b" font-weight="bold">See 12.10 on data platforms</text>
   </g>
 
   <!-- Bottom: t(a) + dual metrics -->
   <rect x="40" y="368" width="721" height="56" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
-  <text x="400" y="391" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e293b">The dual side of matching: ads also need labels t(a) (advertiser/campaign/keywords, or manual categorization)</text>
-  <text x="400" y="412" text-anchor="middle" font-size="12" fill="#64748b">Every targeting type must offer both "broad but high-coverage" and "precise but small-volume" labels, so the market competes fully</text>
+  <text x="400" y="391" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e293b">Ads also have labels t(a), such as advertiser, campaign, category and keywords.</text>
+  <text x="400" y="412" text-anchor="middle" font-size="12" fill="#64748b">Broad labels reach more users. Narrower labels can match a more specific interest.</text>
 
-  <text x="400" y="458" text-anchor="middle" font-size="12" fill="#64748b">t(c) vs t(u): the former is set by the current environment (computed online, instantly), the latter by historical logs (processed offline in batches)</text>
+  <text x="400" y="458" text-anchor="middle" font-size="12" fill="#64748b">Context comes from the current request. A user profile can be prepared earlier from historical logs.</text>
 </svg>

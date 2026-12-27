@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="450" viewBox="0 0 680 450" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-forecast-title svga-forecast-desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="svga-forecast-title">An inverted index for forecasting ad inventory</title>
+  <desc id="svga-forecast-desc">Group past impressions by audience and context. Index those groups by tag, match a campaign’s targeting criteria and use price histograms to estimate how many impressions the campaign could win.</desc>
+  <defs>
+    <marker id="svga-forecast-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#2563EB"/></marker>
+    <marker id="svga-forecast-green-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#059669"/></marker>
+  </defs>
+  <rect width="680" height="450" fill="#F8FAFC"/>
+  <text x="24" y="39" font-size="18" font-weight="700" fill="#1E293B">How many impressions could a bid win?</text>
+  <text x="24" y="60" font-size="12" fill="#475569">The campaign supplies a query. The indexed documents are groups of past opportunities.</text>
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">Find the groups that match the targeting rules, then count the share below the eCPM threshold.</text>
+
+  <rect x="24" y="136" width="632" height="174" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="160" font-size="13" font-weight="600" fill="#1E3A8A">Offline · Group past impressions and build an index</text>
+  <rect x="44" y="186" width="128" height="76" rx="9" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="108" y="212" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">Impression logs</text>
+  <text x="108" y="232" text-anchor="middle" font-size="12" fill="#475569">User and context tags</text>
+  <text x="108" y="249" text-anchor="middle" font-size="12" fill="#475569">eCPM price</text>
+  <line x1="172" y1="224" x2="208" y2="224" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-forecast-arrow)"/>
+  <rect x="216" y="186" width="156" height="76" rx="9" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="294" y="212" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">Supply groups</text>
+  <text x="294" y="232" text-anchor="middle" font-size="12" fill="#475569">Volume sᵢ</text>
+  <text x="294" y="249" text-anchor="middle" font-size="12" fill="#475569">Price histogram histᵢ</text>
+  <line x1="372" y1="224" x2="408" y2="224" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-forecast-arrow)"/>
+  <rect x="416" y="186" width="208" height="76" rx="9" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="520" y="212" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">Index by tag</text>
+  <text x="520" y="232" text-anchor="middle" font-size="12" fill="#475569">City → {i₁, i₄, …}</text>
+  <text x="520" y="249" text-anchor="middle" font-size="12" fill="#475569">Store sᵢ and histᵢ by group</text>
+
+  <rect x="24" y="328" width="632" height="82" rx="12" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="40" y="353" font-size="13" font-weight="600" fill="#065F46">Online · Query the index with the campaign’s targeting criteria</text>
+  <rect x="52" y="366" width="160" height="28" rx="7" fill="#FFFFFF" stroke="#059669"/>
+  <text x="132" y="385" text-anchor="middle" font-size="12" fill="#065F46">Major city + sports</text>
+  <line x1="212" y1="380" x2="262" y2="380" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-forecast-arrow)"/>
+  <rect x="270" y="366" width="150" height="28" rx="7" fill="#FFFFFF" stroke="#7C3AED"/>
+  <text x="345" y="385" text-anchor="middle" font-size="12" fill="#5B21B6">Matching groups</text>
+  <line x1="420" y1="380" x2="470" y2="380" stroke="#059669" stroke-width="1.8" marker-end="url(#svga-forecast-green-arrow)"/>
+  <rect x="478" y="366" width="150" height="28" rx="7" fill="#FFFFFF" stroke="#059669"/>
+  <text x="553" y="385" text-anchor="middle" font-size="12" fill="#065F46">Expected impressions</text>
+  <text x="24" y="434" font-size="12" fill="#64748B">The bid sets the threshold. The index finds eligible groups and the histogram estimates volume.</text>
+</svg>

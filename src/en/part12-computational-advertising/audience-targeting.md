@@ -1,12 +1,11 @@
 <div style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fdf2f8; color: #be185d; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(190,24,93,0.2);">⏱️ ~45 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # Audience Targeting
 
-> 📝 **Before You Continue:** This chapter requires reading 12.1 (The Advertising Panorama and Ecosystem) first — where targeting labels sit in the eCPM ranking system; and 12.2 (Billing Models and Core Metrics) — how the eCPM yardstick consumes features on $u$ and $c$. The AUC and calibration concepts from 12.5 (Bias and Calibration) will reappear in the evaluation section of 12.8.3; the "inverted index" idea from 12.7.2 returns in dual form in the engineering solution for contextual targeting.
+> This chapter requires reading 12.1 (The Advertising Panorama and Ecosystem) first — where targeting labels sit in the eCPM ranking system; and 12.2 (Billing Models and Core Metrics) — how the eCPM yardstick consumes features on $u$ and $c$. The AUC and calibration concepts from 12.5 (Bias and Calibration) will reappear in the evaluation section of 12.8.3; the "inverted index" idea from 12.7.2 returns in dual form in the engineering solution for contextual targeting.
 
 In 12.4 we let the platform bid on the advertiser's behalf; in 12.7 we let the system allocate traffic against contracts — but both problems assume one thing: you already know "what kind of person is standing in front of this impression." The technology that answers this question is **Audience Targeting**: the process of extracting meaningful features (collectively called **labels** in industry) along the three dimensions of ad $a$, user $u$, and context $c$. Once the context is also treated as "the user's instant interest," audience targeting becomes the core driving force of display advertising, and the key reason computational advertising became the canonical big-data application — without targeting, ads can only be sold coarsely by ad slot; with targeting, the same traffic can be sold at different prices by "person."
 
@@ -24,7 +23,7 @@ After reading this chapter, you will be able to:
 
 ## 12.8.0 The Taxonomy of Targeting: t(c), t(u), and t(a,u)
 
-Recall the ranking arithmetic of 12.2: $ \mathrm{eCPM} = \mu(a, u, c) \times \mathrm{bid}_a $, where $\mu$ is the click-rate estimate. Targeting techniques answer precisely where the inputs of $\mu$ come from — the process of extracting features along the three dimensions $(a, u, c)$, and its output is the labels. By computational framework, these labels fall into three classes:
+For a CPC ad, $\mu(a,u,c)$ is the predicted probability that user $u$ clicks ad $a$ after seeing it in context $c$. At a bid of $\mathrm{bid}_a$ per click, the ranking score is $\mathrm{eCPM}=1000\times\mu(a,u,c)\times\mathrm{bid}_a$. A 2% click probability and a ¥3 bid give ¥0.06 per impression, or ¥60 per thousand. Three kinds of targeting labels inform the click prediction.
 
 - **User labels $t(u)$**: labels assigned on the basis of a user's historical behavior data. Demographic targeting and behavioral targeting (interest targeting) belong to this class.
 - **Contextual labels $t(c)$**: instant labels derived from the user's current visit. Geo targeting, channel targeting, and contextual targeting belong to this class.
@@ -38,7 +37,7 @@ The implementation schemes of the three label classes differ greatly: $t(c)$ is 
 
 For any targeting technique, you must attend to both **effectiveness** and **scale**: you need labels with high coverage but limited precision, as well as highly precise labels of relatively small volume. This is not an engineering compromise but market design — only when the label spectrum spans both ends of effectiveness and scale can advertisers with different budgets and goals each find their match, and only then does auction advertising have the basis for full competition.
 
-### 🧠 Mental Model: Three Index Cards in a Library
+### Three Index Cards in a Library
 
 > Think of an ad system as a library. $t(c)$ is "which page this book is open to right now" — you walk in holding a recipe book, and the librarian immediately hands you a cooking magazine: instant but shallow. $t(u)$ is "this reader's borrowing record over the past year" — an offline-compiled reading profile: deep but takes waiting. $t(a,u)$ is "the exact readers a publisher named" — the demand side brings its own list, and the library only handles the matching. Each kind of index covers one slice of information; together they answer, at the instant of every request, "which book to hand to whom."
 
@@ -68,7 +67,7 @@ The workflow uses a cache (e.g., Redis) to store the labels for each URL:
 
 The cleverness of this scheme lies in two points: cache hit rate is extremely high — only URLs with recent real ad requests get crawled, so crawler resources are never wasted on pages that may never be needed; and coverage is high too — a page gets labels soon after its first ad request. The price paid is that a small number of requests receive empty labels, and this is exactly acceptable: a missing label on one impression is not fatal; an ad system only needs most decisions to be optimal, and a few suboptimal or even random decisions can be tolerated. This **weak-consistency** business requirement is the key insight for designing efficient, low-cost ad systems — we already saw the same idea in 12.7's frequency cache (hashed keys + weak consistency).
 
-> **Analysis:** The complexity of the semi-online scheme is not in the algorithm but in the system: the cache read path requires millisecond-level response, the crawl queue requires second-level throughput, and the two are decoupled precisely by "allowing a temporarily empty return." Compare with a search-engine crawler: whole-web crawling, full indexing, strongly consistent updates — orders of magnitude more expensive. The online retrieval of targeting labels forms a dual with 12.7.2's traffic forecasting — there, documents are $(u,c)$ label combinations and queries are ad targeting conditions; here, documents are URL labels and queries are ad requests; both lean on inverted indexes to hold query latency down.
+> The complexity of the semi-online scheme is not in the algorithm but in the system: the cache read path requires millisecond-level response, the crawl queue requires second-level throughput, and the two are decoupled precisely by "allowing a temporarily empty return." Compare with a search-engine crawler: whole-web crawling, full indexing, strongly consistent updates — orders of magnitude more expensive. The online retrieval of targeting labels forms a dual with 12.7.2's traffic forecasting — there, documents are $(u,c)$ label combinations and queries are ad targeting conditions; here, documents are URL labels and queries are ad requests; both lean on inverted indexes to hold query latency down.
 
 > 🔮 **2026 Status Note:** Page keyword and topic labeling today is generally done by embeddings and LLMs — run page content through a vector model or a large model and it outputs structured labels directly, beating the old manual vocabulary + TF-IDF scheme in both effectiveness and maintenance cost. But the skeleton of "semi-online cache + TTL + allowing empty returns" has not changed at all: modern systems likewise write inference results into this cache layer, reused per URL. The labeling method changed; the system shape did not.
 
@@ -96,7 +95,7 @@ Word embeddings have semantic additivity, and the semantics of phrases, sentence
 
 > 🔮 **2026 Status Note:** To be candid, **topic-model labeling has been marginalized in industry today**. The mainstream route for modern label production is embedding-based labeling: word2vec (unsupervised co-occurrence) → two-tower / graph embeddings (supervised task alignment, see Part 3 on retrieval) → LLM labeling (zero-shot output of structured label systems). So why keep this section? Two reasons. First, word2vec is the historical origin of the embedding idea — the paradigm of "learning dense representations from co-occurrence data with an unsupervised objective" was established here, and understanding it is understanding all subsequent representation learning. Second, LDA's "document–topic–word" three-level generative assumption remains the mental template for interpretable label systems. Learn them to inherit the intuition, not to replicate them in production.
 
-> **Analysis:** The engineering profiles of the four techniques: LSA depends on SVD, is hard to distribute, and suits small-scale offline analysis; PLSI uses EM and is naturally distributable — it was once the mainstay of massive-document labeling; LDA adds a prior for more robustness, and Gibbs sampling parallelizes easily; word2vec trains large vocabularies on a single machine and is the only one of the four still active in today's systems in "variant forms" — its descendants (item2vec, two-tower, graph embeddings) are everywhere in advertising and recommendation. If your scenario is "labeling pages with sellable tags," the correct 2026 answer is supervised classification or LLM labeling, not any unsupervised model in this section.
+> The engineering profiles of the four techniques: LSA depends on SVD, is hard to distribute, and suits small-scale offline analysis; PLSI uses EM and is naturally distributable — it was once the mainstay of massive-document labeling; LDA adds a prior for more robustness, and Gibbs sampling parallelizes easily; word2vec trains large vocabularies on a single machine and is the only one of the four still active in today's systems in "variant forms" — its descendants (item2vec, two-tower, graph embeddings) are everywhere in advertising and recommendation. If your scenario is "labeling pages with sellable tags," the correct 2026 answer is supervised classification or LLM labeling, not any unsupervised model in this section.
 
 ---
 
@@ -159,7 +158,7 @@ Reading the curve has three key points. First, the curve should be roughly monot
 
 This language is fully isomorphic with 12.5: the steepness of the curve's head is **discriminative power** (the ranking ability measured by AUC), while the full-population CTR is a model-independent benchmark point. Engineering-wise, generating the curve requires only one pass over the data — hence the offline pipeline must retain each user's **score value** on each label, not the final binary labeling result; with scores in hand, bucket by score, accumulate reach and clicks bucket by bucket, and one scan suffices.
 
-> **Analysis:** Behavioral targeting's time complexity concentrates in two places: offline training-sample generation $O(n)$ (one pass over the event stream) and online decision $O(1)$ (recursive cache updates). In space, the time decay method only stores the previous slice's state — one of the earliest practices of the "online learning" idea in a labeling system. Its limitation is equally obvious: training each label independently leaves long-tail labels data-starved with large estimation bias — exactly the problem modern methods (unified user representation vectors + sequence models) set out to solve.
+> Behavioral targeting's time complexity concentrates in two places: offline training-sample generation $O(n)$ (one pass over the event stream) and online decision $O(1)$ (recursive cache updates). In space, the time decay method only stores the previous slice's state — one of the earliest practices of the "online learning" idea in a labeling system. Its limitation is equally obvious: training each label independently leaves long-tail labels data-starved with large estimation bias — exactly the problem modern methods (unified user representation vectors + sequence models) set out to solve.
 
 > 🔮 **2026 Status Note:** Modern industry's "behavioral targeting" mostly no longer trains an independent GLM per label; instead, user behavior sequences are encoded into a unified user representation vector (U2I two-tower on the recall side, DIN/SIM-style sequence models on the ranking side, see Part 3 / Part 4) consumed by downstream tasks; label systems are relegated to part of feature engineering or output directly by LLMs. But the framework of GLM + time decay + threshold labeling remains the prototype for understanding all user-interest modeling, and it still serves in label-selling products (DMP audience packages).
 
@@ -182,7 +181,7 @@ One last cross-link: extracting this chapter's data collection and targeting cap
 
 ---
 
-## ⚠️ Common Mistakes in 12.8
+## Common mistakes in 12.8
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
@@ -197,7 +196,7 @@ One last cross-link: extracting this chapter's data collection and targeting cap
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -207,7 +206,7 @@ One last cross-link: extracting this chapter's data collection and targeting cap
 | Behavioral targeting | Poisson GLM: $h \sim \mathrm{Poisson}(\lambda_t)$, $\log\lambda_t = w_t \cdot \tilde{x}$; time-decay accumulation $\tilde{x}(d) = \alpha\tilde{x}(d-1) + x(d)$; online recursive updates of $\lambda$; reach/CTR curve evaluation | The most important computational problem of data monetization in online advertising, the prototype framework of all user-interest modeling |
 | Demographic prediction | Gender can be binary classification; a rejection threshold is mandatory; training-set quality beats the model; non-gender attributes involve ordered misclassification costs and are hard to predict | The modern approach replaces questionnaires with click feedback + model estimation, under strong privacy-compliance constraints |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Why does behavioral targeting use a Poisson distribution instead of doing binary classification directly like CTR estimation?**
 > The two address different problems. CTR estimation answers "the probability that this impression gets clicked" — a single impression, a Bernoulli event; behavioral targeting answers "how large is this user's clicks per unit of effective impressions on a class of ads" — clicks are counts arriving discretely over time, and the Poisson distribution is the natural description of counts. In the 12.5 sense the two are two sides of the same coin: swap the exponential-family distribution within the GLM framework and you switch from one task to the other.
@@ -218,9 +217,9 @@ One last cross-link: extracting this chapter's data collection and targeting cap
 **Q3: Topic models are obsolete — why does this section still spend space on LSA/PLSI/LDA?**
 > Three reasons. First, word2vec is the origin of the embedding idea, and embeddings are the direct ancestor of all representation learning today (two-tower, graph embeddings, LLM labeling) — you cannot explain the evolution without explaining the origin. Second, the "document–topic–word" generative assumption is the mental template for interpretable label systems, and the design of supervised labeling schemes still benefits from it. Third, the conclusion "unsupervised learning cannot produce sellable labels" is itself derived from the limitations of these three models — knowing why they died tells you what to route around.
 
-### 🔗 Connections to Other Chapters
+### Connections to Other Chapters
 
-- **12.2** (Billing Models and Core Metrics): targeting labels are the source of the inputs to $\mu$ in the eCPM arithmetic $\mu(a,u,c) \times \mathrm{bid}$; this chapter produces the features, 12.2 defines how they are consumed
+- **12.2** covers CPC conversion. Multiply $1000\times\mu(a,u,c)$, the expected clicks per thousand impressions, by the bid per click.
 - **12.5** (Bias and Calibration): the head slope of behavioral targeting's reach/CTR curve corresponds to discriminative power (AUC), and once scores are thresholded into the arithmetic they must pass calibration; the Poisson GLM and the CTR model belong to the same exponential-family GLM family
 - **12.7** (Online Allocation and Traffic Management): traffic forecasting's inverted index and contextual label retrieval are duals of each other; the frequency cache's weak-consistency design is isomorphic to semi-online crawling
 - **12.10** (Data Management Platforms): the DMP is the productized standalone form of this chapter's data-collection and label-production capabilities; audience labels enter programmatic trading through it
@@ -230,10 +229,6 @@ One last cross-link: extracting this chapter's data collection and targeting cap
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 12.8.1 — Computing Time-Decay Accumulated Features** 🟢 Easy
 
 A user's daily behavior intensity on the "Automotive" label is: 4 days ago $x(d-3) = 1$, 3 days ago $x(d-2) = 0$, the day before yesterday $x(d-1) = 2$, today $x(d) = 1$. With decay factor $\alpha = 0.6$, recurse step by step starting from 4 days ago (initial accumulation 0), and compute today's accumulated feature $\tilde{x}(d)$.
@@ -241,7 +236,7 @@ A user's daily behavior intensity on the "Automotive" label is: 4 days ago $x(d-
 **Sample Input:** Behavior sequence $\{1, 0, 2, 1\}$ (oldest to newest); $\alpha = 0.6$
 **Sample Output:** $\tilde{x}(d) = 2.416 \approx 2.42$
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Apply $\tilde{x}(d) = \alpha\, \tilde{x}(d-1) + x(d)$ day by day.
 
 - $d-3$: $\tilde{x} = 0.6 \times 0 + 1 = 1$
@@ -272,7 +267,7 @@ A page has 100 words in total, of which "smartphone" appears 5 times and "camsha
 **Sample Input:** Page word count 100; $\{$smartphone: 5 occurrences, df $10^5\}$, $\{$camshaft: 3 occurrences, df 100$\}$; $N = 10^6$
 **Sample Output:** TF-IDF (smartphone) $\approx 0.115$, TF-IDF (camshaft) $\approx 0.276$; pick "camshaft"
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Compute each word's TF and IDF separately, then multiply and compare.
 
 - "Smartphone": $\mathrm{TF} = 5/100 = 0.05$, $\mathrm{IDF} = \ln(10^6/10^5) = \ln 10 \approx 2.303$, TF-IDF $\approx 0.115$
@@ -293,7 +288,7 @@ Test data for a "Mother & Baby" label is divided into 5 buckets by score from hi
 **Sample Input:** 5 buckets $(200,6), (300,6), (500,7), (1000,8), (3000,9)$
 **Sample Output:** Cumulative reach $\{4\%, 10\%, 20\%, 40\%, 100\%\}$, CTR $\{3.0\%, 2.4\%, 1.9\%, 1.35\%, 0.72\%\}$; monotonically decreasing, modeling is healthy
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Accumulate impressions and clicks from the highest-score bucket downward, computing cumulative CTR.
 
 - Totals: impressions $200+300+500+1000+3000 = 5000$, clicks $6+6+7+8+9 = 36$
@@ -331,7 +326,7 @@ Implement two functions: `bt_features(events, alpha)` generates day-by-day accum
 **Sample Input:** events as in the table above; $\alpha = 0.5$; $w = [0.8, 0.2, 0.5]$; $\tau = 1.5$
 **Sample Output:** Final-day accumulated features $\tilde{x} = [0.6875,\ 0.375,\ 2.0]$; $\lambda = 1.625 \ge 1.5$, label assigned; the $\lambda$ sequence $\{0.8, 1.4, 1.9, 2.25, 1.625\}$ falls back on day 5
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** First recurse the 3-dimensional accumulated features day by day, then take the weighted sum of the final-day features.
 
 ```python
@@ -369,7 +364,7 @@ You are the label owner at an ad platform, and the "Home Renovation" behavioral 
 **Sample Input:** Click/impression logs, user behavior event streams, per-user label score details
 **Sample Output:** Data organization plan + quantified launch criteria + a root cause × verification method table
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Unfold in three stages: "training organization → offline evaluation → online diagnosis."
 
 (a) Data organization: behavior types should cover browsing (labeling renovation-related URLs/channels), search (queries expanded via search engines or home & garden vertical categories), ad clicks (landing-page analysis), purchases (home & garden item categories); training-set length of 14 days (a multiple of 7, eliminating weekday periodicity); time slices per the label's freshness needs — renovation is a low-frequency interest with a long decision cycle, so daily slices + a larger $\alpha$ (slow decay, e.g., 0.9) for accumulated features are appropriate.

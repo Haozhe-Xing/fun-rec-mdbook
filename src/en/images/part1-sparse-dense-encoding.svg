@@ -1,6 +1,6 @@
 <svg width="800" height="480" viewBox="0 0 800 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
   <title id="title">Two encoding paths: discrete features vs. Dense features</title>
-  <desc id="desc">Discrete features encode the category into a featureSign and look up an Embedding; Dense features put the normalized number into value and scale a fixed parameter vector with it.</desc>
+  <desc id="desc">Discrete features encode the category into a feature_sign and look up an Embedding; Dense features put the normalized number into value and scale a fixed parameter vector with it.</desc>
   <defs>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#4A6CF7"/>
@@ -16,7 +16,7 @@
   <rect width="800" height="480" rx="16" fill="#f8f9fc"/>
   <text x="400" y="38" text-anchor="middle" font-family="Arial, PingFang SC, sans-serif" font-size="20" font-weight="700" fill="#1e293b">One Triple Protocol, Two Different Information Paths</text>
 
-  <text x="36" y="82" font-family="Arial, PingFang SC, sans-serif" font-size="16" font-weight="700" fill="#3347b0">Discrete features: category identity lives in featureSign</text>
+  <text x="36" y="82" font-family="Arial, PingFang SC, sans-serif" font-size="16" font-weight="700" fill="#3347b0">Discrete features: category identity lives in feature_sign</text>
   <g filter="url(#shadow)">
     <rect x="36" y="102" width="150" height="78" rx="10" fill="#ffffff" stroke="#4A6CF7" stroke-width="2"/>
     <rect x="236" y="102" width="160" height="78" rx="10" fill="#e8ecff" stroke="#4A6CF7" stroke-width="2"/>

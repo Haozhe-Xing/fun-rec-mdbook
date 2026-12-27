@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="448" viewBox="0 0 680 448" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-vcg-ext-title svga-vcg-ext-desc" font-family="Segoe UI, PingFang SC, Noto Sans SC, Microsoft YaHei, system-ui, sans-serif">
+  <title id="svga-vcg-ext-title">VCG 按外部性而非自己的出价收费</title>
+  <desc id="svga-vcg-ext-desc">比较广告主甲在场和不在场时，乙和丙的坑位变化。甲的支付等于乙和丙因甲占据第一坑位损失的福利总和，再折算为每点击价格。</desc>
+  <defs>
+    <marker id="svga-vcg-ext-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#2563EB"/></marker>
+  </defs>
+  <rect width="680" height="448" fill="#F8FAFC"/>
+  <text x="24" y="39" font-size="18" font-weight="700" fill="#1E293B">VCG：赢家补偿自己挤走的“他人福利”</text>
+  <text x="24" y="60" font-size="12" fill="#475569">示例：甲、乙、丙估值为 4、3、2；两个坑位 CTR 为 0.40、0.20。</text>
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">关键结论：甲支付的不是“自己报了多少”，而是乙和丙被甲挤位后少得到的总价值。</text>
+
+  <rect x="24" y="136" width="294" height="206" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="160" font-size="13" font-weight="600" fill="#1E3A8A">有甲：他人福利 = 乙在坑位 2</text>
+  <rect x="56" y="182" width="226" height="42" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="72" y="208" font-size="13" font-weight="600" fill="#1E3A8A">坑位 1 · CTR 0.40</text>
+  <text x="264" y="208" text-anchor="end" font-size="12" fill="#475569">甲福利 1.60</text>
+  <rect x="56" y="238" width="226" height="42" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="72" y="264" font-size="13" font-weight="600" fill="#065F46">坑位 2 · CTR 0.20</text>
+  <text x="264" y="264" text-anchor="end" font-size="12" fill="#065F46">乙福利 0.60</text>
+  <text x="56" y="314" font-size="12" fill="#475569">丙落榜，乙和丙合计福利：0.60</text>
+
+  <rect x="362" y="136" width="294" height="206" rx="12" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="378" y="160" font-size="13" font-weight="600" fill="#065F46">无甲：乙、丙各自上移</text>
+  <rect x="394" y="182" width="226" height="42" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="410" y="208" font-size="13" font-weight="600" fill="#065F46">坑位 1 · CTR 0.40</text>
+  <text x="602" y="208" text-anchor="end" font-size="12" fill="#065F46">乙福利 1.20</text>
+  <rect x="394" y="238" width="226" height="42" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="410" y="264" font-size="13" font-weight="600" fill="#5B21B6">坑位 2 · CTR 0.20</text>
+  <text x="602" y="264" text-anchor="end" font-size="12" fill="#5B21B6">丙福利 0.40</text>
+  <text x="394" y="314" font-size="12" fill="#475569">乙和丙合计福利：1.60</text>
+
+  <line x1="318" y1="239" x2="354" y2="239" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-vcg-ext-arrow)"/>
+  <text x="336" y="225" text-anchor="middle" font-size="12" fill="#475569">移除甲</text>
+  <rect x="24" y="366" width="632" height="42" rx="9" fill="#FEF3C7" stroke="#F59E0B"/>
+  <text x="40" y="392" font-size="13" font-weight="600" fill="#92400E">甲的外部性 P = 1.60 − 0.60 = 1.00；每点击支付 p = 1.00 / 0.40 = 2.50。</text>
+  <text x="24" y="432" font-size="12" fill="#64748B">* 甲造成的损失来自乙被降位、丙被挤出；这也是 VCG 在多坑位下区别于 GSP 的核心。</text>
+</svg>

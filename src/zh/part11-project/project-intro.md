@@ -1,14 +1,13 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
-  <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~18 min read</span>
-  <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
+  <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">约 18 分钟</span>
+  <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">中级</span>
 </div>
 
 # 项目引言与目标
 
-> 📝 **Before You Continue:** 请先读完 [1.1](./project-intro.md) 的三阶段流水线认知。本章把前面分散的**召回、排序、重排**模块整合为一个可运行的系统，重点不在新算法，而在「如何让它们协同工作」。
+> [1.1 推荐系统是什么](../part1-introduction/recommender-system-basics.md)把一次推荐拆成召回、排序和重排。现在给每一步加一个问题。它需要哪些数据，这些数据从哪来？
 
-很多学习者的困惑很真实：论文里的模型看得懂，代码也能跑通，但被问到「如何在真实场景部署一个推荐系统」时却无从下手。这个断层来自 **离线实验与在线服务之间的差距**——论文只回答「模型好不好」，不回答「系统怎么转」。
+假设你刚给一部电影打了 8 分。下一次打开首页，系统可以马上排除看过的电影。至于模型参数，要等到下一轮训练和发布才会变。两类变化发生在不同的时间。
 
 读完本章，你将能够：
 
@@ -29,13 +28,13 @@
 - 模型如何部署？特征存在哪？召回和排序如何 **协同** 工作？
 - 新用户第一次使用、没有任何历史，系统该 **推荐什么** ？
 
-这些问题单从某篇论文找不到答案，必须从 **系统层面** 思考。本章就带你从零构建一个完整的电影推荐系统：用户在浏览器里浏览、搜索、评分，背后是一整套离线训练 + 在线推理 + 容器部署的工程链路。
+[11.3](./offline-pipeline.md) 和 [11.4](./online-pipeline.md) 用两个电影向量演示交接。你可以先在本地验证这个小实验，再对照完整应用的组件。
 
 ![FunRec 电影推荐系统：用户可在浏览器中浏览、搜索、评分并看到个性化推荐](../images/part11-system-overview.svg)
 
-> 💡 **Key Insight:** 工程实践的核心难点不在单个算法，而在把离散模块整合成**协同运转的系统**。论文给你零件，本章给你装配图。
+> 工程实践的核心难点不在单个算法，而在把离散模块整合成**协同运转的系统**。论文给你零件，本章给你装配图。
 
-### 🧠 Mental Model: 乐高 vs 成品
+### 乐高 vs 成品
 
 > 读各章算法像收集乐高零件——每块都很精巧。但用户要的不是零件，而是一艘能下水航行的船。本 Part 就是把零件拼成船、并让它真正浮起来的过程。
 
@@ -58,7 +57,7 @@
 
 离线系统从容「生产」：处理全量历史数据、训练模型、计算向量，产出模型文件与向量索引。在线系统实时「服务」：接收请求、调模型、组装结果，在百毫秒级返回。两者通过 **存储层** （Redis、共享文件）解耦。
 
-> **Analysis:** 这种解耦是工程上的关键权衡——离线可用更复杂的算法、更大的数据量追求质量；在线只需加载产出物、专注低延迟服务。理解这条边界，就理解了工业推荐系统的一半。
+> 这种解耦是工程上的关键权衡——离线可用更复杂的算法、更大的数据量追求质量；在线只需加载产出物、专注低延迟服务。理解这条边界，就理解了工业推荐系统的一半。
 
 ---
 
@@ -107,13 +106,13 @@
 
 每部分都配有完整代码。读者可边读边实践，也可先跑通项目再逐步理解。
 
-> 📊 **Data Point:** 本项目全部可运行代码位于 `datawhalechina/fun-rec` 仓库的 `web_project/` 目录，数据集为预处理后的 `funrec-movielens-1m`。
+> 📊 **数据** 本项目全部可运行代码位于 `datawhalechina/fun-rec` 仓库的 `web_project/` 目录，数据集为预处理后的 `funrec-movielens-1m`。
 
 ---
 
-## ⚠️ Common Mistakes in 11.1
+## 11.1 容易出错的地方
 
-| # | Mistake | Example | Why It's Wrong | Fix |
+| 序号 | 误区 | 例子 | 原因 | 改法 |
 |---|---------|---------|---------------|-----|
 | 1 | 把离线指标当作上线目标 | 「AUC 高就能直接服务」 | 离线无延迟约束，在线需百毫秒返回 | 区分离线评估与在线服务的六维差异 |
 | 2 | 忽视冷启动 | 假设每个用户都有历史 | 新用户无行为，协同过滤/向量召回失效 | 设计独立冷启动流程（见 11.4） |
@@ -124,53 +123,49 @@
 
 ## 本章小结
 
-### 📌 Key Takeaways
+### 概念速查
 
-| Concept | Key Points | Why It Matters |
+| 概念 | 要点 | 用途 |
 |---------|-----------|----------------|
 | 离线与在线鸿沟 | 评估/数据/延迟/冷启动等六维差异 | 论文不教、但工程必答 |
 | 系统目标 | 功能完整/技术真实/算法落地/架构清晰 | 衡量一个项目是否「像工业」 |
 | 技术栈 | FastAPI+Vue+PG+Redis+ES+Compose | 贴近工业、可一键复现 |
 | 学习路径 | 架构→离线→在线→前端→部署 | 从宏观到微观、从离线到在线 |
 
-### ❓ FAQ
+### 常见问题
 
 **Q1: 这个项目用生成式模型吗？还是传统判别式？**
-> A: 本项目主线是「判别式三阶段漏斗」（YoutubeDNN 召回 + DeepFM 排序 + 多样性重排），属于经典工业架构。它是下篇生成式推荐概念的**工程落点对照**——理解它，才能体会 8–10 章生成式架构要替代什么。
+> 答　本项目主线是「判别式三阶段漏斗」（YoutubeDNN 召回 + DeepFM 排序 + 多样性重排），属于经典工业架构。它是下篇生成式推荐概念的**工程落点对照**——理解它，才能体会 8–10 章生成式架构要替代什么。
 
 **Q2: 为什么不直接用一个大模型端到端生成推荐？**
-> A: 本项目的规模与延迟约束下，漏斗架构更高效、可控、可解释。生成式端到端架构（见 8.2）适合更大规模与更复杂需求，但工程复杂度陡增。二者是演进关系，不是取代关系。
+> 答　本项目的规模与延迟约束下，漏斗架构更高效、可控、可解释。生成式端到端架构（见 8.2）适合更大规模与更复杂需求，但工程复杂度陡增。二者是演进关系，不是取代关系。
 
 **Q3: MovieLens-1M 规模够吗？**
-> A: 对教学与架构演示足够。它能在单机跑通完整链路，又包含真实稀疏交互。生产会用更大库，但模块边界不变。
+> 答　对教学与架构演示足够。它能在单机跑通完整链路，又包含真实稀疏交互。生产会用更大库，但模块边界不变。
 
-### 🔗 前后关联
+### 前后关联
 
 - **1.1（三阶段流水线）** 是本项目架构的理论来源——漏斗结构直接落地于此。
-- **2.3（双塔 / YoutubeDNN）** 与 **3.x（DeepFM 排序）** 提供本项目召回、排序模型的算法基础。
+- [2.3 双塔模型](../part2-retrieval/two-tower.md)用于生成候选，[3.2 特征交叉](../part3-ranking/feature-crossing.md)介绍 DeepFM 如何打分。
 - **11.2** 紧接着展开系统架构，把本节的技术选型落到组件与数据流上。
 - **8.2（端到端生成）** 展示了本项目架构的「生成式替代方案」，可作为进阶对照。
 
 ---
 
-## Practice Problems
+## 动手练习
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
-**Problem 11.1.1 — 区分离线/在线** 🟢 Easy
+**练习 11.1.1 — 区分离线/在线** 基础
 
 判断下列描述属于 **离线系统** 还是 **在线系统** ，并说明理由：
 - (i) 每天凌晨批量重算全量电影向量并写入共享目录。
 - (ii) 用户打开首页，200ms 内返回个性化推荐列表。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
 **答：** (i) 离线系统——批量、无延迟约束、产出向量给在线用。(ii) 在线系统——实时请求、百毫秒级延迟、面向真实用户。
 
-**Key points:**
+**要点**
 - 离线重「质量」、在线重「延迟」；二者靠存储层解耦。
 - 记忆六维差异表即可快速判断。
 
@@ -178,16 +173,16 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 11.1.2 — 技术栈匹配** 🟢 Easy
+**练习 11.1.2 — 技术栈匹配** 基础
 
 将下列需求匹配到本项目的技术组件：(a) 存用户评分记录；(b) 缓存用户实时行为序列；(c) 支持电影标题模糊搜索；(d) 一键启动五服务。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
 **答：** (a) PostgreSQL；(b) Redis；(c) Elasticsearch；(d) Docker Compose。
 
-**Key points:**
+**要点**
 - 关系数据用 PG，低延迟特征用 Redis，全文检索用 ES，编排用 Compose。
 - 每个组件解决一类明确约束。
 
@@ -195,16 +190,16 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**Problem 11.1.3 — 冷启动为何单列** 🟡 Medium
+**练习 11.1.3 — 冷启动为何单列** 进阶
 
 某产品经理说：「我们的召回模型很准，冷启动不用单独处理，向量召回照样能推荐。」请指出这句话的问题，并说明本项目如何应对。
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>查看解答</summary>
 
 **答：** 向量召回依赖用户历史行为编码用户向量；新用户无历史，用户向量无法有效生成，召回退化甚至失效。本项目设立独立冷启动流程：用 UCB 探索 + 用户设置偏好类型 + 热门兜底三级策略，待积累行为后过渡到正常链路。
 
-**Key points:**
+**要点**
 - 冷启动是「无行为」导致的结构性失效，无法靠更好的召回模型根治。
 - 离线评估通常忽略冷启动，但在线必须处理。
 
@@ -212,12 +207,12 @@ Work through all problems in order — they get progressively harder. Each has a
 
 ---
 
-**🏆 Challenge: 设计最小可跑系统** 🔴 Hard
+**挑战题 · 设计最小可跑系统** 挑战
 
 如果让你用最少组件实现一个「能推荐、能部署」的电影推荐系统，请列出你保留的核心组件（从 PG/Redis/ES/FastAPI/Vue/Compose 中精简），并说明理由（150 字内）。
 
 <details>
-<summary>💡 Hint</summary>
+<summary>提示</summary>
 
 最小集：PostgreSQL（存数据与画像）、FastAPI（召回+排序服务）、Vue（展示）、Docker Compose（编排）。Redis 与 ES 在最小版可暂缓——特征可直接查 PG（牺牲延迟），搜索可由 PG 模糊查询替代（牺牲检索质量）。核心是要跑通「请求→召回→排序→返回」闭环。
 

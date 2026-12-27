@@ -1,36 +1,25 @@
-<svg width="800" height="300" viewBox="0 0 800 300" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <marker id="arrow9h" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-      <path d="M0,0 L8,3 L0,6 Z" fill="#1e293b"/>
-    </marker>
-    <filter id="shadow9h" x="-10%" y="-10%" width="120%" height="130%">
-      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1e293b" flood-opacity="0.12"/>
-    </filter>
-  </defs>
-  <rect x="0" y="0" width="800" height="300" fill="#f8f9fc" rx="12"/>
-  <text x="400" y="34" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold" fill="#1e293b">Think-Ahead：把密集推理从关键路径剥离</text>
-
-  <!-- async -->
-  <rect x="30" y="70" width="360" height="200" rx="12" fill="#e8ecff" stroke="#4A6CF7" stroke-width="2" filter="url(#shadow9h)"/>
-  <text x="210" y="98" text-anchor="middle" font-family="Arial" font-size="14" font-weight="bold" fill="#4A6CF7">异步推理预计算</text>
-  <text x="210" y="122" font-family="Arial" font-size="12" fill="#64748b">用户产生新行为时触发</text>
-  <rect x="55" y="138" width="310" height="36" rx="8" fill="#ffffff" stroke="#4A6CF7" stroke-width="1.2"/>
-  <text x="210" y="161" text-anchor="middle" font-family="Arial" font-size="12" fill="#1e293b">AsyncThink → M 条推理路径</text>
-  <rect x="55" y="184" width="310" height="36" rx="8" fill="#ffffff" stroke="#4A6CF7" stroke-width="1.2"/>
-  <text x="210" y="207" text-anchor="middle" font-family="Arial" font-size="12" fill="#1e293b">每条对应候选集 C_i（预算~500ms）</text>
-  <rect x="55" y="230" width="310" height="32" rx="8" fill="#f0f4ff" stroke="#4A6CF7" stroke-width="1.2"/>
-  <text x="210" y="251" text-anchor="middle" font-family="Arial" font-size="12" fill="#1e293b">缓存到实时特征存储</text>
-
-  <!-- online -->
-  <rect x="410" y="70" width="360" height="200" rx="12" fill="#e8f5ee" stroke="#10b981" stroke-width="2" filter="url(#shadow9h)"/>
-  <text x="590" y="98" text-anchor="middle" font-family="Arial" font-size="14" font-weight="bold" fill="#16a34a">轻量在线选择</text>
-  <text x="590" y="122" font-family="Arial" font-size="12" fill="#64748b">请求到来时快速打分</text>
-  <rect x="435" y="138" width="310" height="36" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.2"/>
-  <text x="590" y="161" text-anchor="middle" font-family="Arial" font-size="12" fill="#1e293b">从 ∪ C_j 择优（10–20ms）</text>
-  <rect x="435" y="184" width="310" height="36" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.2"/>
-  <text x="590" y="207" text-anchor="middle" font-family="Arial" font-size="12" fill="#1e293b">轻量 ranking 模型</text>
-  <rect x="435" y="230" width="310" height="32" rx="8" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
-  <text x="590" y="251" text-anchor="middle" font-family="Arial" font-size="12" fill="#1e293b">P99 &lt; 150ms（快手上线）</text>
-
-  <line x1="390" y1="155" x2="406" y2="155" stroke="#1e293b" stroke-width="2.5" marker-end="url(#arrow9h)"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="370" viewBox="0 0 640 370" role="img" aria-labelledby="title">
+<title id="title">Think-Ahead · 先生成前缀，再补全</title>
+<defs>
+<marker id="m0" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#3156cd"/></marker>
+<marker id="m1" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#047857"/></marker>
+<marker id="m2" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#b45309"/></marker>
+<marker id="m3" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#475569"/></marker>
+<marker id="m4" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#b91c1c"/></marker>
+</defs>
+<rect width="640" height="370" fill="#f8fafc" rx="14"/>
+<g font-family="Arial, PingFang SC, sans-serif" text-anchor="middle">
+<text x="320.0" y="32" font-size="21" fill="#475569" font-weight="700">Think-Ahead · 先生成前缀，再补全</text>
+<rect x="27.0" y="55" width="586" height="80" rx="10" fill="#edf2ff" stroke="#3156cd" stroke-width="1.5"/>
+<text x="320" y="88.78" font-size="17" fill="#3156cd" font-weight="600">离线 · 历史 → 推理路径 → 束搜索</text>
+<text x="320" y="112.78" font-size="17" fill="#3156cd" font-weight="500">每条路径产生一组前缀</text>
+<path d="M320 135v28" stroke="#3156cd" stroke-width="2.4" fill="none" marker-end="url(#m0)"/>
+<rect x="27.0" y="163" width="586" height="80" rx="10" fill="#e6faf2" stroke="#047857" stroke-width="1.5"/>
+<text x="320" y="196.78" font-size="17" fill="#047857" font-weight="600">按用户缓存前缀集合</text>
+<text x="320" y="220.78" font-size="17" fill="#047857" font-weight="500">[2, 3]     [5, 1]</text>
+<path d="M320 243v28" stroke="#047857" stroke-width="2.4" fill="none" marker-end="url(#m1)"/>
+<rect x="27.0" y="271" width="586" height="80" rx="10" fill="#fff6e3" stroke="#b45309" stroke-width="1.5"/>
+<text x="320" y="304.78" font-size="17" fill="#b45309" font-weight="600">在线 · 前缀集合 + 当前上下文 → 受约束解码</text>
+<text x="320" y="328.78" font-size="17" fill="#b45309" font-weight="500">例如 [2, 3] → [2, 3, 4] → 物品 A</text>
+</g>
 </svg>

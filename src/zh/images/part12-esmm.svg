@@ -23,7 +23,7 @@
   <!-- loss ctcvr box -->
   <rect x="574" y="56" width="178" height="66" rx="8" fill="#ffffff" stroke="#ef4444" stroke-width="2" filter="url(#shdEs)"/>
   <text x="663" y="80" text-anchor="middle" font-family="Arial" font-size="12.5" font-weight="bold" fill="#ef4444">损失 L_ctcvr</text>
-  <text x="663" y="100" text-anchor="middle" font-family="Arial" font-size="11" fill="#1e293b">pCTCVR vs 转化标签</text>
+  <text x="663" y="100" text-anchor="middle" font-family="Arial" font-size="11" fill="#1e293b">点击且转化标签</text>
   <text x="663" y="114" text-anchor="middle" font-family="Arial" font-size="11" fill="#64748b">（全曝光空间可监督）</text>
 
   <!-- arrows pCTCVR -> losses and multiply node -->
@@ -75,6 +75,6 @@
 
   <!-- bottom notes -->
   <rect x="30" y="432" width="740" height="72" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
-  <text x="50" y="458" font-family="Arial" font-size="12" fill="#1e293b">pCTCVR = pCTR × pCVR（链式法则）：pCTR 与 pCTCVR 都定义在全曝光空间，绕开「点击空间训练、曝光空间推理」的 SSB。</text>
-  <text x="50" y="485" font-family="Arial" font-size="12" fill="#64748b">淘宝公开数据点击仅占曝光约 4%（DS）；ESMM 在 CVR 任务上 AUC 绝对提升 2.56%，生产数据集 89 亿样本（Ma et al., SIGIR 2018）。</text>
+  <text x="50" y="458" font-family="Arial" font-size="12" fill="#1e293b">pCTCVR = pCTR × pCVR。曝光空间的联合监督有助于缓解样本选择偏差。</text>
+  <text x="50" y="485" font-family="Arial" font-size="12" fill="#64748b">若 pCTR 为零，任意 pCVR 都会给出同一个联合概率 0。</text>
 </svg>

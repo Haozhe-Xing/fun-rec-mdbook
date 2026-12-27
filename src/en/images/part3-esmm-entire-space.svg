@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="482" viewBox="0 0 680 482" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-esmm-title svga-esmm-desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="svga-esmm-title">How ESMM trains both towers on impressions</title>
+  <desc id="svga-esmm-desc">The click loss supervises pCTR. A second loss supervises pCTR times pCVR across impressions, including those without clicks. Both towers receive gradients from that second loss.</desc>
+  <defs>
+    <marker id="svga-esmm-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#2563EB"/></marker>
+    <marker id="svga-esmm-green-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#059669"/></marker>
+    <filter id="svga-esmm-shadow" x="-10%" y="-20%" width="120%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/></filter>
+  </defs>
+  <rect width="680" height="482" fill="#F8FAFC"/>
+  <text x="24" y="40" font-size="18" font-weight="700" fill="#1E293B">How ESMM learns from unclicked impressions</text>
+  <text x="24" y="61" font-size="12" fill="#475569">The click and conversion estimates combine into one joint probability.</text>
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0" filter="url(#svga-esmm-shadow)"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">At pCTR = 0, the joint probability is zero for every pCVR.</text>
+
+  <rect x="24" y="136" width="632" height="282" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="160" font-size="13" font-weight="600" fill="#1E3A8A">One set of impressions, two losses</text>
+
+  <rect x="40" y="248" width="124" height="80" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-esmm-shadow)"/>
+  <text x="102" y="278" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">All impressions</text>
+  <text x="102" y="298" text-anchor="middle" font-size="12" fill="#475569">User, item, context</text>
+  <text x="102" y="318" text-anchor="middle" font-size="12" fill="#475569">Clicked or skipped</text>
+
+  <rect x="210" y="196" width="130" height="74" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#svga-esmm-shadow)"/>
+  <text x="275" y="226" text-anchor="middle" font-size="14" font-weight="600" fill="#1E3A8A">CTR tower</text>
+  <text x="275" y="248" text-anchor="middle" font-size="12" fill="#475569">pCTR = P(click)</text>
+
+  <rect x="210" y="308" width="130" height="74" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#svga-esmm-shadow)"/>
+  <text x="275" y="338" text-anchor="middle" font-size="14" font-weight="600" fill="#065F46">CVR tower</text>
+  <text x="275" y="360" text-anchor="middle" font-size="12" fill="#475569">pCVR = P(pay | click)</text>
+
+  <rect x="410" y="232" width="218" height="92" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5" filter="url(#svga-esmm-shadow)"/>
+  <text x="519" y="258" text-anchor="middle" font-size="14" font-weight="600" fill="#92400E">Multiply</text>
+  <text x="519" y="282" text-anchor="middle" font-size="12" fill="#475569">pCTCVR = pCTR × pCVR</text>
+  <text x="519" y="302" text-anchor="middle" font-size="12" fill="#475569">Joint probability</text>
+
+  <!-- L_CTR -->
+  <rect x="430" y="150" width="180" height="34" rx="8" fill="#EDE9FE" stroke="#7C3AED"/>
+  <text x="520" y="172" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">L_CTR · Click label</text>
+
+  <!-- L_CTCVR -->
+  <rect x="430" y="352" width="180" height="34" rx="8" fill="#D1FAE5" stroke="#059669"/>
+  <text x="520" y="374" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">Click and pay label</text>
+
+  <path d="M164 266 H187 V233 H206" fill="none" stroke="#2563EB" stroke-width="1.8"/>
+  <path d="M164 310 H187 V345 H206" fill="none" stroke="#059669" stroke-width="1.8"/>
+
+  <path d="M340 210 V167 H426" fill="none" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <path d="M340 246 H380 V260 H406" fill="none" stroke="#2563EB" stroke-width="1.8"/>
+
+  <path d="M340 345 H380 V296 H406" fill="none" stroke="#059669" stroke-width="1.8"/>
+
+  <line x1="519" y1="324" x2="519" y2="348" stroke="#059669" stroke-width="1.8" marker-end="url(#svga-esmm-green-arrow)"/>
+
+  <text x="24" y="444" font-size="12" fill="#475569">A CVR model trained only on clicks sees a selected sample with relatively few conversions.</text>
+  <text x="24" y="466" font-size="12" fill="#64748B">ESMM computes the joint loss over impressions, so unclicked examples also affect training.</text>
+</svg>

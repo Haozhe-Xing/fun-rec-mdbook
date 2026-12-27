@@ -1,12 +1,11 @@
 <div style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(217,119,6,0.2);">⏱️ ~45 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Data Processing and Trading
 
-> 📝 **Before You Continue:** This chapter requires reading 12.2 (Billing Models and Core Metrics) first — data surcharges are settled on a CPM basis, and the eCPM frame of reference must be established beforehand; as well as 12.3 (Auction Mechanisms) — the RTB inquiry flow is the vehicle that data trading "hitches a ride" on. 12.4 (Smart Bidding) will show you where the labels ultimately flow: targeting and bidding features. 12.6 (Open-Loop and Closed-Loop Advertising) has already covered the identity-signal side — ATT/SKAN/Privacy Sandbox — while this chapter handles only the data compliance and trading side; the two are two sides of the same coin.
+> This chapter requires reading 12.2 (Billing Models and Core Metrics) first — data surcharges are settled on a CPM basis, and the eCPM frame of reference must be established beforehand; as well as 12.3 (Auction Mechanisms) — the RTB inquiry flow is the vehicle that data trading "hitches a ride" on. 12.4 (Smart Bidding) will show you where the labels ultimately flow: targeting and bidding features. 12.6 (Open-Loop and Closed-Loop Advertising) has already covered the identity-signal side — ATT/SKAN/Privacy Sandbox — while this chapter handles only the data compliance and trading side; the two are two sides of the same coin.
 
 Precise targeting and aggressive bidding both rest on one premise: "you understand this user better than anyone else does." The **user labels** we have used repeatedly in earlier chapters — interests, intent, audience attributes — do not appear out of thin air: they come from the collection and processing of behavioral data, and in the programmatic trading market they are themselves a commodity that can be priced, bought, and sold. This chapter pulls the camera back from "how to serve ads" to "where does advertising's fuel come from": which data is genuinely valuable? Who turns raw logs into labels? How are labels priced and delivered? And — when you collect and trade user data, where are the legal and security boundaries?
 
@@ -32,7 +31,7 @@ The three classes of data are not equal in standing. First-party data is general
 
 ![Three-party data and the DMP data trading loop: three data source classes processed by two kinds of DMPs into labels, traded through the ADX on a CPM basis, paid for by the DSP on actual wins, with performance data flowing back to close the loop](../images/part12-data-market.svg)
 
-### 🧠 Mental Model: The Oil Refinery
+### The Oil Refinery
 
 > Picture the data ecosystem as the petroleum industry. Raw behavioral logs are crude oil — buried underground, unable to drive anything directly; the DMP is the refinery — fractionating crude into gasoline and diesel (standardized user labels); the ADX is the gas station and fuel meter — selling refined fuel by the liter (labels attached to traffic on a CPM basis); the DSP is the engine — burning fuel to produce power (targeting and bidding); and the exhaust emitted at the end (conversion data) is recovered and refined again — the loop's feedstock never runs out. Remember one contrast: your own oilfield (first-party data) has modest output, but the best quality and ownership; the wholesale market (third-party data) is abundant and cheap, but of uneven quality.
 
@@ -63,7 +62,7 @@ There are two basic rules for judging value. First, **as the user's active inten
 
 **Device information.** Mobile devices can supply far richer data than PCs: the installed app list, device model, gyroscope readings, even status information such as battery level — all very helpful for identifying usage contexts. Deep processing of device information has particular significance for mobile advertising.
 
-> **Analysis:** There is no single universal "ranking" across the six data classes, because value depends on the use: in performance campaigns, decision behaviors overwhelm everything; brand-awareness campaigns should precisely avoid the conversion-adjacent population, and the large volume of semi-active behaviors becomes the friend of coverage. The truly universal judgment framework is those two rules (active intent, distance from conversion) plus one reverse reminder (too close to conversion means no longer a potential user). Before collecting and processing, run the data through this framework once: whose goal does this data serve?
+> There is no single universal "ranking" across the six data classes, because value depends on the use: in performance campaigns, decision behaviors overwhelm everything; brand-awareness campaigns should precisely avoid the conversion-adjacent population, and the large volume of semi-active behaviors becomes the friend of coverage. The truly universal judgment framework is those two rules (active intent, distance from conversion) plus one reverse reminder (too close to conversion means no longer a potential user). Before collecting and processing, run the data through this framework once: whose goal does this data serve?
 
 ---
 
@@ -79,7 +78,7 @@ The first-party DMP collects and processes data according to the needs of the da
 
 **Third-party DMP: the data trading platform.** Its main product function is aggregating online user behavioral data from various sources, processing it into valuable user labels, and monetizing by selling the labels, with revenue shared proportionally back to the data providers. It often also carries the processing capabilities of a first-party DMP, but the key difference is that a data trading platform **builds its label taxonomy and processes data according to its own logic, not the media's needs** — hence it offers its product from the third-party data standpoint and is called a third-party DMP. Its DPs are mainly small and mid-sized media and data owners — players with plenty of data for whom standalone monetization is not worthwhile.
 
-> **Analysis:** The two DMP business models side by side. First-party DMP: sells a "service" — clients pay hosting and processing fees, data ownership stays with the client, and the product emphasizes flexible integration and custom labels. Third-party DMP: sells "data" — processes under its own label taxonomy and sells to DSPs, sharing revenue with DPs; the product emphasizes label coverage and category operations. The former follows a to-B service logic — stable profits but a low ceiling; the latter follows a commodity-circulation logic — large upside but full responsibility for data quality and compliance. This divide determines the trajectory of all the product cases that follow.
+> The two DMP business models side by side. First-party DMP: sells a "service" — clients pay hosting and processing fees, data ownership stays with the client, and the product emphasizes flexible integration and custom labels. Third-party DMP: sells "data" — processes under its own label taxonomy and sells to DSPs, sharing revenue with DPs; the product emphasizes label coverage and category operations. The former follows a to-B service logic — stable profits but a low ceiling; the latter follows a commodity-circulation logic — large upside but full responsibility for data quality and compliance. This divide determines the trajectory of all the product cases that follow.
 
 **Product cases.** The international market once had three representatives. **BlueKai** was the archetypal third-party DMP: it built its Data Exchange database in 2008, on one side having small and mid-sized websites contribute traffic and membership data, and on the other processing it and selling it to advertisers; it insisted on not providing media bidding/purchasing services in order to stay neutral and integrate with multiple DSPs — this "independent DMP" route was highly successful for a time, with over 300 million active users and 80% of the top 20 ad networks and portals using its data; in 2014 it was acquired by Oracle for 400 million dollars. Its label taxonomy was open-ended: Intent (recent search terms indicating demand, over 1.6 billion users), B2B (from Bizo), Past Purchase (Addthis, Alliant), Geo/Demo (blending multiple sources such as Bizo, Datalogix, and Expedia), Interest/Lifestyle, and more, continuously expanded by source and market demand — fine-grained categories like "people interested in P&G shampoo" or "people planning a trip to Japan" were highly meaningful to performance advertisers and sold at a premium. **AudienceScience** represented another path: it proposed the concept of audience targeting earliest, mainly providing first-party DMP services (e.g., processing finance and sports user labels for The New York Times), while also running its own performance ad network for monetization — it did not sell labels directly; instead it shared the revenue created by labels with the media that provided the data, because "after deducting revenue shares, the profit margin of data processing alone was too small, and running one's own ad network offered larger arbitrage." It shut down in May 2017, which also reflected that standalone data services had rather limited scale and profitability. **TalkingData** was the representative in the Chinese market: it entered through an app analytics tool, accumulated massive independent-device data, and then launched its marketing cloud, MarketingCloud, with features including user ID mapping and management (linking the same user across ID systems such as CRM, offline stores, online browsing, and official accounts), an open third-party label library (over 800 fine-grained dimensions), geofenced target audiences, and marketing process monitoring and management — its business model was closer to a first-party DMP, making it a pioneer of the "data-driven marketing automation" direction.
 
@@ -98,7 +97,7 @@ Conducting data trading piggybacked on ad trading is far more sensible than dire
 3. **Partial trading**. A DSP rarely needs all of a DMP's data; by transmitting data within the trading process, the DSP can freely limit the scope it needs — a DSP serving only Shanghai, once it selects the Shanghai region, will only receive Shanghai data.
 4. **Natural billing**. The ADX happens to stand between buyer and seller, incidentally completing data-usage monitoring and billing — it is already the party counting the money.
 
-### 🧠 Mental Model: Tap Water and the Water Meter
+### Tap Water and the Water Meter
 
 > Data trading is like water supply. DMP-to-DSP direct trading is like every household digging its own well and laying its own pipes — N pipelines, each requiring settlement, costs exploding; trading through the ADX is like a water utility laying one unified pipe network (batch transmission + star mapping), with the meter installed at the ADX (each won impression × CPM), paying by usage. Even better is "partial trading": you can order only Shanghai's water (limit the label scope) without buying the entire reservoir. But tap water and mineral water differ in one fundamental way: **the same data can be resold to many buyers, and everyone is drinking from the same aquifer** — which is exactly the trouble discussed below.
 
@@ -106,7 +105,7 @@ The uniqueness of data as an information commodity lies in two points: it can be
 
 First, **reselling data causes data prices to shift into traffic prices**. Consider an example: a DMP knows a certain user is a golf enthusiast and sells this information to one DSP — that DSP uses it to earn high returns and can naturally afford a high data procurement price. But if the DMP sells it to multiple DSPs, when these DSPs target the same user they will inevitably bid up the traffic cost against each other, diluting the returns gained from this data and indirectly depressing the data's monetization price. The more it is sold, the more each copy's value is diluted by bidding — profit shifts from "data dividend" to "traffic price." Second, under resale **data cannot be sold by auction**. The online advertising market owes its large gains in customer count and monetization precisely to the auction model (12.3), so we naturally hope data can be auctioned too. The direction is **limited-quantity selling**: each piece of information should be offered to only a limited few buyers within a given time window, which is the only way an auction model could develop while protecting data providers' interests. But exactly how many buyers to limit, and how to design the auction mechanism, remain open questions.
 
-> **Analysis:** The design essence of this mechanism is "hitching a ride": embedding the trading of a new commodity (labels) into an already mature market (RTB), reusing its transmission channels, identity mapping, billing, and monitoring facilities, at near-zero marginal cost. Compared with the inquiry flow of 12.3, data trading adds not a single extra round trip. The limitation comes from the same place: data value is unverifiable before delivery (only an A/B test tells whether the label is worth it), so pricing can only be a one-size-fits-all CPM; add the dilution effect of resale, and the market ultimately moved toward the compliant form described in the next section.
+> The design essence of this mechanism is "hitching a ride": embedding the trading of a new commodity (labels) into an already mature market (RTB), reusing its transmission channels, identity mapping, billing, and monitoring facilities, at near-zero marginal cost. Compared with the inquiry flow of 12.3, data trading adds not a single extra round trip. The limitation comes from the same place: data value is unverifiable before delivery (only an A/B test tells whether the label is worth it), so pricing can only be a one-size-fits-all CPM; add the dilution effect of resale, and the market ultimately moved toward the compliant form described in the next section.
 
 > 💡 **Modern Notes (2026):** Trading plaintext audience segments has shrunk dramatically in mature markets, and the mainstream compliant form is the **Data Clean Room**: advertisers import their first-party data and platforms import behavioral data into a controlled environment, where matching, overlap analysis, and effectiveness measurement are done under the premise that **neither side can see the other's raw records** — only aggregated reports are output (often with differential-privacy noise added), never raw audience segments. Google Ads Data Hub, Amazon Marketing Cloud, Meta's advanced analytics tools, and neutral offerings such as LiveRamp all belong to this form. The differential privacy and GDPR/PIPL compliance requirements of 12.10.4 are precisely the technical foundation of the clean room; together with UID2, it forms the new paradigm of data collaboration in the 2020s — **data usable but not visible**.
 
@@ -157,7 +156,7 @@ A few engineering and business judgments worth taking away: the value of data li
 
 ---
 
-## ⚠️ Common Mistakes in 12.10
+## Common mistakes in 12.10
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|----------------|-----|
@@ -172,7 +171,7 @@ A few engineering and business judgments worth taking away: the value of data li
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -184,7 +183,7 @@ A few engineering and business judgments worth taking away: the value of data li
 | Trading data security | Supply side: malicious low-bid DSPs surveilling, mitigated by inquiry optimization; demand side: visitor sets merged and resold, profit shifting to the market — more critical than the supply side | Determines whether advertisers dare to plug first-party data into programmatic trading |
 | GDPR / PIPL | GDPR: sensitive data list, explicit consent, four rights (access / erasure / restriction / portability), penalty cap max(€20M, 4% of global revenue); PIPL effective 2021 | The two great foundations of global data compliance, unavoidable for multi-jurisdiction businesses |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Is the era of the third-party DMP completely over?**
 > Trading of plaintext audience segments has indeed shrunk, but the need to "aggregate data from many sources and process it into commercially usable labels" has not disappeared — it changed form: from independent DMPs to platform-internal data markets (rooted in the platform's own identity system), clean room data collaboration, and audience solutions built on open identities like UID2. The old model died from collapsing identity infrastructure and compliance pressure; what was learned — label taxonomy design, data quality operations, revenue-sharing mechanisms — is all reusable in the new forms.
@@ -195,7 +194,7 @@ A few engineering and business judgments worth taking away: the value of data li
 **Q3: Should an advertiser build its own DMP/CDP or use an external service?**
 > Depends on data scale and team. With large data volumes, an engineering team, and data as core competitiveness (large retail, finance), building your own gives the best control; otherwise use an external first-party DMP/CDP service, but hold two bottom lines: the contract must state data ownership and use restrictions, and the provider must never be allowed to mix your data with other clients' or monetize it a second time. Either way, high-value audience collaboration such as visitor matching should always go through a clean room.
 
-### 🔗 Connections to Other Chapters
+### Connections to Other Chapters
 
 - **12.1** (Panorama and Ecosystem): this chapter's data loop is embedded in the full advertising ecosystem — the supply-side answer to "where do targeting and bidding come from"
 - **12.2** (Billing Models and Core Metrics): the CPM basis of the data surcharge and the eCPM definitions rest entirely on 12.2
@@ -207,10 +206,6 @@ A few engineering and business judgments worth taking away: the value of data li
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 12.10.1 — Ranking Behavioral Data by Value Tier** 🟢 Easy
 
 Classify the following online behaviors into the four tiers "decision / active / semi-active / passive," and identify which one is "the most important active behavior obtainable at scale":
@@ -220,7 +215,7 @@ Classify the following online behaviors into the four tiers "decision / active /
 **Sample Input:** the 9 behaviors above
 **Sample Output:** Decision: {e-commerce order, add to cart, price comparison before ordering}; Active: {ad click, search, search click}; Semi-active: {share, page view}; Passive: {ad view}; largest-volume active behavior: search
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Decision behaviors = conversion + pre-conversion, all occurring on the advertiser's site; active behaviors = clicks and searches under explicit intent; semi-active behaviors = weak-purpose content consumption; passive behaviors = the ad exposure itself.
 
 - The e-commerce order is a conversion; adding to cart and comparing prices before ordering are typical pre-conversions — all three are decision behaviors.
@@ -245,7 +240,7 @@ A DSP buys the "parent-and-baby audience" label from an ADX at a CPM price of ¥
 **Sample Input:** label CPM ¥2.50; won impressions {120000, 90000}; conversions 480
 **Sample Output:** (a) ¥300 (b) ¥0.625/conversion (c) ¥225; partial trading
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Delivery basis = actually won impressions × CPM price.
 
 - (a) $120000 / 1000 = 120$ mille, $120 \times 2.50 = 300$, surcharge ¥300.
@@ -270,7 +265,7 @@ Determine the ownership class (first-/second-/third-party) of the data in each o
 **Sample Input:** descriptions of the three scenarios
 **Sample Output:** 1 → second-party data + route A (the AudienceScience model); 2 → third-party data + route B (the BlueKai model); 3 → first-/second-party data + route C (the TalkingData MarketingCloud model)
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** First determine ownership by "who holds the data and who directly participates in the trading," then choose the route by "data scale × whether standalone processing is worthwhile."
 
 1. The data is generated on the media's own site and held directly by the media — for an ad platform it is second-party data. The NYT does not want to run its own data processing → host it with a first-party DMP (like AudienceScience processing its finance and sports user labels), with the labels flowing back for its own BI and content operations → route A.
@@ -301,7 +296,7 @@ The goal is to publish the dataset satisfying K-anonymity (K = 2). (a) Generaliz
 **Sample Input:** the table above; K = 2
 **Sample Output:** (a) Not satisfied; equivalence classes {[30,40)·Shanghai]={1,2}, [50,60)·Beijing]={3,4}, [30,40)·Beijing]={5}}, the last of size 1 < 2; (b) after generalizing city to "first-tier city," equivalence class sizes {3, 2}, K = 2 ✓; (c) suppress (delete) record 5
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** K-anonymity requires that after generalization every quasi-identifier equivalence class contain at least K records; try generalization levels in turn and find the minimal change satisfying the constraint.
 
 - (a) After age binning: records 1, 2 → ([30,40), Shanghai); records 3, 4 → ([50,60), Beijing); record 5 → ([30,40), Beijing). The first two classes have size 2, but ([30,40), Beijing) has only 1 record — K-anonymity is violated, and record 5's salary (14,000) can still be pinned on him by anyone who knows him.
@@ -323,7 +318,7 @@ You run performance campaigns for an education brand and do retargeting through 
 **Sample Input:** CPC drift +40%, win rate decline, appearance of an unfamiliar competitor label
 **Sample Output:** a table of hypothesis × verification method × defense measures
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 **Approach:** Rule out normal market factors first, then verify data security factors — do not accuse competitors the moment prices rise.
 
 | Hypothesis | Verification method | Conclusion path |

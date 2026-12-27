@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">⏱️ ~50 min read</span>
   <span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Advanced</span>
 </div>
 
 # MTGR: Hybrid Paradigm Modeling
 
-> 📝 **Before You Continue:** You have read [7.2 Generative Ranking](./generative-ranking.md). This chapter picks up its closing soul-searching question — is the efficiency advantage of user-granularity modeling necessarily bound to the fully generative formulation? MTGR answers no with a "hybrid paradigm".
+> You have read [7.2 Generative Ranking](./generative-ranking.md). This chapter picks up its closing soul-searching question — is the efficiency advantage of user-granularity modeling necessarily bound to the fully generative formulation? MTGR answers no with a "hybrid paradigm".
 
 HSTU proved recommendation can follow the Scaling Law, and GenRank revealed that the essence of generative modeling is autoregression rather than the training paradigm. Both evolved toward "purity": unified sequence modeling replaces fragmented feature engineering, and an end-to-end Transformer replaces heterogeneous modules.
 
@@ -67,9 +66,9 @@ User/sequence/real-time tokens encode the history; multiple candidate tokens eac
 
 Meaning of each token: User tokens (static attributes like age, gender, city); Sequence tokens (long-term behavior sequence); RealTime tokens (recent interactions); Candidate tokens (one per candidate, fusing item + cross features).
 
-This organization retains the user-granularity aggregation advantage: for $m$ candidates, the history part (User+Seq+RealTime) is encoded only once, with the $m$ candidate tokens in parallel. Complexity is $O((n+m)^2)$ rather than $O(m\cdot n^2)$ — a significant speedup when $m\ll n$. But MTGR no longer models the full behavior sequence; it computes loss and predicts behavior only at candidate positions — the discriminative objective allows candidate representations to contain arbitrary user-item cross information.
+Encode history once and process $m$ candidates in parallel. Counting one position per candidate and dense attention entries gives $O((n+m)^2)$ work. A baseline that independently recomputes a length-$n$ history for every candidate costs about $O(mn^2)$. A baseline that already shares history offers less room for savings. MTGR predicts actions and computes losses at candidate positions, allowing user–candidate cross features as input.
 
-> 💡 **Key Insight:** MTGR's philosophy is **separating means from ends**. The generative architecture (Transformer + sequence modeling) is a powerful representational means, but it need not serve a generative objective; user-granularity aggregation is an efficient computational organization, but it need not require a fully causal sequence. The hybrid paradigm retains efficiency while restoring the flexibility of discriminative modeling.
+> MTGR's philosophy is **separating means from ends**. The generative architecture (Transformer + sequence modeling) is a powerful representational means, but it need not serve a generative objective; user-granularity aggregation is an efficient computational organization, but it need not require a fully causal sequence. The hybrid paradigm retains efficiency while restoring the flexibility of discriminative modeling.
 
 ---
 
@@ -101,32 +100,26 @@ This asymmetric token organization creates a problem: **different token types li
 
 ## 7.3.3 Architectural Innovation 2: Group Layer Normalization
 
-Standard LayerNorm normalizes along the token's feature dimension: $\text{LayerNorm}(x) = (x-\mu)/\sigma \cdot \gamma + \beta$, assuming all tokens share the same feature distribution with global parameters $\gamma,\beta$.
+Two tokens arrive at a Transformer. The first represents a user and has features $(1,3)$. The second represents a candidate and has features $(10,30)$. With `LayerNorm(2)`, what happens to the first token if we change 30 to 300?
 
-Under MTGR this assumption breaks. Consider a batch's token sequence:
+Its normalised values stay the same. LayerNorm takes the mean and variance **across the two features of each token**. The first token has mean 2 and variance 1. The candidate has mean 20 and variance 100 before the edit. Ignoring the small stabiliser, both originally give $(-1,1)$ before the affine step.
 
-$$[\text{Age}, \text{Gender}, \text{City}, \text{Seq}_1, \ldots, \text{Seq}_{100}, \text{RT}_1, \ldots, \text{RT}_{10}, \text{Cand}_1, \text{Cand}_2, \text{Cand}_3]$$
-
-An Age token's activations may lie in $[-1,1]$ (discrete demographics), while Sequence tokens may span $[-5,5]$ (accumulated over more layers). Global LayerNorm computes mean and variance across all tokens, leaving Age "over-amplified" and Sequence "over-compressed". Worse is **semantic confusion**: dimension 100 may encode "user activity level" in a User token but "candidate popularity" in a Candidate token; global normalization mixes them together and weakens representation.
-
-MTGR proposes **Group Layer Normalization (GLN)**: normalize in groups by token type.
+What do they share? In a single LayerNorm layer, both rows use the same learned scale $\gamma$ and shift $\beta$. MTGR gives different types of tokens their own sets of parameters. In a simplified four-group example, the types are
 
 - Group 1: User tokens
 - Group 2: Sequence tokens
 - Group 3: RealTime tokens
 - Group 4: Candidate tokens
 
-Within each group, mean, variance, and normalization parameters are computed independently:
+Let $g(i)$ be the type of token $i$. One way to write this operation is
 
-$$\text{GLN}(x_i) = \frac{x_i - \mu_{g(i)}}{\sigma_{g(i)}} \cdot \gamma_{g(i)} + \beta_{g(i)}$$
+$$\text{GLN}(x_i) = \frac{x_i-\mu_i}{\sqrt{\sigma_i^2+\epsilon}}\odot \gamma_{g(i)}+\beta_{g(i)}$$
 
-where $g(i)$ is the group of token $i$.
+The subscript on $\mu_i$ refers to a row. The one on $\gamma_{g(i)}$ selects the parameters for its type. For example, scaling $(-1,1)$ by $(2,1)$ gives $(-2,1)$ at zero shift. Another type could keep both scales at 1.
 
-![Group LayerNorm: independent normalization grouped by token type](../images/part7-mtgr-gln.svg)
+![Shared scale and shift on the left, separate parameter sets by token type on the right.](../images/part7-mtgr-gln.svg)
 
-Left: standard global LayerNorm mixes all tokens together, with distributions and semantics interfering; right: GLN normalizes the User/Seq/RT/Cand groups independently, aligning distributions and keeping semantics separate.
-
-The benefits: (1) **distribution alignment** — tokens within a group are semantically close with similar distributions, so independent normalization stabilizes training; (2) **semantic independence** — the same dimension can encode different information in different groups, and parameter independence guarantees semantic independence. GLN merely adds group information to LayerNorm, with negligible computational overhead — yet it acknowledges an important fact: **in a hybrid paradigm, different types of information should stay relatively independent in representation space rather than being forcibly unified**. This principle appears elsewhere in MTGR too (different groups can use embeddings of different dimensions, different layers for processing) — it is the balance point between unified architecture and feature flexibility.
+See [MTGR, section 4.2](https://arxiv.org/html/2505.18654v1#S4.SS2) and the [implementation notes from Meituan](https://tech.meituan.com/2025/05/19/Meituan-Generative-Recommendation.html).
 
 ---
 
@@ -152,35 +145,35 @@ White means visible, gray invisible: the user-feature and history-sequence colum
 
 This mask is not fixed in advance but **generated dynamically** from the actual timestamps of each sample's tokens — hence the name "Dynamic Masking". It prevents information leakage: in training it stops the model from learning spurious causality; at inference it lets all candidates of a request be processed in parallel (RealTime contains only pre-request interactions, and candidates are mutually independent), preserving computational efficiency. Dynamic Masking is the final piece of the hybrid paradigm, letting one Transformer handle both causal sequences (history) and non-causal targets (candidate scoring), striking the balance between flexibility and correctness.
 
-> **Analysis:** MTGR does not chase the fastest training but **compatibility** — using the generative architecture's computation reuse (user-level aggregation, $O((n+m)^2)$) to buy back the discriminative flexibility of cross features. GLN and Dynamic Masking are the two key techniques that let heterogeneous tokens coexist in one Transformer: the former resolves semantic-space conflicts, the latter temporal/independence conflicts.
+> MTGR does not chase the fastest training but **compatibility** — using the generative architecture's computation reuse (user-level aggregation, $O((n+m)^2)$) to buy back the discriminative flexibility of cross features. GLN and Dynamic Masking are the two key techniques that let heterogeneous tokens coexist in one Transformer: the former resolves semantic-space conflicts, the latter temporal/independence conflicts.
 
 ---
 
-## ⚠️ Common Mistakes in 7.3
+## Common mistakes in 7.3
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
 | 1 | Assuming scale can compensate for cross features | "Remove cross features and scale up the model to make it up" | Meituan's experiments: the largest generative model still loses to a mid-size DLRM | Cross features are missing information, not missing capacity |
 | 2 | Treating MTGR as purely generative | "MTGR is just HSTU plus features" | MTGR computes loss only at candidate positions — a discriminative objective | It is a hybrid paradigm: generative architecture + discriminative objective |
 | 3 | Stuffing cross features into the history sequence | "Use ctr as a sequence token" | It breaks causality (the feature has "seen the future") | Cross features belong to candidate tokens, not history |
-| 4 | Using global LayerNorm on mixed tokens | "A unified Transformer just uses standard LN" | Different groups' distributions/semantics conflict and interfere | Use Group LayerNorm for per-group normalization |
+| 4 | Confusing shared parameters with shared statistics | Both rows use the same layer | An edit to one row is predicted to change the other | Check the normalised axis and then the parameter index |
 | 5 | Keeping the causal mask in a hybrid paradigm | "Order the candidates and causal just works" | Leakage between candidates, and RealTime leaks across exposures | Use Dynamic Masking generated dynamically by timestamp |
 
 ---
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
 | The cost of the generative approach | Pure generative forbids candidate cross features; the performance gap cannot be closed | Motivates the hybrid paradigm |
 | Essence of the discriminative approach | $p(a\|u,i)$, where $u$ may depend on $i$ | Cross features are conditional statistics, hard to express generatively |
 | Hybrid paradigm | Generative architecture + discriminative objective; candidates carry cross features | Efficiency and flexibility at once |
-| Group LayerNorm | Per-group normalization for User/Seq/RT/Cand | Resolves semantic conflicts among heterogeneous tokens |
+| Group LayerNorm | Learn a scale and shift for each group | Each type can adjust the same feature differently |
 | Dynamic Masking | Static fully visible / dynamic causal by timestamp / candidates diagonal | Resolves leakage and independence |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: What is the single most essential difference between MTGR and HSTU?**
 > A: HSTU is purely generative (modeling the full joint distribution of the behavior sequence, autoregressive); MTGR is a hybrid paradigm — a generative architecture doing discriminative ranking, computing loss only at candidate positions, with candidate tokens allowed to carry cross features. In one sentence: HSTU generates behavior sequences; MTGR discriminates candidate behaviors.
@@ -189,9 +182,9 @@ This mask is not fixed in advance but **generated dynamically** from the actual 
 > A: Cross features (like "the user's historical preference for this candidate's category") are computed against the current candidate; putting them in the sequence lets history "see the future" candidate and breaks causality. MTGR makes them part of the candidate token, decoupled from history.
 
 **Q3: How much extra compute does GLN cost over standard LayerNorm?**
-> A: Negligible — it only adds a group index to LayerNorm and computes per-group means and variances. The cost is tiny, yet it avoids distribution/semantic interference among heterogeneous tokens and significantly improves training stability.
+> For hidden width $d$, scale and shift take $2d$ parameters. Four separate sets take $8d$. Each token still uses only one set. The effect on speed depends on how tokens are grouped in memory.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - **7.2 (Generative Ranking)** — this chapter directly answers its closing question: the efficiency advantage need not be bound to the fully generative formulation.
 - **7.4 (RankMixer)** — also handles heterogeneous features, but takes the hardware-aware route (Token Mixing + Per-Token FFN); compare it with GLN's approach.
@@ -201,10 +194,6 @@ This mask is not fixed in advance but **generated dynamically** from the actual 
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 7.3.1 — Paradigm Identification** 🟢 Easy
 
 Determine whether each statement is closer to HSTU/GenRank (purely generative) or MTGR (hybrid paradigm):
@@ -212,7 +201,7 @@ Determine whether each statement is closer to HSTU/GenRank (purely generative) o
 - (b) The joint distribution of the full behavior sequence $[\Phi_0,a_0,\ldots]$ is modeled with autoregressive prediction
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Grasp "is the objective discriminative at candidate positions + are cross features present".
 
@@ -229,16 +218,16 @@ Determine whether each statement is closer to HSTU/GenRank (purely generative) o
 
 **Problem 7.3.2 — Complexity Comparison** 🟢 Easy
 
-For $n=1000$ history tokens and $m=200$ candidates, HSTU-style per-candidate independent scoring is roughly $O(m\cdot n^2)$, while MTGR after aggregation is roughly $O((n+m)^2)$. By about how many times do the orders of magnitude differ?
+Take $n=1000$ history tokens and $m=200$ candidates. Compare a naive baseline recomputing history per candidate ($mn^2$) with aggregation ($(n+m)^2$). What is the ratio of estimated work?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Substitute and estimate.
 
-- HSTU-style: $m\cdot n^2 = 200 \times 10^6 = 2\times10^8$.
+- Independent recomputation: $m\cdot n^2 = 200 \times 10^6 = 2\times10^8$.
 - MTGR: $(n+m)^2 = 1200^2 = 1.44\times10^6$.
-- The ratio is $\approx 2\times10^8 / 1.44\times10^6 \approx 139$x.
+- The ratio is $\approx 2\times10^8 / 1.44\times10^6 \approx 139$x. This baseline recomputes history for each candidate. Recompute the comparison with M-FALCON (7.1), a shared cache or batching. The ratio of 139 compares estimated work and gives no measured speedup.
 
 **Key points:**
 - User-granularity aggregation encodes history once, with candidates in parallel.
@@ -250,18 +239,12 @@ For $n=1000$ history tokens and $m=200$ candidates, HSTU-style per-candidate ind
 
 **Problem 7.3.3 — GLN Motivation** 🟡 Medium
 
-Why is standard global LayerNorm problematic for MTGR's token sequence? Give a concrete example of "semantic confusion".
+Two groups use scales $(1,2)$ and $(2,1)$ with zero shifts. Both receive $(-1,1)$ after standardisation. What do they output? Does changing the candidate token affect the user token in this step?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
-**Approach:** Argue from both distribution mismatch and same-dimension-different-semantics.
-
-Global LayerNorm computes mean/variance across all tokens. User tokens (e.g., Age) have a small activation range (e.g., $[-1,1]$), while Sequence tokens accumulated over many layers span a wide range (e.g., $[-5,5]$); the global variance gets pulled up by Sequence → Age is over-amplified and Sequence over-compressed. Worse is semantic confusion: dimension 100 may encode "user activity level" in a User token but "candidate popularity" in a Candidate token; global normalization mixes the two semantics together.
-
-**Key points:**
-- Heterogeneous tokens need per-group normalization (GLN).
-- GLN aligns each group's distribution and keeps semantics independent.
+Multiply coordinate by coordinate. The first output is $(-1,2)$ and the second is $(-2,1)$. The normalisation acts independently on each row. Changing the candidate can influence other rows in a later attention layer if the mask permits it.
 
 </details>
 
@@ -272,11 +255,13 @@ Global LayerNorm computes mean/variance across all tokens. User tokens (e.g., Ag
 Design a Dynamic Masking rule for the following scenario: the user clicks candidate A at 12:00 (clicked), sees candidate B at 12:30 (not clicked), and clicks candidate C at 13:00 (clicked); all three are aggregated into one training sample, and RealTime contains the 13:00 click. When predicting candidate B (exposed at 12:30), should RT (13:00) be visible? Why?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Approach:** Apply Rule 2 (dynamic sequences are causal by timestamp).
 
 It should not be visible. RT's (13:00) timestamp is later than candidate B's exposure time (12:30). Under Rule 2, "RT$_i$ is visible to Cand$_k$ if and only if $t_i <$ Cand$_k$'s exposure time"; since 13:00 > 12:30, it is masked. Otherwise the model peeks at behaviors after B, causing **information leakage** and learning spurious causality.
+
+Apply the same cutoff to the [Part 1 snapshot](../part1-introduction/feature-embedding-basics.md). Filter history, ratings and the catalog before computing features. Masking a future vector cannot undo leakage in a precomputed mean.
 
 **Key points:**
 - Dynamic Masking is generated dynamically from actual timestamps to prevent leakage.
@@ -291,7 +276,7 @@ It should not be visible. RT's (13:00) timestamp is later than candidate B's exp
 A business has strong cross features (e.g., three-way "user × hour × category" statistics) but wants to borrow the user-level aggregation speedup of the generative architecture. Within 150 words, describe how you would design the token organization and mask following MTGR's approach, and name the two architectural innovations you must keep.
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Token organization: history (User/Seq/RT) + multiple candidates (each fusing the three-way cross features) aggregated together. Mask: static sequence fully visible; RealTime causal by timestamp; candidates diagonally masked (Dynamic Masking). Must keep: Group LayerNorm (no conflicts among heterogeneous tokens) + Dynamic Masking (prevents leakage / preserves independence). These correspond exactly to MTGR's two core architectural innovations.
 

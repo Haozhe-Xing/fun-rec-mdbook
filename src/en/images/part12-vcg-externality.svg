@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="448" viewBox="0 0 680 448" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="svga-vcg-ext-title svga-vcg-ext-desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="svga-vcg-ext-title">Calculating the VCG payment for slot one</title>
+  <desc id="svga-vcg-ext-desc">Compare the combined value for B and C with and without A. The difference gives the expected payment per impression. Divide it by A’s click probability to obtain the price per click.</desc>
+  <defs>
+    <marker id="svga-vcg-ext-arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#2563EB"/></marker>
+  </defs>
+  <rect width="680" height="448" fill="#F8FAFC"/>
+  <text x="24" y="39" font-size="18" font-weight="700" fill="#1E293B">VCG measures what other bidders give up</text>
+  <text x="24" y="60" font-size="12" fill="#475569">A, B and C value a click at 4, 3 and 2. Slot click probabilities are 0.40 and 0.20.</text>
+  <rect x="24" y="78" width="632" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="36" y="89" width="3" height="16" rx="1" fill="#2563EB"/>
+  <text x="48" y="102" font-size="13" fill="#1E293B">Calculate the combined value of B and C twice. The difference is A’s payment per impression.</text>
+
+  <rect x="24" y="136" width="294" height="206" rx="12" fill="#DBEAFE" stroke="#BFDBFE"/>
+  <text x="40" y="160" font-size="13" font-weight="600" fill="#1E3A8A">With A · B takes slot 2</text>
+  <rect x="56" y="182" width="226" height="42" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="72" y="208" font-size="13" font-weight="600" fill="#1E3A8A">Slot 1 · CTR 0.40</text>
+  <text x="264" y="208" text-anchor="end" font-size="12" fill="#475569">A gains 1.60</text>
+  <rect x="56" y="238" width="226" height="42" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="72" y="264" font-size="13" font-weight="600" fill="#065F46">Slot 2 · CTR 0.20</text>
+  <text x="264" y="264" text-anchor="end" font-size="12" fill="#065F46">B gains 0.60</text>
+  <text x="56" y="314" font-size="12" fill="#475569">C gets no slot. B + C = 0.60</text>
+
+  <rect x="362" y="136" width="294" height="206" rx="12" fill="#D1FAE5" stroke="#A7F3D0"/>
+  <text x="378" y="160" font-size="13" font-weight="600" fill="#065F46">Without A · B and C move up</text>
+  <rect x="394" y="182" width="226" height="42" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="410" y="208" font-size="13" font-weight="600" fill="#065F46">Slot 1 · CTR 0.40</text>
+  <text x="602" y="208" text-anchor="end" font-size="12" fill="#065F46">B gains 1.20</text>
+  <rect x="394" y="238" width="226" height="42" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="410" y="264" font-size="13" font-weight="600" fill="#5B21B6">Slot 2 · CTR 0.20</text>
+  <text x="602" y="264" text-anchor="end" font-size="12" fill="#5B21B6">C gains 0.40</text>
+  <text x="394" y="314" font-size="12" fill="#475569">B + C = 1.60</text>
+
+  <line x1="318" y1="239" x2="354" y2="239" stroke="#2563EB" stroke-width="1.8" marker-end="url(#svga-vcg-ext-arrow)"/>
+  <text x="336" y="225" text-anchor="middle" font-size="12" fill="#475569">No A</text>
+  <rect x="24" y="366" width="632" height="42" rx="9" fill="#FEF3C7" stroke="#F59E0B"/>
+  <text x="40" y="392" font-size="13" font-weight="600" fill="#92400E">A pays 1.60 − 0.60 = 1.00 per impression, or 1.00 / 0.40 = 2.50 per click.</text>
+  <text x="24" y="432" font-size="12" fill="#64748B">B loses value by moving down one slot. C loses the entire value of the second slot.</text>
+</svg>

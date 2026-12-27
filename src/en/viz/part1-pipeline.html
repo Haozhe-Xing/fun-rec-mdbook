@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>三阶段推荐流水线 · 交互演示</title>
+<title>Three stages of recommendation · Interactive demo</title>
 <style>
   :root{
     --c-bg:#0f172a; --c-panel:#1e293b; --c-primary:#4A6CF7; --c-success:#10b981;
@@ -15,7 +15,7 @@
   header h1{font-size:16px;margin:0;font-weight:700;}
   .controls{display:flex;gap:8px;flex-wrap:wrap;}
 
-  /* ── embed 模式：隐藏独立页面的 header/footer，紧凑布局 ── */
+  /* ── Compact layout for embedding ── */
   body.embed header,
   body.embed footer{ display:none !important; }
   body.embed .stage{
@@ -25,14 +25,14 @@
   }
   body.embed .panel{ min-height:200px; }
 
-  /* 控制栏（embed 时浮在内容区顶部） */
+  /* Embedded controls */
   .inline-controls{
     display:none;
     gap:8px;
     flex-wrap:wrap;
     margin-bottom:10px;
   }
-  body.embed .inline-controls{ display:flex; }
+  body.embed .inline-controls{ display:flex; grid-column:1/-1; align-items:center; }
 
   button{background:var(--c-primary);color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;}
   button.sec{background:#334155;}
@@ -56,36 +56,51 @@
   #code pre{background:#0f172a;border-radius:8px;padding:12px;font-family:"Courier New",monospace;font-size:12.5px;color:#e2e8f0;line-height:1.7;margin:0;white-space:pre-wrap;}
   #code .hl{background:rgba(74,108,247,.25);display:block;border-left:3px solid var(--c-primary);padding-left:8px;}
   footer{padding:8px 20px;font-size:12px;color:var(--c-light);border-top:1px solid #334155;}
+  .stage { grid-auto-rows: auto; min-height: 420px; }
+  .stage > * { min-width: 0; }
+  #state .k { color: #a6c7ff; }
+  #state p:first-of-type { font-weight: 700; }
+  #code pre, .panel { overflow-wrap: anywhere; }
+  .inline-controls { grid-column: 1 / -1; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  @media(max-width: 520px) {
+    .stage, body.embed .stage { padding: 10px; gap: 10px; }
+    .panel { padding: 12px; }
+    header { padding: 12px; }
+    button { font-size: 12px; padding: 7px 9px; }
+    body.embed .panel { min-height: 0; }
+  }
+  button:focus-visible, input:focus-visible{outline:3px solid #fbbf24;outline-offset:2px;}
 </style>
 </head>
 <body>
 <header>
-  <h1>🔻 推荐流水线：从亿级到一份列表</h1>
+  <h1>How 100 million items become ten recommendations</h1>
   <div class="controls">
-    <button id="prev" class="sec">◀ 上一步</button>
-    <button id="next">下一步 ▶</button>
-    <button id="auto" class="sec">⏯ 自动播放</button>
-    <button id="reset" class="sec">↺ 重置</button>
+    <button id="prev" class="sec">◀ Back</button>
+    <button id="next">Next ▶</button>
+    <button id="auto" class="sec">⏯ Play</button>
+    <button id="reset" class="sec">↺ Reset</button>
   </div>
 </header>
 
 <div class="stage">
    <div class="inline-controls" id="inlineCtrl">
-      <button id="prev2" class="sec">◀ 上一步</button>
-      <button id="next2">下一步 ▶</button>
-      <button id="auto2" class="sec">⏯ 自动播放</button>
-      <button id="reset2" class="sec">↺ 重置</button>
+      <button id="prev2" class="sec">◀ Back</button>
+      <button id="next2">Next ▶</button>
+      <button id="auto2" class="sec">⏯ Play</button>
+      <button id="reset2" class="sec">↺ Reset</button>
     </div>
   
  <div class="panel">
-    <h3>候选池可视化</h3>
+    <h3>How the pool shrinks</h3>
     <div class="funnel" id="funnel"></div>
   </div>
-  <div class="panel" id="state">
-    <h3>当前阶段状态</h3>
+  <div class="panel" id="state" aria-live="polite" aria-atomic="true">
+    <h3>Walkthrough</h3>
   </div>
   <div class="panel" id="code">
-    <h3>伪代码</h3>
+    <h3>Pseudocode</h3>
     <pre id="codepre"></pre>
   </div>
 </div>
@@ -93,29 +108,29 @@
 
 <script>
 
-// ── embed 模式检测 ──
+// ── Detect the embedded view ──
 if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
 
 const stages = [
-  { name:"① 全量物品库", count:1e8, color:"cell",
-    desc:"平台拥有上亿物品，但用户只会看到极少数。推荐系统的任务是从这里精准捞出你感兴趣的内容。",
-    code:["# 候选池：全量物品库","items = load_all_items()  # ~1e8 个","# 无法为每个用户逐一打分 —— 成本爆炸"],
+  { name:"① The catalog", count:1e8, color:"cell",
+    desc:"The catalog holds 100 million items. A person sees only ten. Scoring every item with a large model for each request would cost too much.",
+    code:["# Catalog size","items = load_all_items()  # 100M","# Use a cheaper first pass."],
     hl:0 },
-  { name:"② 召回 Recall", count:2e3, color:"on",
-    desc:"快速、低成本地从上亿物品中筛出几千个「可能相关」的候选。模型简单、特征少，奉行「宁可错杀，不可放过」。",
-    code:["candidates = recall(user, items)","# 协同过滤 / 双塔 / 序列召回","# 亿级 → 千级","assert len(candidates) ~ 1e3"],
+  { name:"② Retrieval", count:2e3, color:"on",
+    desc:"A fast search keeps 2,000 plausible candidates. Favor broad coverage here. A good item removed at this stage cannot reach the ranker.",
+    code:["candidates = retrieve(user, items)","# Collaborative filtering or two towers","# 100 million → 2,000","assert len(candidates) == 2000"],
     hl:1 },
-  { name:"③ 排序 Ranking", count:2e2, color:"green",
-    desc:"用最复杂的深度模型，融合用户/物品/场景全特征，对每个候选计算精确预测分数，按分排序后取百级。",
-    code:["scores = [rank(u, i, c) for i in candidates]","ranked = sort_by_score(scores)","# 千级 → 百级","top = ranked[:200]"],
+  { name:"③ Ranking", count:2e2, color:"green",
+    desc:"A richer model scores each candidate using user, item and context features. Keep the 200 highest-scoring items for the next stage.",
+    code:["scores = [rank(u, i, c) for i in candidates]","ranked = sort_by_score(candidates, scores)","# 2,000 → 200","top = ranked[:200]"],
     hl:1 },
-  { name:"④ 重排 Re-ranking", count:10, color:"warn",
-    desc:"对高分列表做最终优化：插入多样性、新颖性、业务规则（广告/运营），避免同质化审美疲劳。",
-    code:["final = rerank(top, user)","# MMR / DPP / 个性化重排","# 兼顾相关性 + 体验","display(final[:10])"],
+  { name:"④ Reranking", count:10, color:"warn",
+    desc:"Choose ten items as a group. Penalize near duplicates and account for freshness, diversity and any placement rules.",
+    code:["final = rerank(top, user)","# MMR, DPP or a learned reranker","# Balance relevance and variety.","display(final[:10])"],
     hl:1 },
-  { name:"✅ 最终推荐列表", count:10, color:"warn",
-    desc:"一份平衡了相关性、多样性与业务目标的个性化列表，毫秒级送达用户。三阶段漏斗完成。",
-    code:["# 完整流水线","final = rerank(rank(recall(u, items)), u)","# 亿级 → 10 条，效率与效果兼得"],
+  { name:"✓ The final list", count:10, color:"warn",
+    desc:"The ten results are ready. The largest model only scored the short list, and the last stage considered how well the results fit together.",
+    code:["# Three stages","final = rerank(rank(retrieve(u, items)), u)","# 100 million → 10 results"],
     hl:0 }
 ];
 
@@ -151,7 +166,7 @@ function render(){
     }
     const lab=document.createElement("div");
     lab.className="tier-label";
-    const cnt = s.count>=1e8 ? "≈1亿" : s.count>=1e3 ? (s.count/1e3)+"k" : s.count;
+    const cnt = s.count>=1e8 ? "100M" : s.count>=1e3 ? (s.count/1e3)+"k" : s.count;
     lab.innerHTML = s.name + " · <span class='count'>"+cnt+"</span>";
     if(i===cur) lab.style.color = "#fff";
     wrap.appendChild(row); wrap.appendChild(lab);
@@ -160,10 +175,10 @@ function render(){
 
   // state
   const s = stages[cur];
-  stateEl.innerHTML = "<h3>当前阶段状态</h3><p><span class='k'>阶段：</span>"+s.name+"</p><p>"+s.desc+"</p>";
+  stateEl.innerHTML = "<h3>Walkthrough</h3><p>"+s.name+"</p><p>"+s.desc+"</p>";
   // code with highlight
   codePre.innerHTML = s.code.map((l,i)=> i===s.hl ? "<span class='hl'>"+escapeHtml(l)+"</span>" : escapeHtml(l)).join("\n");
-  foot.textContent = "步骤 "+(cur+1)+" / "+stages.length+" — "+s.name;
+  foot.textContent = "Step "+(cur+1)+" / "+stages.length+" — "+s.name;
   parent.postMessage({type:"viz-step", step:cur, id:getParam("vizId")}, "*");
 }
 
@@ -171,22 +186,35 @@ function escapeHtml(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").repla
 function getParam(k){const p=new URLSearchParams(location.search);return p.get(k);}
 function next(){ if(cur<stages.length-1){cur++;render();} else stopAuto(); }
 function prev(){ if(cur>0){cur--;render();} }
-function reset(){ cur=0; render(); }
-function startAuto(){ if(timer) return; timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },1800); }
-function stopAuto(){ if(timer){clearInterval(timer);timer=null;} }
+function reset(){ stopAuto(); cur=0; render(); }
+function setPlayLabel(active){
+  for(const id of ["auto","auto2"]){
+    const button = document.getElementById(id);
+    if(button) button.textContent = active ? "⏸ Pause" : "⏯ Play";
+  }
+}
+function startAuto(){ if(timer) return; setPlayLabel(true); timer=setInterval(()=>{ if(cur>=stages.length-1){stopAuto();return;} next(); },1800); }
+function stopAuto(){ if(timer){clearInterval(timer);timer=null;} setPlayLabel(false); }
 
-document.getElementById("next").onclick=next;
-document.getElementById("prev").onclick=prev;
+document.getElementById("next").onclick=()=>{ stopAuto(); next(); };
+document.getElementById("prev").onclick=()=>{ stopAuto(); prev(); };
 document.getElementById("reset").onclick=reset;
 document.getElementById("auto").onclick=()=>{ timer?stopAuto():startAuto(); };
 
-// embed 内联按钮复用同一组函数
-document.getElementById("next2")?.addEventListener("click",next);
-document.getElementById("prev2")?.addEventListener("click",prev);
+// The embedded controls use the same handlers.
+document.getElementById("next2")?.addEventListener("click",()=>{ stopAuto(); next(); });
+document.getElementById("prev2")?.addEventListener("click",()=>{ stopAuto(); prev(); });
 document.getElementById("reset2")?.addEventListener("click",reset);
 document.getElementById("auto2")?.addEventListener("click",()=>{ timer?stopAuto():startAuto(); });
 
-document.addEventListener("keydown",e=>{ if(e.key==="ArrowRight")next(); if(e.key==="ArrowLeft")prev(); });
+document.addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target instanceof Element && (e.target.isContentEditable || e.target.closest("input, textarea, select"))) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  e.preventDefault();
+  stopAuto();
+  if (e.key === "ArrowRight") next(); else prev();
+});
 render();
 </script>
 </body>

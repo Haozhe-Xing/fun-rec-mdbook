@@ -1,12 +1,11 @@
 <div class="badge-row">
-  <span style="background: #f0f4ff; color: #4A6CF7; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; border: 1px solid rgba(74,108,247,0.2);">📖</span>
   <span style="background: #f0fdf4; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(22,163,74,0.2);">⏱️ ~24 min read</span>
   <span style="background: #fef9ec; color: #d97706; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; border: 1px solid rgba(100,100,100,0.15);">🎯 Intermediate</span>
 </div>
 
 # Deployment and Operations
 
-> 📝 **Before You Continue:** Read [11.5](./frontend.md) and [11.4](./online-pipeline.md) first. This section orchestrates them into containers, producing a system you can start with one command, monitor, and debug.
+> Read [11.5](./frontend.md) and [11.4](./online-pipeline.md) first. This section orchestrates them into containers, producing a system you can start with one command, monitor, and debug.
 
 The offline, online, and frontend stages are now developed and run locally. But how do you reproduce everything quickly on another machine? This section uses **Docker Compose** for containerized deployment.
 
@@ -36,7 +35,7 @@ Manual deployment means installing PG/Redis/ES on every machine, configuring net
 
 ## 11.6.1 Docker Compose Configuration in Detail
 
-`docker-compose.yaml` defines six services (including the backend build). Let's walk through them one by one.
+The five service fragments follow. The backend’s `build` field describes how to build its image. It does not add a sixth service.
 
 **Database: PostgreSQL**:
 
@@ -121,7 +120,7 @@ The `healthcheck` runs `redis-cli ping` periodically; 5 consecutive timeouts (3s
       - MODEL_DEPLOY_DIR=/app/tmp/web_project/deployed_models
     volumes:
       - ./backend:/app
-      - ../tmp:/app/tmp
+      - ${FUNREC_PROCESSED_DATA_PATH}:/app/tmp
       - ${FUNREC_RAW_DATA_PATH}:/data
     depends_on:
       - postgres
@@ -132,7 +131,7 @@ The `healthcheck` runs `redis-cli ping` periodically; 5 consecutive timeouts (3s
       - funrec-network
 ```
 
-Note that the database/Redis addresses use **service names** (like `postgres`, `redis`) rather than `localhost` — containers resolve each other via Docker DNS. The backend Dockerfile builds in layers (dependencies first, then code), so code changes don't reinstall dependencies:
+Containers reach one another by service name. Copy the project before installing it so that package discovery and metadata loading can read the source and README.
 
 ```dockerfile
 FROM python:3.11-slim
@@ -140,9 +139,9 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y gcc postgresql-client curl \
     && rm -rf /var/lib/apt/lists/*
 RUN pip install uv
-COPY pyproject.toml ./
-RUN uv pip install --system -e .                  # ← KEY LINE: dependency layer first, exploits cache
 COPY . .
+RUN uv pip install --system -e .
+
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
@@ -172,10 +171,11 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
-RUN npm run build                                # ← KEY LINE: produce the dist static assets
+RUN npm run build
 # Production stage
 FROM nginx:alpine
-COPY --from=build /app/dist /usr/share/nginx/html   # ← KEY LINE: copy only the build output — smaller image
+# Copy the compiled assets from the build stage.
+COPY --from=build /app/dist/ /usr/share/nginx/html/
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
@@ -226,7 +226,7 @@ cp .env.example .env
 # FUNREC_PROCESSED_DATA_PATH=/path/to/funrec-processed
 ```
 
-`FUNREC_PROCESSED_DATA_PATH` holds feature engineering and training intermediates, and must be writable.
+Mount the writable host directory `FUNREC_PROCESSED_DATA_PATH` at `/app/tmp`. The lab places `web_project/deployed_models/active.json` below that directory. Check the paths used by your checkout before running the full project.
 
 **Start the infrastructure**:
 
@@ -305,16 +305,16 @@ docker exec -it funrec-redis redis-cli llen user:6041:history
 - **Model loading fails** → `ls ${FUNREC_PROCESSED_DATA_PATH}/web_project/deployed_models/`; if empty, rerun the offline pipeline.
 - **Search returns nothing** → `curl http://localhost:9200/_cat/indices`; if there's no `movies` index, rerun the indexing command.
 
-> **Analysis:** The hard part of deployment isn't "writing the config" — it's getting five services healthy in dependency order and being able to pinpoint failures fast. Health checks, named volumes, service-name DNS, logs, and `redis-cli` probes together form an observable, recoverable delivery baseline.
+> The hard part of deployment isn't "writing the config" — it's getting five services healthy in dependency order and being able to pinpoint failures fast. Health checks, named volumes, service-name DNS, logs, and `redis-cli` probes together form an observable, recoverable delivery baseline.
 
 ---
 
-## ⚠️ Common Mistakes in 11.6
+## Common mistakes in 11.6
 
 | # | Mistake | Example | Why It's Wrong | Fix |
 |---|---------|---------|---------------|-----|
 | 1 | Using localhost between containers | backend connects to localhost:5432 | In-container localhost is the container itself, not PG | Use the service name postgres |
-| 2 | No persistent volume mounted | Data lost when the container is removed | Only named volumes persist | Mount volumes like postgres_data |
+| 2 | No persistent storage | Removing a container loses data | Files live only in the container | Mount a named volume or host directory |
 | 3 | ES memory uncapped | Default heap eats the dev machine | Jank/OOM | Cap at 512m via ES_JAVA_OPTS |
 | 4 | Skipping the offline pipeline | Recommendations come up empty | No models/features | Run make run-offline-pipeline first |
 | 5 | Frontend not built | Copying source without npm run build | Nginx has no dist | Multi-stage build produces dist |
@@ -323,7 +323,7 @@ docker exec -it funrec-redis redis-cli llen user:6041:history
 
 ## Chapter Summary
 
-### 📌 Key Takeaways
+### Quick reference
 
 | Concept | Key Points | Why It Matters |
 |---------|-----------|----------------|
@@ -334,18 +334,18 @@ docker exec -it funrec-redis redis-cli llen user:6041:history
 | Startup flow | Infra→offline→ingest→index→browse | Order matters |
 | Health & debugging | healthcheck + logs + cli | Observable and recoverable |
 
-### ❓ FAQ
+### Common questions
 
 **Q1: Why does the backend use service names instead of the host IP?**
 > A: Within a Docker network, Compose's built-in DNS resolves service names to container IPs. `localhost` inside a container points to the container itself, not PG, so it can never connect. Service names are the correct way for containers to talk to each other.
 
 **Q2: How do model files get from the offline container to the online one?**
-> A: Through a shared directory (volume mount): the offline `deploy_local` writes `deployed_models/`, and the online `RecallResourceManager` reads from the same mounted path, with `active.json` pointing at the version. It's fundamentally "file transfer," not "network calls."
+> The publisher writes a bundle to the shared directory and updates `active.json`. Each serving process loads and verifies the new release before switching. On failure the current snapshot remains available.
 
 **Q3: What does the frontend's multi-stage build save?**
 > A: The final image contains only `dist/` + Nginx — no Node.js, `node_modules`, or other dev dependencies. Both the image size and the attack surface shrink, making production safer and faster.
 
-### 🔗 Connections to Later Chapters
+### Connections to Later Chapters
 
 - The `make run-offline-pipeline` command from **11.3** is the entry point for this section's offline step.
 - The **11.4** online service loads the models deployed here via the `MODEL_DEPLOY_DIR` volume.
@@ -356,16 +356,12 @@ docker exec -it funrec-redis redis-cli llen user:6041:history
 
 ## Practice Problems
 
-Work through all problems in order — they get progressively harder. Each has a complete solution you can reveal after trying it yourself.
-
----
-
 **Problem 11.6.1 — Container Communication** 🟢 Easy
 
 What happens if the backend's `DATABASE_URL` is `postgresql://funrec:funrec123@localhost:5432/funrec_db`? What's the correct form?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Answer:** Inside the container, `localhost` points at the backend itself — PostgreSQL is unreachable and startup fails with connection refused. Use the service name instead: `@postgres:5432` (Compose DNS resolves to the PG container).
 
@@ -382,7 +378,7 @@ What happens if the backend's `DATABASE_URL` is `postgresql://funrec:funrec123@l
 Without the `postgres_data` named volume, what happens to the data after `docker compose down`? And with the volume mounted?
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Answer:** No volume: the container filesystem is destroyed along with it — users/movies/ratings are all gone, and you'd need to rerun `ingest-data-to-database`. With a named volume: data lives in a host-side volume and survives container removal and recreation.
 
@@ -399,7 +395,7 @@ Without the `postgres_data` named volume, what happens to the data after `docker
 If you skip `make run-offline-pipeline` and go straight to the frontend's home page recommendations, what happens? Give the root cause and the minimal fix.
 
 <details>
-<summary>💡 Solution (click to reveal)</summary>
+<summary>Show solution</summary>
 
 **Answer:** The backend's `/health` may report healthy (the service is up), but the recommendation API can't load models/item embeddings → `RecallResourceManager` resources are missing, and retrieval fails or returns empty. Root cause: the online stage depends on the models and features the offline stage produces. Fix: `cd backend && uv sync && make run-offline-pipeline`, then `make ingest-data-to-database` and `make index-movies-to-elasticsearch`.
 
@@ -416,7 +412,7 @@ If you skip `make run-offline-pipeline` and go straight to the frontend's home p
 In production, you want the backend to proactively warm Redis with popular movie embeddings and high-frequency user profiles at startup, cutting latency for the first cold requests. Based on this chapter's components, identify which layer this change touches and what to watch out for (within 150 words).
 
 <details>
-<summary>💡 Hint</summary>
+<summary>Hint</summary>
 
 Modify the online service's startup hook (e.g., after `RecallResourceManager._ensure_resources_loaded`): batch-read high-frequency user profiles/history from PG into Redis; popular movie embeddings are already in item_embeddings.npy and load directly. Watch out for: run warm-up only after the PG/Redis dependencies are healthy (depends_on + retries); warm only hot keys to keep Redis from bloating; use a background task so startup isn't blocked.
 

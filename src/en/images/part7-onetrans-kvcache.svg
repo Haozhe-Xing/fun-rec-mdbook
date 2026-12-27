@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" font-family="Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" font-family="Arial, sans-serif" lang="en" role="img" aria-labelledby="title">
+  <title id="title">How OneTrans reuses keys and values within and across requests</title>
   <defs>
     <marker id="arr17" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
       <path d="M0,0 L8,3 L0,6 Z" fill="#64748b"/>
@@ -6,34 +7,35 @@
     <filter id="sh17"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.12"/></filter>
   </defs>
   <rect width="800" height="400" fill="#f8f9fc"/>
-  <text x="400" y="34" font-size="18" font-weight="700" fill="#1e293b" text-anchor="middle">Cross-Request KV Caching</text>
+  <text x="400" y="34" font-size="18" font-weight="700" fill="#1e293b" text-anchor="middle">How OneTrans reuses keys and values within and across requests</text>
 
   <!-- Stage I -->
   <rect x="40" y="60" width="360" height="120" rx="12" fill="#ffffff" stroke="#e8ecff" filter="url(#sh17)"/>
-  <text x="220" y="84" font-size="13" font-weight="700" fill="#4A6CF7" text-anchor="middle">Stage I · S-side（每请求一次）</text>
+  <text x="220" y="84" font-size="13" font-weight="700" fill="#284fae" text-anchor="middle">1 · Once per request</text>
   <rect x="60" y="98" width="320" height="36" rx="8" fill="#f0f4ff" stroke="#4A6CF7"/>
-  <text x="220" y="121" font-size="11.5" fill="#1e293b" text-anchor="middle">处理所有 S-tokens → 缓存 K/V</text>
-  <text x="220" y="160" font-size="11" fill="#64748b" text-anchor="middle">与候选数 C 无关，复杂度 O(L_S)</text>
+  <text x="220" y="121" font-size="12" fill="#1e293b" text-anchor="middle">Cache K/V for history tokens</text>
+  <text x="220" y="160" font-size="12" fill="#435771" text-anchor="middle">Compute history projections once for the whole pool.</text>
 
   <!-- Stage II -->
   <rect x="40" y="200" width="360" height="140" rx="12" fill="#ffffff" stroke="#e8ecff" filter="url(#sh17)"/>
-  <text x="220" y="224" font-size="13" font-weight="700" fill="#ef4444" text-anchor="middle">Stage II · NS-side（每候选）</text>
-  <g font-size="11" text-anchor="middle">
-    <rect x="60" y="238" width="100" height="30" rx="6" fill="#fef2f2" stroke="#ef4444"/><text x="110" y="257">Cand₁ NS</text>
-    <rect x="170" y="238" width="100" height="30" rx="6" fill="#fef2f2" stroke="#ef4444"/><text x="220" y="257">Cand₂ NS</text>
-    <rect x="280" y="238" width="100" height="30" rx="6" fill="#fef2f2" stroke="#ef4444"/><text x="330" y="257">Cand₃ NS</text>
+  <text x="220" y="224" font-size="13" font-weight="700" fill="#af3528" text-anchor="middle">2 · For each candidate</text>
+  <g font-size="12" text-anchor="middle">
+    <rect x="60" y="238" width="100" height="30" rx="6" fill="#fef2f2" stroke="#ef4444"/><text x="110" y="257">Item 1 · NS</text>
+    <rect x="170" y="238" width="100" height="30" rx="6" fill="#fef2f2" stroke="#ef4444"/><text x="220" y="257">Item 2 · NS</text>
+    <rect x="280" y="238" width="100" height="30" rx="6" fill="#fef2f2" stroke="#ef4444"/><text x="330" y="257">Item 3 · NS</text>
   </g>
-  <text x="220" y="290" font-size="11" fill="#1e293b" text-anchor="middle">用缓存的 S-side K/V 做 Cross-Attention</text>
-  <text x="220" y="318" font-size="11" fill="#64748b" text-anchor="middle">只重算 NS 的 QKV：O(L_S + C·L_NS) ≈ O(1)</text>
+  <text x="220" y="290" font-size="12" fill="#1e293b" text-anchor="middle">Attend to the cached history</text>
+  <text x="220" y="318" font-size="12" fill="#435771" text-anchor="middle">Project only the new NS tokens</text>
 
   <!-- arrow down to next request -->
-  <line x1="220" y1="340" x2="220" y2="360" stroke="#64748b" marker-end="url(#arr17)"/>
-  <rect x="430" y="200" width="330" height="140" rx="12" fill="#ffffff" stroke="#e8ecff" filter="url(#sh17)"/>
-  <text x="595" y="224" font-size="13" font-weight="700" fill="#10b981" text-anchor="middle">跨请求复用</text>
-  <text x="595" y="255" font-size="11.5" fill="#1e293b" text-anchor="middle">首次请求：算完整序列 KV 并缓存</text>
-  <text x="595" y="282" font-size="11.5" fill="#1e293b" text-anchor="middle">后续请求：仅算新增 ΔL 个事件 KV</text>
-  <text x="595" y="312" font-size="11" fill="#64748b" text-anchor="middle">序列计算从 O(L_S) 降到 O(ΔL_S)</text>
-  <text x="595" y="335" font-size="10.5" fill="#64748b" text-anchor="middle">append-only 序列，刷新场景收益大</text>
+  <line x1="220" y1="180" x2="220" y2="198" stroke="#64748b" marker-end="url(#arr17)"/>
+  <rect x="430" y="60" width="330" height="280" rx="12" fill="#ffffff" stroke="#e8ecff" filter="url(#sh17)"/>
+  <text x="595" y="84" font-size="13" font-weight="700" fill="#116852" text-anchor="middle">Across requests</text>
+  <text x="595" y="117" font-size="12" fill="#1e293b" text-anchor="middle">Example · cache four history tokens.</text>
+  <text x="595" y="152" font-size="12" fill="#1e293b" text-anchor="middle">One new event extends the history.</text>
+  <g text-anchor="middle" font-size="14" font-weight="600"><rect x="464" y="183" width="46" height="50" rx="7" fill="#ddf5ef"/><text x="487" y="213" fill="#155c50">A</text><rect x="518" y="183" width="46" height="50" rx="7" fill="#ddf5ef"/><text x="541" y="213" fill="#155c50">B</text><rect x="572" y="183" width="46" height="50" rx="7" fill="#ddf5ef"/><text x="595" y="213" fill="#155c50">C</text><rect x="626" y="183" width="46" height="50" rx="7" fill="#ddf5ef"/><text x="649" y="213" fill="#155c50">D</text><rect x="680" y="183" width="46" height="50" rx="7" fill="#ffecd9"/><text x="703" y="213" fill="#994314">E</text></g>
+  <text x="595" y="272" font-size="12" fill="#435771" text-anchor="middle">Project only the new token E.</text>
+  <text x="595" y="309" font-size="12" fill="#435771" text-anchor="middle">Reuse K/V for A, B, C and D.</text>
 
-  <text x="400" y="385" font-size="12" fill="#64748b" text-anchor="middle">统一 Transformer 计算图是前提：分离架构两模块输入/参数不同，中间表示无法跨候选复用</text>
+  <text x="400" y="385" font-size="12" fill="#435771" text-anchor="middle">Reuse a cached prefix only while its tokens, positions and model weights still match.</text>
 </svg>

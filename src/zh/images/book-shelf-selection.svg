@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 342" width="640" height="342" role="img" aria-labelledby="title desc">
+<title id="title">哪本书在哪一步落选？</title>
+<desc id="desc">先找出四本候选，按分数排，最后从前三名里保留两个不同的主题。</desc>
+<rect x="1" y="1" width="638" height="340" rx="18" fill="#fbfcff" stroke="#d3dfed" stroke-width="2"/>
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" fill="#142945" stroke-linecap="round" stroke-linejoin="round">
+<text x="29" y="68" text-anchor="start" font-weight="700" font-size="21" fill="#142945">召回</text>
+<rect x="165" y="29" width="97" height="59" rx="11" fill="#d7f5eb" stroke="none" stroke-width="1.5"/>
+<rect x="174" y="39" width="31" height="39" rx="4" fill="#057568" stroke="none" stroke-width="1.5"/>
+<path d="M179 40v37" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="192" y="65" text-anchor="middle" font-weight="600" font-size="17" fill="#fff">C</text>
+<text x="232" y="66" text-anchor="middle" font-weight="600" font-size="16" fill="#057568">图</text>
+<rect x="277" y="29" width="97" height="59" rx="11" fill="#e6edff" stroke="none" stroke-width="1.5"/>
+<rect x="286" y="39" width="31" height="39" rx="4" fill="#2753c4" stroke="none" stroke-width="1.5"/>
+<path d="M291 40v37" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="304" y="65" text-anchor="middle" font-weight="600" font-size="17" fill="#fff">A</text>
+<text x="344" y="66" text-anchor="middle" font-weight="600" font-size="16" fill="#2753c4">树</text>
+<rect x="389" y="29" width="97" height="59" rx="11" fill="#ffebd8" stroke="none" stroke-width="1.5"/>
+<rect x="398" y="39" width="31" height="39" rx="4" fill="#a74619" stroke="none" stroke-width="1.5"/>
+<path d="M403 40v37" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="416" y="65" text-anchor="middle" font-weight="600" font-size="17" fill="#fff">D</text>
+<text x="456" y="66" text-anchor="middle" font-weight="600" font-size="16" fill="#a74619">栈</text>
+<rect x="501" y="29" width="97" height="59" rx="11" fill="#e6edff" stroke="none" stroke-width="1.5"/>
+<rect x="510" y="39" width="31" height="39" rx="4" fill="#2753c4" stroke="none" stroke-width="1.5"/>
+<path d="M515 40v37" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="528" y="65" text-anchor="middle" font-weight="600" font-size="17" fill="#fff">B</text>
+<text x="568" y="66" text-anchor="middle" font-weight="600" font-size="16" fill="#2753c4">树</text>
+<path d="M74 82v27m-7 -8l7 8l7 -8" stroke="#546883" stroke-width="2.6" fill="none" stroke-dasharray="none"/>
+<text x="29" y="157" text-anchor="start" font-weight="700" font-size="21" fill="#142945">排序</text>
+<rect x="165" y="118" width="97" height="59" rx="11" fill="#e6edff" stroke="none" stroke-width="1.5"/>
+<rect x="174" y="128" width="31" height="39" rx="4" fill="#2753c4" stroke="none" stroke-width="1.5"/>
+<path d="M179 129v37" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="192" y="154" text-anchor="middle" font-weight="600" font-size="17" fill="#fff">A</text>
+<text x="232" y="155" text-anchor="middle" font-weight="600" font-size="21" fill="#2753c4">92</text>
+<rect x="277" y="118" width="97" height="59" rx="11" fill="#e6edff" stroke="none" stroke-width="1.5"/>
+<rect x="286" y="128" width="31" height="39" rx="4" fill="#2753c4" stroke="none" stroke-width="1.5"/>
+<path d="M291 129v37" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="304" y="154" text-anchor="middle" font-weight="600" font-size="17" fill="#fff">B</text>
+<text x="344" y="155" text-anchor="middle" font-weight="600" font-size="21" fill="#2753c4">90</text>
+<rect x="389" y="118" width="97" height="59" rx="11" fill="#d7f5eb" stroke="none" stroke-width="1.5"/>
+<rect x="398" y="128" width="31" height="39" rx="4" fill="#057568" stroke="none" stroke-width="1.5"/>
+<path d="M403 129v37" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="416" y="154" text-anchor="middle" font-weight="600" font-size="17" fill="#fff">C</text>
+<text x="456" y="155" text-anchor="middle" font-weight="600" font-size="21" fill="#057568">84</text>
+<rect x="501" y="118" width="97" height="59" rx="11" fill="#ffebd8" stroke="none" stroke-width="1.5"/>
+<rect x="510" y="128" width="31" height="39" rx="4" fill="#a74619" stroke="none" stroke-width="1.5"/>
+<path d="M515 129v37" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="528" y="154" text-anchor="middle" font-weight="600" font-size="17" fill="#fff">D</text>
+<text x="568" y="155" text-anchor="middle" font-weight="600" font-size="21" fill="#a74619">73</text>
+<path d="M74 171v27m-7 -8l7 8l7 -8" stroke="#546883" stroke-width="2.6" fill="none" stroke-dasharray="none"/>
+<text x="29" y="246" text-anchor="start" font-weight="700" font-size="21" fill="#142945">重排</text>
+<rect x="165" y="207" width="97" height="59" rx="11" fill="#e6edff" stroke="none" stroke-width="1.5"/>
+<rect x="174" y="217" width="31" height="39" rx="4" fill="#2753c4" stroke="none" stroke-width="1.5"/>
+<path d="M179 218v37" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="192" y="243" text-anchor="middle" font-weight="600" font-size="17" fill="#fff">A</text>
+<text x="232" y="244" text-anchor="middle" font-weight="600" font-size="21" fill="#2753c4">92</text>
+<rect x="277" y="207" width="97" height="59" rx="11" fill="#d7f5eb" stroke="none" stroke-width="1.5"/>
+<rect x="286" y="217" width="31" height="39" rx="4" fill="#057568" stroke="none" stroke-width="1.5"/>
+<path d="M291 218v37" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="none"/>
+<text x="304" y="243" text-anchor="middle" font-weight="600" font-size="17" fill="#fff">C</text>
+<text x="344" y="244" text-anchor="middle" font-weight="600" font-size="21" fill="#057568">84</text>
+<path d="M31 284H607" stroke="#c9d6e7" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="320" y="317" text-anchor="middle" font-weight="600" font-size="20" fill="#546883">两个位置，要覆盖两个主题。</text>
+</g>
+</svg>

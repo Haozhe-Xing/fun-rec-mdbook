@@ -33,7 +33,7 @@
     <text x="360" y="205" text-anchor="middle" font-family="Arial, PingFang SC, sans-serif" font-size="12" fill="#1e293b">Bucketize: clip / bins</text>
     <rect x="272" y="232" width="176" height="38" rx="8" fill="#dcfce7"/>
     <text x="360" y="257" text-anchor="middle" font-family="Arial, PingFang SC, sans-serif" font-size="12" fill="#1e293b">Dense: norm / fallback</text>
-    <text x="360" y="292" text-anchor="middle" font-family="Arial, PingFang SC, sans-serif" font-size="11" fill="#64748b">Outputs slotId / featureSign / value</text>
+    <text x="360" y="292" text-anchor="middle" font-family="Arial, PingFang SC, sans-serif" font-size="11" fill="#64748b">Outputs slot_id / feature_sign / value</text>
   </g>
 
   <line x1="470" y1="190" x2="515" y2="190" stroke="#4A6CF7" stroke-width="2" marker-end="url(#arrow)"/>
@@ -42,7 +42,7 @@
     <rect x="520" y="75" width="250" height="230" rx="12" fill="#ffffff" stroke="#10b981" stroke-width="2"/>
     <text x="645" y="106" text-anchor="middle" font-family="Arial, PingFang SC, sans-serif" font-size="16" font-weight="700" fill="#047857">③ Model Serving</text>
     <rect x="545" y="128" width="200" height="38" rx="8" fill="#dcfce7"/>
-    <text x="645" y="153" text-anchor="middle" font-family="Arial, PingFang SC, sans-serif" font-size="12" fill="#1e293b">Emb. lookup by featureSign</text>
+    <text x="645" y="153" text-anchor="middle" font-family="Arial, PingFang SC, sans-serif" font-size="12" fill="#1e293b">Emb. lookup by feature_sign</text>
     <rect x="545" y="180" width="200" height="38" rx="8" fill="#e8ecff"/>
     <text x="645" y="205" text-anchor="middle" font-family="Arial, PingFang SC, sans-serif" font-size="13" fill="#1e293b">Scale by value / concat</text>
     <rect x="545" y="232" width="200" height="38" rx="8" fill="#fef3c7"/>
@@ -51,5 +51,5 @@
   </g>
 
   <rect x="95" y="344" width="610" height="48" rx="10" fill="#1e293b"/>
-  <text x="400" y="374" text-anchor="middle" font-family="Arial, PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#ffffff">featureSign is the lookup key; the Embedding is the vector the model uses</text>
+  <text x="400" y="374" text-anchor="middle" font-family="Arial, PingFang SC, sans-serif" font-size="15" font-weight="700" fill="#ffffff">feature_sign is the lookup key; the Embedding is the vector the model uses</text>
 </svg>

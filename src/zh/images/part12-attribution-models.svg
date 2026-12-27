@@ -38,8 +38,8 @@
   <!-- 模型0 最后点击 -->
   <g>
     <rect x="20" y="168" width="144" height="252" rx="8" fill="#f8f9fc" stroke="#e8ecff" stroke-width="1"/>
-    <text x="92" y="190" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">最后点击</text>
-    <text x="92" y="206" text-anchor="middle" font-size="10" fill="#64748b">Last-click</text>
+    <text x="92" y="181" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">最后点击</text>
+    <text x="92" y="193" text-anchor="middle" font-size="10" fill="#64748b">Last-click</text>
     <!-- A 0% -->
     <rect x="44"  y="397" width="24" height="3" rx="1.5" fill="#cbd5e1"/>
     <text x="56"  y="391" text-anchor="middle" font-size="10" fill="#64748b">0%</text>
@@ -54,11 +54,11 @@
     <text x="128" y="418" text-anchor="middle" font-size="11" fill="#64748b">C</text>
   </g>
 
-  <!-- 模型1 首次点击 -->
+  <!-- 模型1 首次触点 -->
   <g>
     <rect x="174" y="168" width="144" height="252" rx="8" fill="#f8f9fc" stroke="#e8ecff" stroke-width="1"/>
-    <text x="246" y="190" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">首次点击</text>
-    <text x="246" y="206" text-anchor="middle" font-size="10" fill="#64748b">First-click</text>
+    <text x="246" y="181" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">首次触点</text>
+    <text x="246" y="193" text-anchor="middle" font-size="10" fill="#64748b">First-touch</text>
     <rect x="198" y="215" width="24" height="185" rx="4" fill="#4A6CF7"/>
     <text x="210" y="209" text-anchor="middle" font-size="10" font-weight="700" fill="#4A6CF7">100%</text>
     <rect x="234" y="397" width="24" height="3" rx="1.5" fill="#cbd5e1"/>
@@ -73,8 +73,8 @@
   <!-- 模型2 线性 -->
   <g>
     <rect x="328" y="168" width="144" height="252" rx="8" fill="#f8f9fc" stroke="#e8ecff" stroke-width="1"/>
-    <text x="400" y="190" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">线性</text>
-    <text x="400" y="206" text-anchor="middle" font-size="10" fill="#64748b">Linear</text>
+    <text x="400" y="181" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">线性</text>
+    <text x="400" y="193" text-anchor="middle" font-size="10" fill="#64748b">Linear</text>
     <rect x="352" y="339" width="24" height="61" rx="4" fill="#4A6CF7"/>
     <text x="364" y="333" text-anchor="middle" font-size="10" font-weight="700" fill="#4A6CF7">33%</text>
     <rect x="388" y="339" width="24" height="61" rx="4" fill="#f59e0b"/>
@@ -89,8 +89,8 @@
   <!-- 模型3 时间衰减 -->
   <g>
     <rect x="482" y="168" width="144" height="252" rx="8" fill="#f8f9fc" stroke="#e8ecff" stroke-width="1"/>
-    <text x="554" y="190" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">时间衰减</text>
-    <text x="554" y="206" text-anchor="middle" font-size="10" fill="#64748b">Time-decay</text>
+    <text x="554" y="181" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">时间衰减</text>
+    <text x="554" y="193" text-anchor="middle" font-size="10" fill="#64748b">Time-decay</text>
     <rect x="506" y="374" width="24" height="26" rx="4" fill="#4A6CF7"/>
     <text x="518" y="368" text-anchor="middle" font-size="10" font-weight="700" fill="#4A6CF7">14%</text>
     <rect x="542" y="346" width="24" height="54" rx="4" fill="#f59e0b"/>
@@ -105,8 +105,8 @@
   <!-- 模型4 位置加权 -->
   <g>
     <rect x="636" y="168" width="144" height="252" rx="8" fill="#f8f9fc" stroke="#e8ecff" stroke-width="1"/>
-    <text x="708" y="190" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">位置加权</text>
-    <text x="708" y="206" text-anchor="middle" font-size="10" fill="#64748b">Position-based</text>
+    <text x="708" y="181" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">位置加权</text>
+    <text x="708" y="193" text-anchor="middle" font-size="10" fill="#64748b">Position-based</text>
     <rect x="660" y="326" width="24" height="74" rx="4" fill="#4A6CF7"/>
     <text x="672" y="320" text-anchor="middle" font-size="10" font-weight="700" fill="#4A6CF7">40%</text>
     <rect x="696" y="363" width="24" height="37" rx="4" fill="#f59e0b"/>
