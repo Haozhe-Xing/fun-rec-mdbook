@@ -1,19 +1,21 @@
 # 推荐系统
 
-你刚收藏了一篇二叉树教程。下次打开书架，第一排会出现什么？只给它两个位置。你会放两篇讲树的文章，还是给图搜索留一格？
+片库里有几千部电影，首页该先放哪几部？学完这本书，你能用观众的评分做一个**电影推荐系统**，给不同的人排出不同的片单。你还可以给片单加条规则，比如动作片最多连续放两部。
 
-![同一批文章经过召回、排序和重排，最后留下 A 和 C。](images/book-shelf-selection.svg)
+先给书架挑两篇文章。**请选两次，每次都让总分尽量高。** 第一次任选两篇，第二次要求两篇讲不同的主题。
 
-- 想知道一篇文章怎么从几千篇里选出来，读[一次推荐的三个步骤](part1-introduction/recommender-system-basics.md)。
-- 想自己算一遍，拿纸笔跟着[三本书和八位读者](part2-retrieval/collaborative-filtering.md)走一遍。
-- 想知道列表里为什么没有分数第二高的文章，看看[重排时改变的分数](part4-rerank/greedy-rerank.md)。
-- 想了解怎么用阅读顺序训练模型，先看[哪些物品算邻居](part2-retrieval/vector-recall-i2i.md)，再读[大模型怎样学习推荐](part6-gr-basic/llm-foundation.md)。
+- A 和 B 都讲树的遍历，分别得了 92 分和 90 分。
+- C 讲图搜索，得了 84 分。D 讲栈，得了 73 分。
 
-本书在 Datawhale 开源项目 [fun-rec](https://github.com/datawhalechina/fun-rec) 的基础上重写和扩展。后半部分还可以按主题查阅生成式推荐和计算广告。
+**[到第 1.1 节核对你选的两组文章](part1-introduction/recommender-system-basics.md)**
+
+![排序时 A 和 B 得分最高。要求覆盖两个主题后，保留 A，把 B 换成 C。](images/book-shelf-selection.svg)
+
+第一次选 A 和 B，共 182 分。第二次选 A 和 C，共 176 分。B 的分数没变，为什么会落选？如果你能用“两篇都讲树的遍历”解释这次换位，就理解了图中最后一步的**重排**。
 
 ## 内容地图
 
-第一次读，可以先跟一条请求走完前四篇，看看文章是怎么被选出来的。想动手搭服务，可以直接翻到第 11 篇，从线上请求往回找它用到的离线数据。
+前四篇跟着一次推荐请求，看系统怎样挑出候选文章、打分、安排展示顺序。想搭一个能运行的服务，可以从第 11 篇的电影推荐项目开始。
 
 | 篇章 | 主题 | 你将学到什么 |
 | --- | --- | --- |
@@ -27,9 +29,13 @@
 | [第 8 篇](part8-e2e/README.md) | 端到端生成式应用 | 推荐、搜索、广告中的端到端生成式建模 |
 | [第 9 篇](part9-thinking/README.md) | 推荐中的思考与推理 | 语义对齐、推理框架、自主推理探索 |
 | [第 10 篇](part10-diffusion/README.md) | 扩散模型推荐 | 扩散基础、数据增强、推荐应用 |
-| [第 11 篇](part11-project/README.md) | 生成式推荐系统实战 | 系统架构、离线管线、在线管线、前端与部署 |
+| [第 11 篇](part11-project/README.md) | 电影推荐系统实战 | 系统架构、离线管线、在线管线、前端与部署 |
 | [第 12 篇](part12-computational-advertising/README.md) | 计算广告专题 | 拍卖机制、智能出价、合约与竞价广告、定向、数据交易、实验与反作弊 |
 
-**试一试。** 两位读者收藏了相同的文章，但阅读顺序正好相反。只看共同收藏的算法能区分他们吗？想好答案，再去看[序列召回](part2-retrieval/sequence-recall.md)。
+想自己算一次相似度，可以用[图书馆的收藏记录](part2-retrieval/collaborative-filtering.md)。想看看多选一篇会怎样影响其他文章的得分，试试[从五篇里选三篇](part4-rerank/greedy-rerank.md)。
 
-遇到陌生的缩写，可以查[术语表](GLOSSARY.md)。
+两位读者收藏了相同的文章，顺序正好相反。只看共同收藏能区分他们吗？先看[哪些文章算邻居](part2-retrieval/vector-recall-i2i.md)，再看[怎样用上阅读顺序](part2-retrieval/sequence-recall.md)。
+
+后半本从[大模型怎样学习推荐](part6-gr-basic/llm-foundation.md)讲到计算广告。遇到陌生的缩写，可以查[术语表](GLOSSARY.md)。
+
+本书在 Datawhale 开源项目 [fun-rec](https://github.com/datawhalechina/fun-rec) 的基础上重写和扩展。
